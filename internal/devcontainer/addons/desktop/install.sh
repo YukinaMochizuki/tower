@@ -57,7 +57,10 @@ until xdpyinfo >/dev/null 2>&1; do
   sleep 0.1
 done
 fluxbox >"\$LOGS/fluxbox.log" 2>&1 &
-x11vnc -display "\$DISPLAY" -localhost -rfbport 5900 -forever -shared -nopw -quiet >"\$LOGS/x11vnc.log" 2>&1 &
+# x11vnc walks every fd up to its soft RLIMIT_NOFILE, again and again in its main loop. Under a
+# container's nr_open (a tower box has about 1e9) one walk takes minutes, so it never answers a client.
+# It select()s and cannot use an fd past 1024 anyway, so it alone gets that limit.
+(ulimit -Sn 1024 2>/dev/null || true; exec x11vnc -display "\$DISPLAY" -localhost -rfbport 5900 -forever -shared -nopw -quiet) >"\$LOGS/x11vnc.log" 2>&1 &
 websockify --web /usr/share/novnc ${PORT} localhost:5900 >"\$LOGS/novnc.log" 2>&1 &
 echo "desktop on \$DISPLAY, noVNC on port ${PORT}"
 trap 'kill 0' INT TERM EXIT
