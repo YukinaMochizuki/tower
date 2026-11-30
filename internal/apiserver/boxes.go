@@ -321,7 +321,7 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 		}
 	}
 	if in.GetSpec().GetRunState() != desired {
-		if err := s.setRunState(ctx, in, desired); err != nil {
+		if err := s.setRunState(ctx, in, desired, target); err != nil {
 			return err
 		}
 	}
@@ -605,6 +605,9 @@ func (s *Server) makeBoxInstance(ctx context.Context, key controller.Key, box *e
 		return err
 	}
 	is.Alias, is.RunState = key.Name, envv1alpha1.RunState_RUN_STATE_RUNNING
+	// The box's own: its boost and a warm golden's builder, which
+	// boxInstanceSpec and boxDisks make too, reserve all of their memory.
+	is.MemoryReserved = boxMemoryReserved(target, is.GetResources().GetMemory())
 	// The box's own node: never its boost's, which boxInstanceSpec makes
 	// too.
 	if tn := spec.GetTailnet(); tn != nil {
@@ -1080,11 +1083,19 @@ func (s *Server) annotateInstance(ctx context.Context, project, name, k, v strin
 	return errors.New("too many writers of an instance")
 }
 
-// setRunState writes an instance's run_state, conditional on the
-// instance as read.
-func (s *Server) setRunState(ctx context.Context, in *envv1alpha1.Instance, rs envv1alpha1.RunState) error {
+// setRunState writes a box's instance's run_state, conditional on the
+// instance as read; starting it, also its memory_reserved, as target's
+// settings say now (boxMemoryReserved). A boost's or a builder's instance
+// is never started through it.
+func (s *Server) setRunState(ctx context.Context, in *envv1alpha1.Instance, rs envv1alpha1.RunState, target *targetsv1alpha1.Target) error {
 	in = proto.Clone(in).(*envv1alpha1.Instance)
 	in.Spec.RunState = rs
+	if rs == envv1alpha1.RunState_RUN_STATE_RUNNING {
+		// Its reservation as the target's settings say now, which hangar
+		// takes as the machine starts: a box made before them, or before
+		// they changed, follows them from here.
+		in.Spec.MemoryReserved = boxMemoryReserved(target, in.GetSpec().GetResources().GetMemory())
+	}
 	_, err := s.backend(registry.Instance).Apply(s.system(ctx), in)
 	return err
 }

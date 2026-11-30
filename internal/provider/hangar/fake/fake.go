@@ -99,6 +99,9 @@ type Fake struct {
 	installed map[string]string
 	limits    *hangartenancy.Limits
 	down      error
+	// noPool refuses a reservation below memory, as hangar does for a
+	// tenant whose machines share no pool (NoMemoryPool).
+	noPool bool
 	// holdDeletes keeps what is deleted, being deleted, until
 	// ReleaseDeletes; failPull are the images no pull of succeeds.
 	holdDeletes bool
@@ -468,6 +471,44 @@ func (f *Fake) SetLimits(l *hangartenancy.Limits) {
 	f.limits = l
 }
 
+// NoMemoryPool makes the project's tenant one whose machines share no
+// memory pool: a container reserving less than its memory is refused, as
+// hangar refuses it (hangar: internal/apiserver/memorypool.go,
+// checkReserved).
+func (f *Fake) NoMemoryPool() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.noPool = true
+}
+
+// checkReserved holds a container's memory_reserved to hangar's rules.
+// f.mu is held.
+func (f *Fake) checkReserved(r *hangarcompute.Resources) error {
+	g := r.GetMemoryReserved()
+	if g == "" {
+		return nil
+	}
+	b, err := quantity.Bytes(g)
+	if err != nil {
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("spec.resources.memory_reserved: %w", err))
+	}
+	m, err := quantity.Bytes(cmp.Or(r.GetMemory(), "1Gi"))
+	if err != nil {
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("spec.resources.memory: %w", err))
+	}
+	const step = 256 << 20
+	switch {
+	case b < step || b%step != 0:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("spec.resources.memory_reserved %s is not a whole number of 256Mi steps, at least one", g))
+	case b > m:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("spec.resources.memory_reserved %s is above spec.resources.memory %s", g, quantity.FormatMemory(m)))
+	case b < m && f.noPool:
+		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("spec.resources.memory_reserved %s is below spec.resources.memory %s, which only a tenant whose machines share its memory as a pool may ask; tenant %q's plan %q has a memory_limit_percent of 100, and a pool needs one above 100. Ask a platform administrator",
+			g, quantity.FormatMemory(m), "tower", "tower"))
+	}
+	return nil
+}
+
 // SetDown makes every call fail with err, as a hangar that does not
 // answer; nil answers again.
 func (f *Fake) SetDown(err error) {
@@ -547,6 +588,9 @@ func (f *Fake) root(uid string) string { return filepath.Join(f.dir, uid) }
 // containerApplied runs or stops a container's machine as its spec says,
 // refusing a new one past the quota. f.mu is held.
 func (f *Fake) containerApplied(ct *hangarcompute.Container, isNew bool) error {
+	if err := f.checkReserved(ct.GetSpec().GetResources()); err != nil {
+		return err
+	}
 	if isNew {
 		if m := f.limitsLocked().Machines; m != nil && f.machinesLocked() >= *m {
 			return connect.NewError(connect.CodeResourceExhausted, fmt.Errorf("the project holds %d machines, its limit", *m))

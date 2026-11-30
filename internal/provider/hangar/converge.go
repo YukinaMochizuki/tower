@@ -306,7 +306,7 @@ func (t *Target) containerSpec(in *envv1alpha1.Instance, name, network, pull str
 		s.RunState = hangarcompute.ContainerRunState_CONTAINER_RUN_STATE_STOPPED
 	}
 	if r := spec.GetResources(); r.GetCpu() != "" || r.GetMemory() != "" {
-		s.Resources = &hangarcompute.Resources{Cpu: r.GetCpu(), Memory: r.GetMemory()}
+		s.Resources = &hangarcompute.Resources{Cpu: r.GetCpu(), Memory: r.GetMemory(), MemoryReserved: spec.GetMemoryReserved()}
 	}
 	if g := spec.GetDiskGrowth(); g != nil && g.GetRoot() != "" {
 		if s.Resources == nil {

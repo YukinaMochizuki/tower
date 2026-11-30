@@ -127,6 +127,12 @@ func TestTargetsAreChecked(t *testing.T) {
 		"a golden budget's low mark set alone over tower's high one": func(t *targetsv1alpha1.Target) {
 			t.Spec.Settings = &targetsv1alpha1.TargetSettings{GoldenBudgetLow: "1Ti"}
 		},
+		"a negative share of memory reserved": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: -1}
+		},
+		"a share of memory reserved over 100%": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 101}
+		},
 	}
 	for what, mutate := range bad {
 		tg := hangarTarget("new")
@@ -154,6 +160,7 @@ func TestTargetsAreChecked(t *testing.T) {
 		BoxWorkspaceDisk: "4Gi", BoxWorkspaceDiskMax: "4Gi", BoxRootDisk: "10Gi", BoxRootDiskMax: "50Gi",
 		BoxWorkspaceDiskGrowThreshold: "50%", BoxWorkspaceDiskGrowStep: "16x", BoxRootDiskGrowThreshold: "95%", BoxRootDiskGrowStep: "1Gi",
 		WarmSettle: durationpb.New(time.Hour), WarmOffPeak: &targetsv1alpha1.TimeWindow{Start: "22:00", End: "06:00", TimeZone: "Asia/Taipei"},
+		BoxMemoryReservedPercent: 25,
 	}
 	if err := applyAs(t, a, registry.Target, set); err != nil {
 		t.Errorf("settings on a target: %v", err)

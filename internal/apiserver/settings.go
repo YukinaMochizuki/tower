@@ -100,6 +100,37 @@ const (
 // defaultResources' container memory.
 const DefaultHangarBoxMemory = "2Gi"
 
+// A box's least memory reserved below its memory, and the step a
+// reservation is a whole number of, as hangar takes one (hangar:
+// internal/apiserver/memorypool.go, checkReserved); the least is above
+// hangar's, so a box that idles keeps what it idles in.
+const (
+	minBoxMemoryReserved  = 512 << 20
+	boxMemoryReservedStep = 256 << 20
+)
+
+// boxMemoryReserved is the memory_reserved of a box of memory on target t:
+// the target's box_memory_reserved_percent of it, rounded up to a whole
+// step and at least minBoxMemoryReserved; empty when that is all of its
+// memory, on a target that is not hangar's, or for a memory that is no
+// quantity, which reserves all of it.
+func boxMemoryReserved(t *targetsv1alpha1.Target, memory string) string {
+	if t.GetSpec().GetHangar() == nil {
+		return ""
+	}
+	percent := settingsOf(t).boxMemoryReservedPercent
+	m, err := quantity.Bytes(memory)
+	if err != nil || percent >= 100 {
+		return ""
+	}
+	const per = 100 * boxMemoryReservedStep
+	reserved := max((m*uint64(percent)+per-1)/per*boxMemoryReservedStep, minBoxMemoryReserved)
+	if reserved >= m {
+		return ""
+	}
+	return quantity.FormatMemory(reserved)
+}
+
 // defaultResources are an environment's, by kind, for each field left
 // empty.
 var defaultResources = map[envv1alpha1.InstanceKind]*envv1alpha1.Resources{
@@ -148,6 +179,9 @@ type settings struct {
 	// may hold, and how long one nothing runs on is kept.
 	boostResources, boostMax, boostBudget boostSize
 	boostIdle, boostStartTimeout          time.Duration
+	// The share of a box's memory it reserves, in percent: 100 is all of
+	// it (boxMemoryReserved).
+	boxMemoryReservedPercent int32
 }
 
 func settingsOf(t *targetsv1alpha1.Target) settings {
@@ -162,6 +196,10 @@ func settingsOf(t *targetsv1alpha1.Target) settings {
 		rootGrowThreshold: DefaultBoxRootDiskGrowThreshold, rootGrowStep: DefaultBoxRootDiskGrowStep,
 		boostResources: defaultBoostResources, boostMax: defaultBoostMax, boostBudget: defaultBoostBudget,
 		boostIdle: DefaultBoostIdle, boostStartTimeout: DefaultBoostStartTimeout,
+		boxMemoryReservedPercent: 100,
+	}
+	if p := set.GetBoxMemoryReservedPercent(); p >= 1 && p <= 100 {
+		s.boxMemoryReservedPercent = p
 	}
 	// Read as a whole, as validateTarget checks them: one setting that
 	// does not hold with the others leaves all of them tower's.

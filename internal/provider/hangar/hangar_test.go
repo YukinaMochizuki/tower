@@ -364,6 +364,68 @@ func TestAProjectOutOfQuotaFailsTheInstance(t *testing.T) {
 	}
 }
 
+// TestAContainerReservesWhatItsInstanceSays: an instance's memory_reserved
+// is its Container's resources.memory_reserved, and one without reserves
+// all of its memory; the system container never reserves less.
+func TestAContainerReservesWhatItsInstanceSays(t *testing.T) {
+	w, f := newWorld(t, nil)
+	h := w.Harness()
+	shared := container("ws1")
+	shared.Resources = &envv1alpha1.Resources{Cpu: "2", Memory: "2Gi"}
+	shared.MemoryReserved = "512Mi"
+	h.Start(t, "shared", shared)
+	dedicated := container("ws1")
+	dedicated.Alias = "dedicated"
+	dedicated.Resources = &envv1alpha1.Resources{Cpu: "2", Memory: "2Gi"}
+	h.Start(t, "dedicated", dedicated)
+	for name, want := range map[string]*hangarcompute.Resources{
+		"shared":    {Cpu: "2", Memory: "2Gi", MemoryReserved: "512Mi"},
+		"dedicated": {Cpu: "2", Memory: "2Gi"},
+	} {
+		ct, err := f.Containers().Get(t.Context(), "t-"+w.Instance(t, name).GetMetadata().GetUid())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := ct.GetSpec().GetResources(); !proto.Equal(got, want) {
+			t.Errorf("%s's container: %v, want %v", name, got, want)
+		}
+	}
+	sys, err := f.Containers().Get(t.Context(), systemName(f))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := sys.GetSpec().GetResources().GetMemoryReserved(); g != "" {
+		t.Errorf("the system container reserves %s, want all of its memory", g)
+	}
+}
+
+// TestAReservationHangarRefusesFailsTheInstance: a container whose
+// reservation hangar refuses, as for a tenant that shares no pool, fails
+// saying what hangar said; it is never made reserving all of its memory
+// instead.
+func TestAReservationHangarRefusesFailsTheInstance(t *testing.T) {
+	w, f := newWorld(t, nil, func(f *fake.Fake) { f.NoMemoryPool() })
+	spec := container("ws1")
+	spec.Resources = &envv1alpha1.Resources{Cpu: "2", Memory: "2Gi"}
+	spec.MemoryReserved = "512Mi"
+	if _, err := w.Env.AsSystem().Apply(t.Context(), registry.Instance, &envv1alpha1.Instance{
+		Metadata: &metav1.ObjectMeta{Project: apiservertest.Project, Name: "box"}, Spec: spec,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	in := w.WaitPhase(t, "box", envv1alpha1.InstancePhase_INSTANCE_PHASE_FAILED)
+	c := conditions.Find(in.GetStatus().GetConditions(), hangar.InstanceReady)
+	if c.GetReason() != "Refused" || !strings.Contains(c.GetMessage(), "memory_reserved 512Mi is below spec.resources.memory 2048Mi") {
+		t.Errorf("the instance failed with %v", c)
+	}
+	name := "t-" + in.GetMetadata().GetUid()
+	for _, wr := range f.Writes() {
+		if wr.Kind == "container" && wr.Name == name {
+			t.Errorf("hangar took a container for the instance: %v", wr.Object)
+		}
+	}
+}
+
 // TestTheTargetSaysWhetherHangarAnswers: the report says the project's
 // room from its quota while hangar answers (what the system container's
 // 4Gi disk leaves of 100Gi), and that it does not once it stops.

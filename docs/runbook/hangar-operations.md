@@ -273,6 +273,32 @@ CPUs held: with a box at 2 vCPUs, `cpu` runs out before `memory` does
 least 2 vCPUs per box you mean to run at once, plus the system
 container's and the machines'.
 
+A box can hold less memory than that, for a tenant whose machines share
+its memory as a pool (hangar: `docs/decisions/memory-pool.md`): a Plan
+with a `memory_limit_percent` above 100, and a BillingAccount that is not
+PAY_AS_YOU_GO. Set the Target's `box_memory_reserved_percent` in
+`spec.settings`, such as 25: each box then reserves that share of its
+memory, in whole 256Mi and 512Mi at least (512Mi of a 2Gi box, 1536Mi of
+a 6Gi one), and shares the rest with the tenant's other machines. The
+quota's `memory` counts what running machines reserve, and
+`memory` times `memory_limit_percent` what they name in full, so size
+`memory` from the reservations and what the node can give. Unset, a box
+reserves all of its memory. A box takes the setting as it is made or
+starts again from stopped (after `idle_stop_after`, or Wake), never while
+it runs, so after it is set the boxes running reserve in full until they
+next stop. A boost and a warm golden's builder always reserve in full,
+and so does the system container. On a tenant that has no pool, hangar
+refuses a box reserving less, and the box fails saying so. Unset the
+setting there; a box that already failed keeps its refused reservation
+until its `spec.run_state` is set to STOPPED and back to RUNNING, which
+starts it again under the setting, or until it is deleted. What a box
+gives up: it boots 4 to 6 seconds slower (its
+guest waits for its reservation), a process in it may be killed for
+memory when the pool runs short (the whole machine only as hangar's
+backstop, `OOMKilled`), and its share of the CPUs follows its
+reservation, so it runs slower than a box that reserves in full when the
+CPUs are busy.
+
 The other limits a Plan sets, per target: a network per workstream
 plus the system container's; a network endpoint per workstream network;
 `machine_calls` above the most execs, port forwards and VM connections
