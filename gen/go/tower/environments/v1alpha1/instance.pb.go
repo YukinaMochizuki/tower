@@ -249,9 +249,19 @@ type InstanceSpec struct {
 	// goes; a hostname or accept_routes is set on its node. Its provider
 	// reports condition TailnetJoined while it is set. A VM's join is
 	// tower's, over its SSH.
-	Tailnet       *Tailnet `protobuf:"bytes,12,opt,name=tailnet,proto3" json:"tailnet,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Tailnet *Tailnet `protobuf:"bytes,12,opt,name=tailnet,proto3" json:"tailnet,omitempty"`
+	// The memory a container is guaranteed, below resources.memory, as a
+	// quantity such as "512Mi": on a hangar target its Container's
+	// resources.memory_reserved, which makes it share the rest with the
+	// tenant's other machines as a pool (hangar:
+	// docs/decisions/memory-pool.md). Empty, it is guaranteed all of its
+	// memory. tower sets it from the target's settings
+	// (TargetSettings.box_memory_reserved_percent), and changes it only as
+	// the instance starts again from stopped. A hostd target has no pool and
+	// ignores it.
+	MemoryReserved string `protobuf:"bytes,13,opt,name=memory_reserved,json=memoryReserved,proto3" json:"memory_reserved,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *InstanceSpec) Reset() {
@@ -366,6 +376,13 @@ func (x *InstanceSpec) GetTailnet() *Tailnet {
 		return x.Tailnet
 	}
 	return nil
+}
+
+func (x *InstanceSpec) GetMemoryReserved() string {
+	if x != nil {
+		return x.MemoryReserved
+	}
+	return ""
 }
 
 // DiskGrowth is how a container's two disks grow: its /workspace disk from
@@ -1324,7 +1341,7 @@ const file_tower_environments_v1alpha1_instance_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x12=\n" +
 	"\x04spec\x18\x04 \x01(\v2).tower.environments.v1alpha1.InstanceSpecR\x04spec\x12C\n" +
 	"\x06status\x18\x05 \x01(\v2+.tower.environments.v1alpha1.InstanceStatusR\x06status:!\xca\xf3\x18\x1d\n" +
-	"\bInstance\x12\tinstances\x1a\x04inst \x01\"\xc1\x05\n" +
+	"\bInstance\x12\tinstances\x1a\x04inst \x01\"\xea\x05\n" +
 	"\fInstanceSpec\x12\x1e\n" +
 	"\x06target\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x06target\x12E\n" +
 	"\x04kind\x18\x02 \x01(\x0e2).tower.environments.v1alpha1.InstanceKindB\x06\xca\xf3\x18\x02\b\x01R\x04kind\x12\x1c\n" +
@@ -1340,7 +1357,8 @@ const file_tower_environments_v1alpha1_instance_proto_rawDesc = "" +
 	" \x03(\v22.tower.environments.v1alpha1.InstanceSpec.EnvEntryB\x06\xca\xf3\x18\x02\b\x01R\x03env\x12P\n" +
 	"\vdisk_growth\x18\v \x01(\v2'.tower.environments.v1alpha1.DiskGrowthB\x06\xca\xf3\x18\x02\b\x01R\n" +
 	"diskGrowth\x12>\n" +
-	"\atailnet\x18\f \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\x1a6\n" +
+	"\atailnet\x18\f \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\x12'\n" +
+	"\x0fmemory_reserved\x18\r \x01(\tR\x0ememoryReserved\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd6\x01\n" +

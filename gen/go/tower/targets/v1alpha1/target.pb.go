@@ -445,8 +445,21 @@ type TargetSettings struct {
 	// golden_budget; unset, 150Gi, or three quarters of a golden_budget set
 	// alone.
 	GoldenBudgetLow string `protobuf:"bytes,22,opt,name=golden_budget_low,json=goldenBudgetLow,proto3" json:"golden_budget_low,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// On a hangar target, the share of a box's memory it is guaranteed, a
+	// whole percentage from 1 to 100: its container reserves that much of
+	// its memory in whole 256Mi, 512Mi at least, and shares the rest with
+	// the tenant's other machines as a pool (hangar:
+	// docs/decisions/memory-pool.md); unset or 100, a box reserves all of
+	// its memory. hangar refuses a reservation below memory unless the
+	// tenant's plan has a memory_limit_percent above 100 and its billing
+	// account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so.
+	// A box takes it as it is made or starts again from stopped; a boost and
+	// a warm golden's builder always reserve all of theirs. A machine shares
+	// the CPUs by what it reserves, so a box that reserves less runs slower
+	// when the CPUs are busy. On a hostd target it does not apply.
+	BoxMemoryReservedPercent int32 `protobuf:"varint,23,opt,name=box_memory_reserved_percent,json=boxMemoryReservedPercent,proto3" json:"box_memory_reserved_percent,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *TargetSettings) Reset() {
@@ -631,6 +644,13 @@ func (x *TargetSettings) GetGoldenBudgetLow() string {
 		return x.GoldenBudgetLow
 	}
 	return ""
+}
+
+func (x *TargetSettings) GetBoxMemoryReservedPercent() int32 {
+	if x != nil {
+		return x.BoxMemoryReservedPercent
+	}
+	return 0
 }
 
 // BoostSize is an amount of cpu and memory, as quantities such as "8" and
@@ -1916,7 +1936,7 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x0fBaseImagesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\r\n" +
-	"\vHostdTarget\"\x82\n" +
+	"\vHostdTarget\"\xc1\n" +
 	"\n" +
 	"\x0eTargetSettings\x12A\n" +
 	"\x0fidle_stop_after\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\ridleStopAfter\x12\x1f\n" +
@@ -1946,7 +1966,8 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"boost_idle\x18\x13 \x01(\v2\x19.google.protobuf.DurationR\tboostIdle\x12I\n" +
 	"\x13boost_start_timeout\x18\x14 \x01(\v2\x19.google.protobuf.DurationR\x11boostStartTimeout\x12#\n" +
 	"\rgolden_budget\x18\x15 \x01(\tR\fgoldenBudget\x12*\n" +
-	"\x11golden_budget_low\x18\x16 \x01(\tR\x0fgoldenBudgetLow\"5\n" +
+	"\x11golden_budget_low\x18\x16 \x01(\tR\x0fgoldenBudgetLow\x12=\n" +
+	"\x1bbox_memory_reserved_percent\x18\x17 \x01(\x05R\x18boxMemoryReservedPercent\"5\n" +
 	"\tBoostSize\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\tR\x03cpu\x12\x16\n" +
 	"\x06memory\x18\x02 \x01(\tR\x06memory\"Q\n" +

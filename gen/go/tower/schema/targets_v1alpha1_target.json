@@ -314,6 +314,11 @@
           "pattern": "^-?[0-9]+(\\.[0-9]{1,9})?s$",
           "type": "string"
         },
+        "boxMemoryReservedPercent": {
+          "description": "On a hangar target, the share of a box's memory it is guaranteed, a whole percentage from 1 to 100: its container reserves that much of its memory in whole 256Mi, 512Mi at least, and shares the rest with the tenant's other machines as a pool (hangar: docs/decisions/memory-pool.md); unset or 100, a box reserves all of its memory. hangar refuses a reservation below memory unless the tenant's plan has a memory_limit_percent above 100 and its billing account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so. A box takes it as it is made or starts again from stopped; a boost and a warm golden's builder always reserve all of theirs. A machine shares the CPUs by what it reserves, so a box that reserves less runs slower when the CPUs are busy. On a hostd target it does not apply.",
+          "format": "int32",
+          "type": "integer"
+        },
         "boxRootDisk": {
           "description": "The same for a box's container root disk, at least 2Gi; unset, 2Gi and 30Gi. hangar starts a root disk at its image's base when that is larger.",
           "type": "string"

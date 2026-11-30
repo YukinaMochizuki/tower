@@ -159,6 +159,19 @@ message TargetSettings {
   // golden_budget; unset, 150Gi, or three quarters of a golden_budget set
   // alone.
   string golden_budget_low = 22;
+  // On a hangar target, the share of a box's memory it is guaranteed, a
+  // whole percentage from 1 to 100: its container reserves that much of
+  // its memory in whole 256Mi, 512Mi at least, and shares the rest with
+  // the tenant's other machines as a pool (hangar:
+  // docs/decisions/memory-pool.md); unset or 100, a box reserves all of
+  // its memory. hangar refuses a reservation below memory unless the
+  // tenant's plan has a memory_limit_percent above 100 and its billing
+  // account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so.
+  // A box takes it as it is made or starts again from stopped; a boost and
+  // a warm golden's builder always reserve all of theirs. A machine shares
+  // the CPUs by what it reserves, so a box that reserves less runs slower
+  // when the CPUs are busy. On a hostd target it does not apply.
+  int32 box_memory_reserved_percent = 23;
 }
 
 // BoostSize is an amount of cpu and memory, as quantities such as "8" and

@@ -178,6 +178,9 @@ func validateTarget(_ context.Context, _ *Server, _ authz.Caller, _, obj proto.M
 	if err := boostSettingsError(set); err != nil {
 		return invalid("spec.settings.%v", err)
 	}
+	if p := set.GetBoxMemoryReservedPercent(); p < 0 || p > 100 {
+		return invalid("spec.settings.box_memory_reserved_percent %d is not a whole percentage from 1 to 100, or 0 for unset", p)
+	}
 	// Each start against its max, with tower's default for the one unset.
 	eff := settingsOf(t)
 	for _, d := range []struct{ name, start, max string }{
@@ -623,6 +626,18 @@ func validateInstance(_ context.Context, _ *Server, _ authz.Caller, _, obj proto
 			if _, err := quantity.Bytes(q); err != nil {
 				return invalid("spec.disk_growth.%s: %v", field, err)
 			}
+		}
+	}
+	if g := spec.GetMemoryReserved(); g != "" {
+		if spec.GetKind() != envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER {
+			return invalid("spec.memory_reserved is a container's")
+		}
+		b, err := quantity.Bytes(g)
+		if err != nil {
+			return invalid("spec.memory_reserved: %v", err)
+		}
+		if m, err := quantity.Bytes(spec.GetResources().GetMemory()); err != nil || b >= m {
+			return invalid("spec.memory_reserved %s must be below spec.resources.memory %q", g, spec.GetResources().GetMemory())
 		}
 	}
 	return validResources("spec.resources", spec.GetResources())

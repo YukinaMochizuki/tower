@@ -1,0 +1,145 @@
+package apiserver_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"google.golang.org/protobuf/types/known/durationpb"
+
+	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
+	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
+	targetsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
+)
+
+// reservedOf is the memory_reserved of the instance the box runs on.
+func (w *world) reservedOf(box *envv1alpha1.Box) string {
+	w.t.Helper()
+	in, ok := w.instance(box.GetStatus().GetInstance())
+	if !ok {
+		w.t.Fatalf("box %s's instance %q is not there", box.GetMetadata().GetName(), box.GetStatus().GetInstance())
+	}
+	return in.GetSpec().GetMemoryReserved()
+}
+
+// setReservedPercent sets t1's box_memory_reserved_percent, a hangar
+// target's whose boxes stop after an hour unused.
+func (w *world) setReservedPercent(percent int32) {
+	w.t.Helper()
+	tg := hangarTarget("t1")
+	tg.Spec.Settings = &targetsv1alpha1.TargetSettings{IdleStopAfter: durationpb.New(time.Hour), BoxMemoryReservedPercent: percent}
+	w.mustApply(registry.Target, tg)
+	w.waitSettled()
+}
+
+// TestABoxReservesTheTargetsShareOfItsMemory: on a hangar target with
+// box_memory_reserved_percent a box's instance reserves that share of its
+// memory, and its boost all of its own.
+func TestABoxReservesTheTargetsShareOfItsMemory(t *testing.T) {
+	t.Parallel()
+	w := boostWorld(t, &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 25})
+	box := w.readyBox("dev")
+	if in, _ := w.instance(box.GetStatus().GetInstance()); in.GetSpec().GetResources().GetMemory() != "2Gi" || w.reservedOf(box) != "512Mi" {
+		t.Errorf("the box's instance is %v, reserving %q; want 512Mi of 2Gi", in.GetSpec().GetResources(), w.reservedOf(box))
+	}
+	w.start(boostOn("dev", "sleep"))
+	b := w.waitBoost("dev", envv1alpha1.BoostPhase_BOOST_PHASE_READY)
+	in, _ := w.instance(b.GetStatus().GetInstance())
+	if g := in.GetSpec().GetMemoryReserved(); g != "" {
+		t.Errorf("the boost's instance reserves %q of %s, want all of it", g, in.GetSpec().GetResources().GetMemory())
+	}
+}
+
+// TestAWarmBuilderReservesAllOfItsMemory: on a hangar target whose boxes
+// reserve a share of their memory, a warm golden's builder reserves all of
+// its own, while the box beside it reserves its share.
+func TestAWarmBuilderReservesAllOfItsMemory(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, worldOption{hangar: true, settings: &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 25}})
+	w.warmGolden()
+	if s := w.builderSpec("a"); s.GetMemoryReserved() != "" {
+		t.Errorf("the warm builder reserves %q of %s, want all of it", s.GetMemoryReserved(), s.GetResources().GetMemory())
+	}
+	if g := w.reservedOf(w.box("a-0")); g != "512Mi" {
+		t.Errorf("the box beside it reserves %q, want 512Mi", g)
+	}
+}
+
+// TestABoxReservesAllOfItsMemoryUnlessTheTargetSays: a box reserves all of
+// its memory on a hangar target without box_memory_reserved_percent, and
+// on a hostd target whatever it says.
+func TestABoxReservesAllOfItsMemoryUnlessTheTargetSays(t *testing.T) {
+	t.Parallel()
+	for what, w := range map[string]*world{
+		"hangar, unset": newWorld(t, worldOption{hangar: true}),
+		"hostd":         newWorld(t, worldOption{settings: &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 25}}),
+	} {
+		if g := w.reservedOf(w.readyBox("dev")); g != "" {
+			t.Errorf("%s: the box's instance reserves %q, want all of its memory", what, g)
+		}
+	}
+}
+
+// TestABoxTakesItsReservationAsItStartsAgain: a box made before the
+// target's box_memory_reserved_percent, or before it changed, keeps its
+// instance's reservation while it runs, and takes the target's as it
+// starts again from stopped, on the same instance; set back to unset, it
+// reserves all of its memory again as it next starts.
+func TestABoxTakesItsReservationAsItStartsAgain(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, worldOption{hangar: true}, idleAfter(time.Hour))
+	box := w.readyBox("dev")
+	if g := w.reservedOf(box); g != "" {
+		t.Fatalf("a box on a target that says no share reserves %q", g)
+	}
+	uid := w.instanceUID(box)
+
+	// Running, it keeps what it was made with.
+	w.setReservedPercent(25)
+	if g := w.reservedOf(w.box("dev")); g != "" {
+		t.Errorf("a running box took a reservation of %q", g)
+	}
+	w.stopIdleAndWake("dev")
+	box = w.box("dev")
+	if g := w.reservedOf(box); g != "512Mi" {
+		t.Errorf("woken, the box reserves %q, want 512Mi", g)
+	}
+	if w.instanceUID(box) != uid {
+		t.Error("the box took its reservation on another instance")
+	}
+
+	w.setReservedPercent(50)
+	if g := w.reservedOf(w.box("dev")); g != "512Mi" {
+		t.Errorf("a running box's reservation became %q", g)
+	}
+	w.stopIdleAndWake("dev")
+	if g := w.reservedOf(w.box("dev")); g != "1024Mi" {
+		t.Errorf("woken after the share changed, the box reserves %q, want 1024Mi", g)
+	}
+
+	w.setReservedPercent(0)
+	w.stopIdleAndWake("dev")
+	if g := w.reservedOf(w.box("dev")); g != "" {
+		t.Errorf("woken after the share was unset, the box reserves %q, want all of its memory", g)
+	}
+}
+
+func (w *world) instanceUID(box *envv1alpha1.Box) string {
+	w.t.Helper()
+	in, _ := w.instance(box.GetStatus().GetInstance())
+	return in.GetMetadata().GetUid()
+}
+
+// stopIdleAndWake lets the box go unused until it stops, then wakes it.
+func (w *world) stopIdleAndWake(name string) {
+	w.t.Helper()
+	w.advance(61 * time.Minute)
+	w.waitBox(name, envv1alpha1.BoxPhase_BOX_PHASE_STOPPED)
+	ctx, cancel := context.WithTimeout(w.t.Context(), testutil.Wait)
+	defer cancel()
+	if err := w.srv.Wake(ctx, "web", name); err != nil {
+		w.t.Fatal(err)
+	}
+	w.waitBox(name, envv1alpha1.BoxPhase_BOX_PHASE_READY)
+}

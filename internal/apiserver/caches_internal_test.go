@@ -224,6 +224,55 @@ func TestABoxsDisksGrowOnAHangarTarget(t *testing.T) {
 	}
 }
 
+// TestABoxReservesItsTargetsShareOfItsMemory: on a hangar target a box
+// reserves box_memory_reserved_percent of its memory, rounded up to a
+// whole 256Mi and 512Mi at least, and all of it when that is all of it,
+// when the setting is unset or 100, or on a hostd target.
+func TestABoxReservesItsTargetsShareOfItsMemory(t *testing.T) {
+	t.Parallel()
+	hangar := func(percent int32) *targetsv1alpha1.Target {
+		return &targetsv1alpha1.Target{Spec: &targetsv1alpha1.TargetSpec{
+			Provider: &targetsv1alpha1.TargetSpec_Hangar{Hangar: &targetsv1alpha1.HangarTarget{}},
+			Settings: &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: percent},
+		}}
+	}
+	hostd := &targetsv1alpha1.Target{Spec: &targetsv1alpha1.TargetSpec{
+		Provider: &targetsv1alpha1.TargetSpec_Hostd{Hostd: &targetsv1alpha1.HostdTarget{}},
+		Settings: &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 25},
+	}}
+	for _, tc := range []struct {
+		target *targetsv1alpha1.Target
+		memory string
+		want   string
+	}{
+		{hangar(25), "2Gi", "512Mi"},
+		{hangar(25), "2048Mi", "512Mi"},
+		{hangar(25), "4Gi", "1024Mi"},
+		{hangar(25), "6Gi", "1536Mi"},
+		{hangar(25), "6144Mi", "1536Mi"},
+		{hangar(25), "16Gi", "4096Mi"},
+		// Rounded up to a whole 256Mi: 614.4Mi.
+		{hangar(30), "2Gi", "768Mi"},
+		// 512Mi at least, and none below a memory that is no more than it.
+		{hangar(25), "1Gi", "512Mi"},
+		{hangar(10), "2Gi", "512Mi"},
+		{hangar(25), "512Mi", ""},
+		{hangar(25), "768Mi", "512Mi"},
+		{hangar(50), "2Gi", "1024Mi"},
+		{hangar(99), "2Gi", ""},
+		{hangar(100), "2Gi", ""},
+		{hangar(0), "2Gi", ""},
+		{hangar(101), "2Gi", ""},
+		{hangar(25), "lots", ""},
+		{hostd, "2Gi", ""},
+	} {
+		if got := boxMemoryReserved(tc.target, tc.memory); got != tc.want {
+			t.Errorf("%d%% of %s on %v: %q, want %q", tc.target.GetSpec().GetSettings().GetBoxMemoryReservedPercent(), tc.memory,
+				providerOf(tc.target), got, tc.want)
+		}
+	}
+}
+
 // TestABoxsDiskStatusIsHowItsInstanceGrows: a box's disks are its
 // instance's, as the provider grows them: an instance written before the
 // root had its own threshold and step grows its root as /workspace, one
