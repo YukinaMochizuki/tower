@@ -282,10 +282,10 @@ func owns(r registry.Resource, owner, obj proto.Message) bool {
 	return false
 }
 
-// placedTarget is the target a project's environments are made on now: its
-// Placement's, when the Placement and its Target stand. reason says why
-// there is none.
-func (s *Server) placedTarget(ctx context.Context, project string) (*targetsv1alpha1.Target, string, error) {
+// placedTarget is the target a workstream's environments of a project are
+// made on now: the one its project's Placement gives the workstream, when
+// the Placement and that Target stand. reason says why there is none.
+func (s *Server) placedTarget(ctx context.Context, project, workstream string) (*targetsv1alpha1.Target, string, error) {
 	pl, ok, err := getTyped[*targetsv1alpha1.Placement](ctx, s, registry.Placement, resource.Key{Name: project})
 	if err != nil {
 		return nil, "", err
@@ -293,14 +293,25 @@ func (s *Server) placedTarget(ctx context.Context, project string) (*targetsv1al
 	if !ok || pl.GetMetadata().GetDeleteTime() != nil {
 		return nil, fmt.Sprintf("project %q has no Placement", project), nil
 	}
-	t, ok, err := s.liveTarget(ctx, pl.GetSpec().GetTarget())
+	name := workstreamTarget(pl.GetSpec(), workstream)
+	t, ok, err := s.liveTarget(ctx, name)
 	if err != nil {
 		return nil, "", err
 	}
 	if !ok {
-		return nil, fmt.Sprintf("the placement's target %q is gone", pl.GetSpec().GetTarget()), nil
+		return nil, fmt.Sprintf("the placement's target %q is gone", name), nil
 	}
 	return t, "", nil
+}
+
+// declaredTargetsOf are the targets the project's Placement declares, none
+// when it has none or is being deleted.
+func (s *Server) declaredTargetsOf(ctx context.Context, project string) ([]string, error) {
+	pl, ok, err := getTyped[*targetsv1alpha1.Placement](ctx, s, registry.Placement, resource.Key{Name: project})
+	if err != nil || !ok || pl.GetMetadata().GetDeleteTime() != nil {
+		return nil, err
+	}
+	return declaredTargets(pl.GetSpec()), nil
 }
 
 // liveTarget is the target of the name, if it exists and is not being
@@ -370,28 +381,39 @@ func (s *Server) placementsOnTarget(ctx context.Context, o store.Object) []contr
 	}
 	var keys []controller.Key
 	for _, pl := range pls {
-		if pl.GetSpec().GetTarget() == o.Name {
+		if declares(pl.GetSpec(), o.Name) {
 			keys = append(keys, controller.Key{Name: pl.GetMetadata().GetName()})
 		}
 	}
 	return keys
 }
 
-// targetOfProject maps an object of a project to its project's target.
+// targetOfProject maps an object of a project to every target its
+// project's Placement declares.
 func (s *Server) targetOfProject(ctx context.Context, o store.Object) []controller.Key {
 	pl, ok, err := getTyped[*targetsv1alpha1.Placement](ctx, s, registry.Placement, resource.Key{Name: o.Project})
 	if err != nil || !ok {
 		return nil
 	}
-	return []controller.Key{{Name: pl.GetSpec().GetTarget()}}
+	return targetKeys(declaredTargets(pl.GetSpec()))
 }
 
+// placementTarget maps a Placement to every target it declares; one it
+// stopped declaring is told by reconcilePlacement, which alone knows it.
 func placementTarget(_ context.Context, o store.Object) []controller.Key {
 	var pl targetsv1alpha1.Placement
 	if proto.Unmarshal(o.Data, &pl) != nil {
 		return nil
 	}
-	return []controller.Key{{Name: pl.GetSpec().GetTarget()}}
+	return targetKeys(declaredTargets(pl.GetSpec()))
+}
+
+func targetKeys(names []string) []controller.Key {
+	keys := make([]controller.Key, 0, len(names))
+	for _, n := range names {
+		keys = append(keys, controller.Key{Name: n})
+	}
+	return keys
 }
 
 func goldenTarget(_ context.Context, o store.Object) []controller.Key {

@@ -24,8 +24,8 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/store"
 )
 
-// warmCandidate is a repository of a project placed on the target, with
-// its warm goldens.
+// warmCandidate is a repository of a project whose Placement declares the
+// target, primary or secondary, with its warm goldens there.
 type warmCandidate struct {
 	project string
 	repo    *envv1alpha1.Repository
@@ -86,8 +86,8 @@ func (c warmCandidate) newestReady() *envv1alpha1.Golden {
 // restart forgets it not, or DefaultWarmEstimate before any was built. The
 // last size seen keeps one that fell out of the budget out, rather than
 // taken back in on an estimate and dropped again once built.
-func (s *Server) warmSize(ctx context.Context, c warmCandidate) (uint64, error) {
-	key := store.Key{Kind: warmSizeKind, Project: c.project, Name: c.name()}
+func (s *Server) warmSize(ctx context.Context, c warmCandidate, target string) (uint64, error) {
+	key := warmRecordKey(warmSizeKind, c, target)
 	if g := c.newestReady(); g != nil {
 		if b, err := quantity.Bytes(g.GetStatus().GetSize()); err == nil && b > 0 {
 			return b, s.putRecord(ctx, key, warmSizeRecord{Bytes: b})
@@ -98,6 +98,14 @@ func (s *Server) warmSize(ctx context.Context, c warmCandidate) (uint64, error) 
 		return r.Bytes, err
 	}
 	return mustBytes(DefaultWarmEstimate), nil
+}
+
+// warmRecordKey is the key of a repository's warm record of kind on
+// target: each target that holds the repository's warm golden settles and
+// sizes it on its own, so one rebuilding does not start another's settle
+// over.
+func warmRecordKey(kind string, c warmCandidate, target string) store.Key {
+	return store.Key{Kind: kind, Project: c.project, Name: target + "/" + c.name()}
 }
 
 // goldenSize is what a golden holds on its target, 0 if it does not say.
@@ -113,6 +121,7 @@ func goldenSize(g *envv1alpha1.Golden) uint64 {
 // projects placed on it, ranked by use, get one from the top down while
 // their sizes fit the target's warm_budget; one that falls out loses its,
 // one never used gets none, and one stale is rebuilt (keepWarm). A
+// project that no longer declares the target loses its warm goldens. A
 // repository that holds one keeps its place for WarmMinHold, and after
 // that against a challenger whose score beats its own by less than
 // WarmChallengeMargin. A golden let go while something references it is
@@ -130,7 +139,7 @@ func (s *Server) reconcileWarm(ctx context.Context, key controller.Key) error {
 	rankWarm(candidates, s.clock.Now(), set.warmMinHold)
 	sizes := make([]uint64, len(candidates))
 	for i, c := range candidates {
-		if sizes[i], err = s.warmSize(ctx, c); err != nil {
+		if sizes[i], err = s.warmSize(ctx, c, t.GetMetadata().GetName()); err != nil {
 			return err
 		}
 	}
@@ -145,6 +154,20 @@ func (s *Server) reconcileWarm(ctx context.Context, key controller.Key) error {
 				dropping += goldenSize(g)
 			}
 		}
+	}
+	// Warm goldens of a project that no longer declares the target go: it
+	// moved its primary target, or dropped this one as a secondary. Each
+	// counts against the budget for this pass, deleted now or kept while
+	// referenced; the next pass counts only what is left.
+	strays, err := s.strayWarm(ctx, t)
+	if err != nil {
+		return err
+	}
+	if err := s.dropWarm(ctx, strays); err != nil {
+		return err
+	}
+	for _, g := range strays {
+		dropping += goldenSize(g)
 	}
 	kept := dropping
 	var in []bool
@@ -275,6 +298,33 @@ func compareBool(a, b bool) int {
 	return -1
 }
 
+// strayWarm are the warm goldens on t of projects whose Placement does not
+// declare t, or that have none.
+func (s *Server) strayWarm(ctx context.Context, t *targetsv1alpha1.Target) ([]*envv1alpha1.Golden, error) {
+	placements, err := listTyped[*targetsv1alpha1.Placement](ctx, s, registry.Placement, "")
+	if err != nil {
+		return nil, err
+	}
+	declaring := map[string]bool{}
+	for _, pl := range placements {
+		if pl.GetMetadata().GetDeleteTime() == nil && declares(pl.GetSpec(), t.GetMetadata().GetName()) {
+			declaring[pl.GetMetadata().GetName()] = true
+		}
+	}
+	goldens, err := listTyped[*envv1alpha1.Golden](ctx, s, registry.Golden, "")
+	if err != nil {
+		return nil, err
+	}
+	var out []*envv1alpha1.Golden
+	for _, g := range goldens {
+		if g.GetMetadata().GetLabels()[warmLabel] != "" && g.GetSpec().GetTarget() == t.GetMetadata().GetName() &&
+			g.GetMetadata().GetDeleteTime() == nil && !declaring[g.GetMetadata().GetProject()] {
+			out = append(out, g)
+		}
+	}
+	return out, nil
+}
+
 func (s *Server) warmCandidates(ctx context.Context, t *targetsv1alpha1.Target) ([]warmCandidate, error) {
 	placements, err := listTyped[*targetsv1alpha1.Placement](ctx, s, registry.Placement, "")
 	if err != nil {
@@ -282,7 +332,7 @@ func (s *Server) warmCandidates(ctx context.Context, t *targetsv1alpha1.Target) 
 	}
 	var out []warmCandidate
 	for _, pl := range placements {
-		if pl.GetSpec().GetTarget() != t.GetMetadata().GetName() || pl.GetMetadata().GetDeleteTime() != nil {
+		if !declares(pl.GetSpec(), t.GetMetadata().GetName()) || pl.GetMetadata().GetDeleteTime() != nil {
 			continue
 		}
 		project := pl.GetMetadata().GetName()
@@ -477,8 +527,8 @@ func (s *Server) warmAt(ctx context.Context, p provider.Provider, mirror, commit
 // the ready golden's, and if so whether the head has had them for the
 // settle period. Since when is recorded, so every reconcile, and one
 // after a restart, reads the same; inputs that change again start it over.
-func (s *Server) inputsSettled(ctx context.Context, c warmCandidate, ready *envv1alpha1.Golden, w devcontainer.Warm, settle time.Duration) (differ, settled bool, err error) {
-	key := store.Key{Kind: warmInputsKind, Project: c.project, Name: c.name()}
+func (s *Server) inputsSettled(ctx context.Context, c warmCandidate, target string, ready *envv1alpha1.Golden, w devcontainer.Warm, settle time.Duration) (differ, settled bool, err error) {
+	key := warmRecordKey(warmInputsKind, c, target)
 	r := ready.GetSpec().GetBoxWarm()
 	if r.GetToolchainHash() == w.ToolchainHash && r.GetLockfilesHash() == w.LockfilesHash && r.GetPrebuildHash() == w.PrebuildHash {
 		return false, false, s.deleteRecord(ctx, key)
@@ -510,7 +560,7 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 	key := controller.Key{Project: c.project, Name: c.name()}
 	head := mirrorHead(c.repo, target)
 	if head == "" {
-		s.fetchNow(key)
+		s.fetchNow(key, target)
 		return nil
 	}
 	waiting := func(err error) error {
@@ -521,7 +571,7 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 	// reconciles again; nothing is built of it or dropped meanwhile. One
 	// still missing after is retried, and asks for no other fetch.
 	missing := func(err error) error {
-		if !s.fetchedSince(key, askWarmMissing) {
+		if !s.fetchedSince(key, target, askWarmMissing) {
 			return nil
 		}
 		return waiting(err)
@@ -534,7 +584,7 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 	warmOfHead := func() (devcontainer.Warm, error) {
 		w, err := s.warmAt(ctx, p, mirror, head)
 		if err == nil {
-			s.forgetFetch(key, askWarmMissing)
+			s.forgetFetch(key, target, askWarmMissing)
 		}
 		return w, err
 	}
@@ -552,7 +602,7 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 		if err != nil {
 			return waiting(err)
 		}
-		differ, settled, err := s.inputsSettled(ctx, c, ready, w, set.warmSettle)
+		differ, settled, err := s.inputsSettled(ctx, c, target, ready, w, set.warmSettle)
 		switch {
 		case err != nil:
 			return err
@@ -568,7 +618,7 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 	}
 	want := ready
 	if stale {
-		if !s.fetchedToBuild(key) {
+		if !s.fetchedToBuild(key, target) {
 			return nil // the fetch's end reconciles again, of the head it found
 		}
 		// c was listed before the check, perhaps before the fetch wrote its
@@ -579,7 +629,7 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 			return err
 		}
 		parent, _, _, err := s.boxImageGolden(ctx, p, c.project, target, &envv1alpha1.BoxSpec{Checkouts: []*envv1alpha1.Checkout{{Repository: c.name()}}}, false)
-		if errors.Is(err, devcontainer.ErrCommitMissing) && !s.fetchedSince(key, askWarmMissing) {
+		if errors.Is(err, devcontainer.ErrCommitMissing) && !s.fetchedSince(key, target, askWarmMissing) {
 			return nil
 		}
 		if errors.Is(err, devcontainer.ErrUnresolvable) {
@@ -608,7 +658,7 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 			return nil // the older one serves until it is
 		}
 	}
-	s.builtFromFetch(key)
+	s.builtFromFetch(key, target)
 	var older []*envv1alpha1.Golden
 	for _, g := range c.goldens {
 		if g.GetMetadata().GetName() != want.GetMetadata().GetName() {

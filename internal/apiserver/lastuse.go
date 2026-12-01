@@ -59,7 +59,7 @@ type lastUses struct {
 	// epoch moves at each use of a box; an idle stop decided before it
 	// moved is not written (commitIdleStop).
 	epoch map[controller.Key]uint64
-	fetch map[controller.Key]bool
+	fetch map[mirrorKey]bool
 	// running is each box's processes running and streams open, as its
 	// instance last reported them.
 	running map[controller.Key]int32

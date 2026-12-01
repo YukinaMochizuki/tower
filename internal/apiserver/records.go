@@ -20,10 +20,10 @@ const (
 	// goldenBackoffKind holds, per project and input hash, how a golden of
 	// those inputs failed and when it is built again (goldenBackoff).
 	goldenBackoffKind = "GoldenBackoff"
-	// warmSizeKind holds, per repository, the size of the last warm
+	// warmSizeKind holds, per target and repository, the size of the last warm
 	// golden tower saw of it (warmSizeRecord).
 	warmSizeKind = "WarmSize"
-	// warmInputsKind holds, per repository whose branch head's pre-build
+	// warmInputsKind holds, per target and repository whose branch head's pre-build
 	// inputs differ from its warm golden's, since when the head has had them
 	// (warmInputsRecord).
 	warmInputsKind = "WarmInputs"

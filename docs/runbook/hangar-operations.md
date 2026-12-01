@@ -134,8 +134,9 @@ From anywhere else the connection is never answered. With
 ## The hangar side
 
 tower is one tenant of the hangar, on a Plan of its own, with one hangar
-project per tower product (`docs/decisions/placement.md`: one target per
-project). As hangar's platform admin:
+project per tower product, its primary target (`docs/decisions/placement.md`;
+a product may declare other targets beside it for some of its
+workstreams). As hangar's platform admin:
 
 1. A Plan for tower; sizing is below. Its `projects` is how many products
    tower may place there.
@@ -197,7 +198,10 @@ by the product's id. As tower's administrator:
 
    Every repository of the product is then fetched into the target's
    mirrors; `tower get repo -p <product id> -o yaml` shows each one's
-   mirror.
+   mirror. A target the product borrows for some workstreams goes in
+   `spec.secondaryTargets`, and those workstreams in `spec.workstreams`
+   (workstream sets both from its settings); each secondary target gets
+   the product's mirrors and warm goldens too.
 
 A Placement is not deleted with its project: deleting a tower project
 leaves its Placement, which an administrator deletes by hand.

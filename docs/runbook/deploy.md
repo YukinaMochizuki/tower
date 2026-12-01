@@ -483,9 +483,9 @@ workstream's guests are gone.
 
 ## Removing a target
 
-A target is deleted once no Placement or Instance names it: move or
-delete its projects' Placements first, and let their boxes and machines
-go. Then:
+A target is deleted once no Placement declares it, primary or secondary,
+and no Instance names it: move or delete its projects' Placements first,
+and let their boxes and machines go. Then:
 
 ```sh
 tower delete target hangar-main

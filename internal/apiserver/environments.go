@@ -211,7 +211,7 @@ func refuseDeletingTargetInUse(ctx context.Context, s *Server, p authz.Caller, o
 		if err := proto.Unmarshal(o.Data, &pl); err != nil {
 			return err
 		}
-		if pl.GetSpec().GetTarget() == name {
+		if declares(pl.GetSpec(), name) {
 			users = append(users, "placement "+o.Name)
 		}
 	}
@@ -239,11 +239,33 @@ func validatePlacement(ctx context.Context, s *Server, _ authz.Caller, _, obj pr
 	if err := s.requireLive(ctx, registry.Project, "", pl.GetMetadata().GetName()); err != nil {
 		return invalid("a placement is named after its project: %s", messageOf(err))
 	}
-	if err := ValidName(pl.GetSpec().GetTarget()); err != nil {
+	spec := pl.GetSpec()
+	if err := ValidName(spec.GetTarget()); err != nil {
 		return invalid("spec.target: %v", err)
 	}
-	if err := s.requireLive(ctx, registry.Target, "", pl.GetSpec().GetTarget()); err != nil {
-		return err
+	for i, t := range spec.GetSecondaryTargets() {
+		if err := ValidName(t); err != nil {
+			return invalid("spec.secondary_targets[%d]: %v", i, err)
+		}
+		if t == spec.GetTarget() {
+			return invalid("spec.secondary_targets[%d]: %q is the primary target", i, t)
+		}
+		if slices.Contains(spec.GetSecondaryTargets()[:i], t) {
+			return invalid("spec.secondary_targets[%d]: %q is named twice", i, t)
+		}
+	}
+	for ws, t := range spec.GetWorkstreams() {
+		if ws == "" {
+			return invalid("spec.workstreams: a workstream id is empty")
+		}
+		if !declares(spec, t) {
+			return invalid("spec.workstreams[%q]: %q is neither the primary target nor a secondary one", ws, t)
+		}
+	}
+	for _, t := range declaredTargets(spec) {
+		if err := s.requireLive(ctx, registry.Target, "", t); err != nil {
+			return err
+		}
 	}
 	return nil
 }
