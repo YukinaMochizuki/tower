@@ -14,8 +14,9 @@ images would branch by provider.
 
 - **A registry of tower's own (such as zot), beside tower on the tailnet,
   holds every image a target runs.** Every target pulls from it.
-- **tower decides when an image is built; the build runs on the project's
-  target:** with Docker or BuildKit on a hostd host, with a builder in the
+- **tower decides when an image is built; the build runs on the target
+  that runs it** (a project may declare several, `placement.md`; each
+  builds its own): with Docker or BuildKit on a hostd host, with a builder in the
   hangar project on hangar. The result is pushed to the registry.
 - **On a hostd host, the target that built an image uses it at once,
   from its own Docker; the push to the registry runs in the background.** (2026-10, after a

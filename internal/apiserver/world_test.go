@@ -36,6 +36,9 @@ type world struct {
 	// secret is t1's ROLE_HOSTD token's.
 	secret   string
 	stopFake func()
+	// fake2 realizes t2, a second hostd target, when worldOption.second
+	// asked for one; web's Placement does not declare it.
+	fake2 *fake.Fake
 }
 
 type worldOption struct {
@@ -44,6 +47,8 @@ type worldOption struct {
 	config   envOption
 	// hangar makes t1 a hangar target, the fake its provider all the same.
 	hangar bool
+	// second adds t2, a hostd target of a fake of its own (world.fake2).
+	second bool
 }
 
 func newWorld(t *testing.T, opts ...worldOption) *world {
@@ -56,18 +61,25 @@ func newWorld(t *testing.T, opts ...worldOption) *world {
 		}
 		o.unplaced = o.unplaced || opt.unplaced
 		o.hangar = o.hangar || opt.hangar
+		o.second = o.second || opt.second
 		if opt.config != nil {
 			o.config = opt.config
 		}
 	}
 	clock := clockwork.NewFakeClock()
 	w.fake = fake.New("t1", clock)
+	if o.second {
+		w.fake2 = fake.New("t2", clock)
+	}
 	cfg := []envOption{func(c *apiserver.Config) {
 		c.Clock = clock
 		c.BookmarkClock, c.BookmarkInterval = clockwork.NewRealClock(), 10*time.Millisecond
 		c.Providers = func(target string) (provider.Provider, error) {
-			if target == "t1" {
+			switch {
+			case target == "t1":
 				return w.fake, nil
+			case target == "t2" && w.fake2 != nil:
+				return w.fake2, nil
 			}
 			return nil, nil
 		}
@@ -89,6 +101,15 @@ func newWorld(t *testing.T, opts ...worldOption) *world {
 	w.secret = must[iamv1alpha1.CreateServiceTokenResponse](t)(w.local().issuer.CreateServiceToken(t.Context(), createToken("hostd-t1", iamv1alpha1.Role_ROLE_HOSTD, "t1"))).GetSecret()
 	w.startFake()
 	w.others = append(w.others, w.fake.Status)
+	if o.second {
+		w.mustApply(registry.Target, hostdTarget("t2"))
+		secret := must[iamv1alpha1.CreateServiceTokenResponse](t)(w.local().issuer.CreateServiceToken(t.Context(), createToken("hostd-t2", iamv1alpha1.Role_ROLE_HOSTD, "t2"))).GetSecret()
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		go func() { done <- w.fake2.Run(ctx, w.withToken(secret).generic) }()
+		t.Cleanup(func() { cancel(); <-done })
+		w.others = append(w.others, w.fake2.Status)
+	}
 	return w
 }
 

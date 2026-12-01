@@ -138,7 +138,7 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 	// boxes made after.
 	var target *targetsv1alpha1.Target
 	if st.Target == "" {
-		t, reason, err := s.placedTarget(ctx, key.Project)
+		t, reason, err := s.placedTarget(ctx, key.Project, spec.GetWorkstream())
 		if err != nil {
 			return err
 		}
@@ -167,7 +167,7 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 	// Its image.
 	if st.ImageGolden == "" {
 		name, reason, why, err := s.boxImageGolden(ctx, p, key.Project, st.Target, spec, fellBack(st))
-		if errors.Is(err, devcontainer.ErrCommitMissing) && !s.fetchedSince(boxRepository(key, spec), askBox+key.Name) {
+		if errors.Is(err, devcontainer.ErrCommitMissing) && !s.fetchedSince(boxRepository(key, spec), st.Target, askBox+key.Name) {
 			// The mirror is behind what its repository's status says, or was
 			// lost and made again: resolved again once a fetch asked for now
 			// has ended, which brings the box back. One that still lacks the
@@ -471,7 +471,7 @@ func (s *Server) boxImageGolden(ctx context.Context, p provider.Provider, projec
 		}
 		head := mirrorHead(repo, target)
 		if head == "" {
-			s.fetchNow(controller.Key{Project: project, Name: first.GetRepository()})
+			s.fetchNow(controller.Key{Project: project, Name: first.GetRepository()}, target)
 			return "", "WaitingForMirror", "", nil
 		}
 		req.Mirror, req.Commit = mirrorName(project, first.GetRepository()), head
@@ -539,7 +539,7 @@ func (s *Server) followDevcontainerGolden(ctx context.Context, key controller.Ke
 			s.forgetBoxFetches(key)
 		}
 		switch {
-		case errors.Is(err, devcontainer.ErrCommitMissing) && !s.fetchedSince(boxRepository(key, box.GetSpec()), askBox+key.Name):
+		case errors.Is(err, devcontainer.ErrCommitMissing) && !s.fetchedSince(boxRepository(key, box.GetSpec()), st.Target, askBox+key.Name):
 			// Its mirror lacks the commit: asked again once it is fetched.
 			return nil
 		case errors.Is(err, devcontainer.ErrUnresolvable):
@@ -769,7 +769,7 @@ func (s *Server) materializeInstance(ctx context.Context, p provider.Provider, k
 			return fmt.Errorf("repository %q is gone: %w", c.GetRepository(), provider.ErrFailed)
 		}
 		if mirrorHead(repo, target) == "" {
-			s.fetchNow(controller.Key{Project: key.Project, Name: c.GetRepository()})
+			s.fetchNow(controller.Key{Project: key.Project, Name: c.GetRepository()}, target)
 			return errMirrorNotFetched
 		}
 		dir := "/workspace"

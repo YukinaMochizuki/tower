@@ -55,9 +55,10 @@ credentials, write-only and sealed at rest (`docs/decisions/secrets.md`).
 
 A `Target` is a place environments run, a hangar project or a hostd host,
 and reports that place's state; a `Placement`, set by a person in workstream
-or by an administrator, says which Target a project's environments run on
-(`docs/decisions/placement.md`). A
-`Repository` is a project's git repository, mirrored on its target. A `Box`
+or by an administrator, declares the Targets a project's environments run
+on, a primary one and secondary ones, and which of them each of its
+workstreams runs on (`docs/decisions/placement.md`). A
+`Repository` is a project's git repository, mirrored on each of its targets. A `Box`
 is a working copy and a `Machine` a converged VM: what workstream asks for.
 tower's controllers make them out of `Golden`s, shared images and disks per
 target and inputs, and `Instance`s, the containers and VMs a provider makes
@@ -95,7 +96,7 @@ captured from a stopped instance's disk.
 
 1. workstream applies an intent; tower authenticates, authorizes, admits and
    stores it.
-2. tower's controllers reconcile it into resources on the project's target:
+2. tower's controllers reconcile it into resources on the workstream's target:
    hangar objects through hangar's API, or objects hostd watches.
 3. hostd converges its host and reports status; tower reports status on the
    intent.

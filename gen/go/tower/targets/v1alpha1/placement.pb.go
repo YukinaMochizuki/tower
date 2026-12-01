@@ -104,12 +104,25 @@ func (x *Placement) GetStatus() *PlacementStatus {
 	return nil
 }
 
-// PlacementSpec names the target.
+// PlacementSpec names the targets a project's environments run on: its
+// primary target, and secondary ones a person declared for some of its
+// workstreams. Every declared target keeps the project's mirrors and warm
+// goldens, so a workstream sent to one finds them there.
 type PlacementSpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A Target's name. Changing it affects only environments made after the
-	// change; those that exist stay where they are.
-	Target        string `protobuf:"bytes,1,opt,name=target,proto3" json:"target,omitempty"`
+	// The primary target: a Target's name, where every workstream not named
+	// in workstreams runs. Changing it, or a workstream's entry, affects only
+	// environments made after the change; those that exist stay where they
+	// are.
+	Target string `protobuf:"bytes,1,opt,name=target,proto3" json:"target,omitempty"`
+	// Further targets the project's workstreams may run on, each a Target's
+	// name, none of them the primary one, none twice.
+	SecondaryTargets []string `protobuf:"bytes,2,rep,name=secondary_targets,json=secondaryTargets,proto3" json:"secondary_targets,omitempty"`
+	// A workstream's target, by workstream id (BoxSpec.workstream): one the
+	// placement declares, primary or secondary. One named here stays there
+	// when the primary target changes. A workstream's environments are all on
+	// one target, since nothing joins two targets' networks.
+	Workstreams   map[string]string `protobuf:"bytes,3,rep,name=workstreams,proto3" json:"workstreams,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -151,12 +164,30 @@ func (x *PlacementSpec) GetTarget() string {
 	return ""
 }
 
+func (x *PlacementSpec) GetSecondaryTargets() []string {
+	if x != nil {
+		return x.SecondaryTargets
+	}
+	return nil
+}
+
+func (x *PlacementSpec) GetWorkstreams() map[string]string {
+	if x != nil {
+		return x.Workstreams
+	}
+	return nil
+}
+
 // PlacementStatus says whether the placement can be used.
 type PlacementStatus struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	ObservedGeneration int64                  `protobuf:"varint,1,opt,name=observed_generation,json=observedGeneration,proto3" json:"observed_generation,omitempty"`
-	// Ready: the target exists and is not being deleted.
-	Conditions    []*v1.Condition `protobuf:"bytes,2,rep,name=conditions,proto3" json:"conditions,omitempty"`
+	// Ready: every declared target exists and is not being deleted.
+	Conditions []*v1.Condition `protobuf:"bytes,2,rep,name=conditions,proto3" json:"conditions,omitempty"`
+	// The targets the spec declared when it was last reconciled, the primary
+	// one first: a target dropped from the spec is told at once to let the
+	// project's warm goldens go.
+	Targets       []string `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -201,6 +232,13 @@ func (x *PlacementStatus) GetObservedGeneration() int64 {
 func (x *PlacementStatus) GetConditions() []*v1.Condition {
 	if x != nil {
 		return x.Conditions
+	}
+	return nil
+}
+
+func (x *PlacementStatus) GetTargets() []string {
+	if x != nil {
+		return x.Targets
 	}
 	return nil
 }
@@ -851,14 +889,20 @@ const file_tower_targets_v1alpha1_placement_proto_rawDesc = "" +
 	"\x04spec\x18\x04 \x01(\v2%.tower.targets.v1alpha1.PlacementSpecR\x04spec\x12?\n" +
 	"\x06status\x18\x05 \x01(\v2'.tower.targets.v1alpha1.PlacementStatusR\x06status:!\xca\xf3\x18\x1d\n" +
 	"\tPlacement\x12\n" +
-	"placements\x1a\x02pl \x02\"'\n" +
+	"placements\x1a\x02pl \x02\"\xee\x01\n" +
 	"\rPlacementSpec\x12\x16\n" +
-	"\x06target\x18\x01 \x01(\tR\x06target\"|\n" +
+	"\x06target\x18\x01 \x01(\tR\x06target\x12+\n" +
+	"\x11secondary_targets\x18\x02 \x03(\tR\x10secondaryTargets\x12X\n" +
+	"\vworkstreams\x18\x03 \x03(\v26.tower.targets.v1alpha1.PlacementSpec.WorkstreamsEntryR\vworkstreams\x1a>\n" +
+	"\x10WorkstreamsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x96\x01\n" +
 	"\x0fPlacementStatus\x12/\n" +
 	"\x13observed_generation\x18\x01 \x01(\x03R\x12observedGeneration\x128\n" +
 	"\n" +
 	"conditions\x18\x02 \x03(\v2\x18.tower.meta.v1.ConditionR\n" +
-	"conditions\")\n" +
+	"conditions\x12\x18\n" +
+	"\atargets\x18\x03 \x03(\tR\atargets\")\n" +
 	"\x13GetPlacementRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"W\n" +
 	"\x14GetPlacementResponse\x12?\n" +
@@ -921,7 +965,7 @@ func file_tower_targets_v1alpha1_placement_proto_rawDescGZIP() []byte {
 	return file_tower_targets_v1alpha1_placement_proto_rawDescData
 }
 
-var file_tower_targets_v1alpha1_placement_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_tower_targets_v1alpha1_placement_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_tower_targets_v1alpha1_placement_proto_goTypes = []any{
 	(*Placement)(nil),                     // 0: tower.targets.v1alpha1.Placement
 	(*PlacementSpec)(nil),                 // 1: tower.targets.v1alpha1.PlacementSpec
@@ -938,41 +982,43 @@ var file_tower_targets_v1alpha1_placement_proto_goTypes = []any{
 	(*DeletePlacementResponse)(nil),       // 12: tower.targets.v1alpha1.DeletePlacementResponse
 	(*UpdatePlacementStatusRequest)(nil),  // 13: tower.targets.v1alpha1.UpdatePlacementStatusRequest
 	(*UpdatePlacementStatusResponse)(nil), // 14: tower.targets.v1alpha1.UpdatePlacementStatusResponse
-	(*v1.ObjectMeta)(nil),                 // 15: tower.meta.v1.ObjectMeta
-	(*v1.Condition)(nil),                  // 16: tower.meta.v1.Condition
-	(v1.EventType)(0),                     // 17: tower.meta.v1.EventType
+	nil,                                   // 15: tower.targets.v1alpha1.PlacementSpec.WorkstreamsEntry
+	(*v1.ObjectMeta)(nil),                 // 16: tower.meta.v1.ObjectMeta
+	(*v1.Condition)(nil),                  // 17: tower.meta.v1.Condition
+	(v1.EventType)(0),                     // 18: tower.meta.v1.EventType
 }
 var file_tower_targets_v1alpha1_placement_proto_depIdxs = []int32{
-	15, // 0: tower.targets.v1alpha1.Placement.metadata:type_name -> tower.meta.v1.ObjectMeta
+	16, // 0: tower.targets.v1alpha1.Placement.metadata:type_name -> tower.meta.v1.ObjectMeta
 	1,  // 1: tower.targets.v1alpha1.Placement.spec:type_name -> tower.targets.v1alpha1.PlacementSpec
 	2,  // 2: tower.targets.v1alpha1.Placement.status:type_name -> tower.targets.v1alpha1.PlacementStatus
-	16, // 3: tower.targets.v1alpha1.PlacementStatus.conditions:type_name -> tower.meta.v1.Condition
-	0,  // 4: tower.targets.v1alpha1.GetPlacementResponse.placement:type_name -> tower.targets.v1alpha1.Placement
-	0,  // 5: tower.targets.v1alpha1.ListPlacementsResponse.items:type_name -> tower.targets.v1alpha1.Placement
-	17, // 6: tower.targets.v1alpha1.WatchPlacementsResponse.type:type_name -> tower.meta.v1.EventType
-	0,  // 7: tower.targets.v1alpha1.WatchPlacementsResponse.placement:type_name -> tower.targets.v1alpha1.Placement
-	0,  // 8: tower.targets.v1alpha1.ApplyPlacementRequest.placement:type_name -> tower.targets.v1alpha1.Placement
-	0,  // 9: tower.targets.v1alpha1.ApplyPlacementResponse.placement:type_name -> tower.targets.v1alpha1.Placement
-	0,  // 10: tower.targets.v1alpha1.DeletePlacementResponse.placement:type_name -> tower.targets.v1alpha1.Placement
-	2,  // 11: tower.targets.v1alpha1.UpdatePlacementStatusRequest.status:type_name -> tower.targets.v1alpha1.PlacementStatus
-	0,  // 12: tower.targets.v1alpha1.UpdatePlacementStatusResponse.placement:type_name -> tower.targets.v1alpha1.Placement
-	3,  // 13: tower.targets.v1alpha1.PlacementService.GetPlacement:input_type -> tower.targets.v1alpha1.GetPlacementRequest
-	5,  // 14: tower.targets.v1alpha1.PlacementService.ListPlacements:input_type -> tower.targets.v1alpha1.ListPlacementsRequest
-	7,  // 15: tower.targets.v1alpha1.PlacementService.WatchPlacements:input_type -> tower.targets.v1alpha1.WatchPlacementsRequest
-	9,  // 16: tower.targets.v1alpha1.PlacementService.ApplyPlacement:input_type -> tower.targets.v1alpha1.ApplyPlacementRequest
-	11, // 17: tower.targets.v1alpha1.PlacementService.DeletePlacement:input_type -> tower.targets.v1alpha1.DeletePlacementRequest
-	13, // 18: tower.targets.v1alpha1.PlacementService.UpdatePlacementStatus:input_type -> tower.targets.v1alpha1.UpdatePlacementStatusRequest
-	4,  // 19: tower.targets.v1alpha1.PlacementService.GetPlacement:output_type -> tower.targets.v1alpha1.GetPlacementResponse
-	6,  // 20: tower.targets.v1alpha1.PlacementService.ListPlacements:output_type -> tower.targets.v1alpha1.ListPlacementsResponse
-	8,  // 21: tower.targets.v1alpha1.PlacementService.WatchPlacements:output_type -> tower.targets.v1alpha1.WatchPlacementsResponse
-	10, // 22: tower.targets.v1alpha1.PlacementService.ApplyPlacement:output_type -> tower.targets.v1alpha1.ApplyPlacementResponse
-	12, // 23: tower.targets.v1alpha1.PlacementService.DeletePlacement:output_type -> tower.targets.v1alpha1.DeletePlacementResponse
-	14, // 24: tower.targets.v1alpha1.PlacementService.UpdatePlacementStatus:output_type -> tower.targets.v1alpha1.UpdatePlacementStatusResponse
-	19, // [19:25] is the sub-list for method output_type
-	13, // [13:19] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	15, // 3: tower.targets.v1alpha1.PlacementSpec.workstreams:type_name -> tower.targets.v1alpha1.PlacementSpec.WorkstreamsEntry
+	17, // 4: tower.targets.v1alpha1.PlacementStatus.conditions:type_name -> tower.meta.v1.Condition
+	0,  // 5: tower.targets.v1alpha1.GetPlacementResponse.placement:type_name -> tower.targets.v1alpha1.Placement
+	0,  // 6: tower.targets.v1alpha1.ListPlacementsResponse.items:type_name -> tower.targets.v1alpha1.Placement
+	18, // 7: tower.targets.v1alpha1.WatchPlacementsResponse.type:type_name -> tower.meta.v1.EventType
+	0,  // 8: tower.targets.v1alpha1.WatchPlacementsResponse.placement:type_name -> tower.targets.v1alpha1.Placement
+	0,  // 9: tower.targets.v1alpha1.ApplyPlacementRequest.placement:type_name -> tower.targets.v1alpha1.Placement
+	0,  // 10: tower.targets.v1alpha1.ApplyPlacementResponse.placement:type_name -> tower.targets.v1alpha1.Placement
+	0,  // 11: tower.targets.v1alpha1.DeletePlacementResponse.placement:type_name -> tower.targets.v1alpha1.Placement
+	2,  // 12: tower.targets.v1alpha1.UpdatePlacementStatusRequest.status:type_name -> tower.targets.v1alpha1.PlacementStatus
+	0,  // 13: tower.targets.v1alpha1.UpdatePlacementStatusResponse.placement:type_name -> tower.targets.v1alpha1.Placement
+	3,  // 14: tower.targets.v1alpha1.PlacementService.GetPlacement:input_type -> tower.targets.v1alpha1.GetPlacementRequest
+	5,  // 15: tower.targets.v1alpha1.PlacementService.ListPlacements:input_type -> tower.targets.v1alpha1.ListPlacementsRequest
+	7,  // 16: tower.targets.v1alpha1.PlacementService.WatchPlacements:input_type -> tower.targets.v1alpha1.WatchPlacementsRequest
+	9,  // 17: tower.targets.v1alpha1.PlacementService.ApplyPlacement:input_type -> tower.targets.v1alpha1.ApplyPlacementRequest
+	11, // 18: tower.targets.v1alpha1.PlacementService.DeletePlacement:input_type -> tower.targets.v1alpha1.DeletePlacementRequest
+	13, // 19: tower.targets.v1alpha1.PlacementService.UpdatePlacementStatus:input_type -> tower.targets.v1alpha1.UpdatePlacementStatusRequest
+	4,  // 20: tower.targets.v1alpha1.PlacementService.GetPlacement:output_type -> tower.targets.v1alpha1.GetPlacementResponse
+	6,  // 21: tower.targets.v1alpha1.PlacementService.ListPlacements:output_type -> tower.targets.v1alpha1.ListPlacementsResponse
+	8,  // 22: tower.targets.v1alpha1.PlacementService.WatchPlacements:output_type -> tower.targets.v1alpha1.WatchPlacementsResponse
+	10, // 23: tower.targets.v1alpha1.PlacementService.ApplyPlacement:output_type -> tower.targets.v1alpha1.ApplyPlacementResponse
+	12, // 24: tower.targets.v1alpha1.PlacementService.DeletePlacement:output_type -> tower.targets.v1alpha1.DeletePlacementResponse
+	14, // 25: tower.targets.v1alpha1.PlacementService.UpdatePlacementStatus:output_type -> tower.targets.v1alpha1.UpdatePlacementStatusResponse
+	20, // [20:26] is the sub-list for method output_type
+	14, // [14:20] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_tower_targets_v1alpha1_placement_proto_init() }
@@ -988,7 +1034,7 @@ func file_tower_targets_v1alpha1_placement_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_targets_v1alpha1_placement_proto_rawDesc), len(file_tower_targets_v1alpha1_placement_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

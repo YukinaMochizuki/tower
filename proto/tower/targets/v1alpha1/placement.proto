@@ -25,18 +25,35 @@ message Placement {
   PlacementStatus status = 5;
 }
 
-// PlacementSpec names the target.
+// PlacementSpec names the targets a project's environments run on: its
+// primary target, and secondary ones a person declared for some of its
+// workstreams. Every declared target keeps the project's mirrors and warm
+// goldens, so a workstream sent to one finds them there.
 message PlacementSpec {
-  // A Target's name. Changing it affects only environments made after the
-  // change; those that exist stay where they are.
+  // The primary target: a Target's name, where every workstream not named
+  // in workstreams runs. Changing it, or a workstream's entry, affects only
+  // environments made after the change; those that exist stay where they
+  // are.
   string target = 1;
+  // Further targets the project's workstreams may run on, each a Target's
+  // name, none of them the primary one, none twice.
+  repeated string secondary_targets = 2;
+  // A workstream's target, by workstream id (BoxSpec.workstream): one the
+  // placement declares, primary or secondary. One named here stays there
+  // when the primary target changes. A workstream's environments are all on
+  // one target, since nothing joins two targets' networks.
+  map<string, string> workstreams = 3;
 }
 
 // PlacementStatus says whether the placement can be used.
 message PlacementStatus {
   int64 observed_generation = 1;
-  // Ready: the target exists and is not being deleted.
+  // Ready: every declared target exists and is not being deleted.
   repeated tower.meta.v1.Condition conditions = 2;
+  // The targets the spec declared when it was last reconciled, the primary
+  // one first: a target dropped from the spec is told at once to let the
+  // project's warm goldens go.
+  repeated string targets = 3;
 }
 
 // PlacementService manages placements.

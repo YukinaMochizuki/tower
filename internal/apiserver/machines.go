@@ -110,7 +110,7 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 	// instance to resize yet.
 	var target *targetsv1alpha1.Target
 	if st.Target == "" {
-		t, reason, err := s.placedTarget(ctx, key.Project)
+		t, reason, err := s.placedTarget(ctx, key.Project, spec.GetWorkstream())
 		if err != nil {
 			return err
 		}
