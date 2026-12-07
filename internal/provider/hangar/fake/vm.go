@@ -78,7 +78,7 @@ type vmState struct {
 func (f *Fake) diskDir(uid string) string { return filepath.Join(f.dir, "disks", uid) }
 
 // AddImage adds a global Image to hangar's catalogue, at least
-// minDiskSize big.
+// minDiskSize big, its file's sha256 ImageSHA256(name).
 func (f *Fake) AddImage(name, minDiskSize string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -87,8 +87,14 @@ func (f *Fake) AddImage(name, minDiskSize string) {
 	}
 	f.globals[name] = &hangarstorage.Image{
 		Metadata: &hangarmeta.ObjectMeta{Name: name, Uid: f.uidLocked()},
-		Spec:     &hangarstorage.ImageSpec{MinDiskSize: minDiskSize, DefaultUser: "ubuntu"},
+		Spec:     &hangarstorage.ImageSpec{MinDiskSize: minDiskSize, DefaultUser: "ubuntu", Sha256: ImageSHA256(name)},
 	}
+}
+
+// ImageSHA256 is the sha256 of the file of the Image AddImage adds.
+func ImageSHA256(name string) string {
+	sum := sha256.Sum256([]byte("hangar image " + name))
+	return hex.EncodeToString(sum[:])
 }
 
 func (f *Fake) Image(_ context.Context, name string) (*hangarstorage.Image, error) {

@@ -160,7 +160,7 @@ func (t *Target) convergeVM(ctx context.Context, in *envv1alpha1.Instance) (obse
 		if g := spec.GetDiskGolden(); g != "" {
 			source, size, wait, err = t.goldenSource(ctx, in, g, size)
 		} else {
-			source, size, wait, err = t.baseImageSource(ctx, spec.GetImage(), size)
+			source, size, wait, err = t.baseImageSource(ctx, spec.GetImage(), spec.GetBaseImageDigest(), size)
 		}
 		if err != nil {
 			return observed{}, err
@@ -294,9 +294,10 @@ func (t *Target) vmSize(ctx context.Context, in *envv1alpha1.Instance, vm *hanga
 
 // baseImageSource is the source of a VM's root disk made from the hangar
 // Image its base image maps to, and the disk's size: at least the image's.
-// A base image that maps to none, or to an Image hangar does not have,
-// fails the instance.
-func (t *Target) baseImageSource(ctx context.Context, base, size string) (*hangarstorage.DiskSource, string, *observed, error) {
+// A base image that maps to none, or to an Image hangar does not have, or
+// whose file is not of digest (when set, as tower read it), fails the
+// instance.
+func (t *Target) baseImageSource(ctx context.Context, base, digest, size string) (*hangarstorage.DiskSource, string, *observed, error) {
 	image, ok := t.cfg.BaseImages[base]
 	if !ok {
 		f := failed("UnknownBaseImage", fmt.Errorf("base image %q is no hangar Image on target %s: its base_images map does not name it", base, t.cfg.Target))
@@ -309,6 +310,10 @@ func (t *Target) baseImageSource(ctx context.Context, base, size string) (*hanga
 	}
 	if err != nil {
 		return nil, "", nil, err
+	}
+	if have := "sha256:" + img.GetSpec().GetSha256(); digest != "" && have != digest {
+		f := failed("BaseImageChanged", fmt.Errorf("base image %q is hangar Image %q, whose file is %s now, not %s as tower read it", base, image, have, digest))
+		return nil, "", &f, nil
 	}
 	for _, min := range []string{img.GetSpec().GetMinDiskSize(), img.GetStatus().GetDiskSize()} {
 		size = atLeast(size, min)

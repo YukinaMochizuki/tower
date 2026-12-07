@@ -67,8 +67,10 @@ target and inputs, and `Instance`s, the containers and VMs a provider makes
 real. On a hangar target a box's heavy jobs may run on its `Boost`, a
 short-lived larger Instance of the box's that tower makes when a process
 asks for one and deletes once idle, within the target's boost budget
-(`docs/decisions/boost.md`). hostd sees only the Instances and Goldens of
-its own target.
+(`docs/decisions/boost.md`). A `BaseImage` is one VM base image tower asks
+a hostd target to hold, which its hostd makes and reports
+(`docs/decisions/base-images.md`). hostd sees only the Instances, Goldens
+and BaseImages of its own target.
 
 Commands, files, background processes and pushes are RPCs on a box or a
 machine (`EnvironmentService`); tower relays them to a hostd target over

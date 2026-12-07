@@ -17,8 +17,8 @@ import (
 // retryCmd is "retry": a FAILED object's failed work, run now.
 func (a *app) retryCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "retry golden|box|machine NAME",
-		Short: "Run a FAILED golden's, box's or machine's failed work now",
+		Use:   "retry golden|box|machine|baseimage NAME",
+		Short: "Run a FAILED golden's, box's, machine's or base image's failed work now",
 		Long: `Run the failed work of a FAILED golden, box or machine now, instead of when
 its backoff runs out: once the cause of a failure is fixed outside tower (a
 registry back, a repository pushed). The failures counted against the work
@@ -28,11 +28,13 @@ run again. A box that fell back to its fallback image because its
 devcontainer's image did not build (its DevcontainerFellBack condition
 names the golden) has that golden built again now if it is FAILED, the box
 READY or not: a box made after is made of the devcontainer's image once it
-builds, while this box stays on the image it fell back to. An object that
-is neither is left as it is. retry does not wait: follow the object with
+builds, while this box stays on the image it fell back to. A BaseImage whose
+making failed is made again by its target's hostd now. An object that is
+neither is left as it is. retry does not wait: follow the object with
 tower get or tower wait.`,
 		Example: "  tower retry box dev -p web\n" +
-			"  tower retry golden img-0123456789abcdef -p web",
+			"  tower retry golden img-0123456789abcdef -p web\n" +
+			"  tower retry baseimage main-debian-13",
 	}
 	cmd.AddCommand(
 		a.retryKindCmd(registry.Golden, func(ctx context.Context, c retrier, project, name string) (proto.Message, bool, error) {
@@ -55,6 +57,13 @@ tower get or tower wait.`,
 				return nil, false, err
 			}
 			return res.Msg.GetMachine(), res.Msg.GetRetried(), nil
+		}),
+		a.retryKindCmd(registry.BaseImage, func(ctx context.Context, c retrier, _, name string) (proto.Message, bool, error) {
+			res, err := c.RetryBaseImage(ctx, connect.NewRequest(&envv1alpha1.RetryBaseImageRequest{Name: name}))
+			if err != nil {
+				return nil, false, err
+			}
+			return res.Msg.GetBaseImage(), res.Msg.GetRetried(), nil
 		}),
 	)
 	return cmd

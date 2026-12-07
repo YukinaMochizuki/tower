@@ -5,9 +5,10 @@ package tower.environments.v1alpha1;
 import "tower/environments/v1alpha1/box.proto";
 import "tower/environments/v1alpha1/golden.proto";
 import "tower/environments/v1alpha1/machine.proto";
+import "tower/targets/v1alpha1/base_image.proto";
 
-// RetryService runs the failed work of a FAILED golden, box or machine
-// now, instead of when its backoff runs out: what a person, or an agent
+// RetryService runs the failed work of a FAILED golden, box, machine or
+// base image now, instead of when its backoff runs out: what a person, or an agent
 // acting for one, asks for once the cause of a failure is fixed; and
 // builds a machine's golden again on request (RebuildGolden). It
 // forgets the failures counted against the work, so the next failure
@@ -47,6 +48,23 @@ service RetryService {
   // and one whose repository's head cannot be read are refused with
   // FAILED_PRECONDITION, saying why.
   rpc RebuildGolden(RebuildGoldenRequest) returns (RebuildGoldenResponse);
+  // RetryBaseImage makes a FAILED BaseImage again now: the failures of its
+  // pin are forgotten and tower asks its target's hostd for another
+  // attempt (BaseImageSpec.attempt) at once. Only whoever may read
+  // BaseImages (ROLE_ADMIN, root on the host) may.
+  rpc RetryBaseImage(RetryBaseImageRequest) returns (RetryBaseImageResponse);
+}
+
+message RetryBaseImageRequest {
+  string name = 1;
+}
+
+message RetryBaseImageResponse {
+  // The base image as it was when the call came.
+  tower.targets.v1alpha1.BaseImage base_image = 1;
+  // Whether its making had FAILED, and so it is made again now. One that
+  // had not is left as it is: the call does nothing, and succeeds.
+  bool retried = 2;
 }
 
 message RebuildGoldenRequest {

@@ -43,7 +43,7 @@ var readVerbs = []Verb{Get, List, Watch}
 
 // systemKinds are made only by tower's own controllers: a role reads them
 // at most.
-var systemKinds = []string{registry.Golden.Kind, registry.Instance.Kind, registry.Boost.Kind}
+var systemKinds = []string{registry.Golden.Kind, registry.Instance.Kind, registry.Boost.Kind, registry.BaseImage.Kind}
 
 // grants is each role's verbs by kind. A kind or role it does not list is
 // refused everything. ROLE_HOSTD's verbs hold only on its own target's
@@ -54,6 +54,8 @@ var grants = map[iamv1alpha1.Role]map[string][]Verb{
 		registry.Instance.Kind: {Get, List, Watch, UpdateStatus},
 		registry.Golden.Kind:   readVerbs,
 		registry.Target.Kind:   {Get, UpdateStatus},
+		// What tower asks its host to hold, which hostd makes and reports.
+		registry.BaseImage.Kind: {Get, List, Watch, UpdateStatus},
 	},
 	iamv1alpha1.Role_ROLE_WORKSTREAM: {
 		registry.Project.Kind:    userVerbs,

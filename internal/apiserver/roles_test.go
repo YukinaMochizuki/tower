@@ -19,6 +19,7 @@ import (
 	targetsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
 	tenancyv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/tenancy/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/apimachinery/object"
+	"github.com/YukinaMochizuki/tower/internal/apiserver"
 	"github.com/YukinaMochizuki/tower/internal/authz"
 	"github.com/YukinaMochizuki/tower/internal/client"
 )
@@ -98,6 +99,9 @@ func sample(r registry.Resource, name string) proto.Message {
 		return &envv1alpha1.Instance{Metadata: meta, Spec: &envv1alpha1.InstanceSpec{Target: "t1", Kind: envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER}}
 	case registry.Boost.Kind:
 		return &envv1alpha1.Boost{Metadata: meta, Spec: &envv1alpha1.BoostSpec{Box: name, Target: "t1", Resources: &envv1alpha1.Resources{Cpu: "2", Memory: "4Gi"}}}
+	case registry.BaseImage.Kind:
+		d := apiserver.DeclaredBaseImages()[0]
+		return &targetsv1alpha1.BaseImage{Metadata: meta, Spec: &targetsv1alpha1.BaseImageSpec{Target: "t1", Image: d.Name, Url: d.URL, Sha256: d.SHA256}}
 	}
 	panic("no sample of " + r.Kind)
 }
@@ -125,6 +129,7 @@ func (e *env) fixtures() {
 		{registry.Golden, sample(registry.Golden, "gd")},
 		{registry.Instance, sample(registry.Instance, "in")},
 		{registry.Boost, sample(registry.Boost, "bx")},
+		{registry.BaseImage, sample(registry.BaseImage, "bi")},
 	} {
 		if _, err := sys.Apply(ctx, m.r, m.obj); err != nil {
 			e.t.Fatalf("making %s: %v", m.r.Kind, err)
@@ -140,6 +145,11 @@ func (e *env) fixtures() {
 	if _, err := sys.Apply(ctx, registry.Instance, in2); err != nil {
 		e.t.Fatal(err)
 	}
+	bi2 := sample(registry.BaseImage, "bi2").(*targetsv1alpha1.BaseImage)
+	bi2.Spec.Target = "t2"
+	if _, err := sys.Apply(ctx, registry.BaseImage, bi2); err != nil {
+		e.t.Fatal(err)
+	}
 }
 
 // fixtureOf is the object of each kind fixtures makes, which sample
@@ -148,7 +158,7 @@ var fixtureOf = map[string]string{
 	registry.Project.Kind: "web", registry.Secret.Kind: "s", registry.ServiceToken.Kind: workstream,
 	registry.Target.Kind: "t1", registry.Placement.Kind: "web", registry.Repository.Kind: "repo",
 	registry.Box.Kind: "bx", registry.Machine.Kind: "mc", registry.Golden.Kind: "gd", registry.Instance.Kind: "in",
-	registry.Boost.Kind: "bx", registry.WarmImage.Kind: "wi",
+	registry.Boost.Kind: "bx", registry.WarmImage.Kind: "wi", registry.BaseImage.Kind: "bi",
 }
 
 // TestEveryRolesVerbs: every caller may use exactly the verbs its role
@@ -169,7 +179,7 @@ func TestEveryRolesVerbs(t *testing.T) {
 	for _, r := range registry.All {
 		every[r.Kind] = writes
 	}
-	every[registry.Golden.Kind], every[registry.Instance.Kind], every[registry.Boost.Kind] = reads, reads, reads
+	every[registry.Golden.Kind], every[registry.Instance.Kind], every[registry.Boost.Kind], every[registry.BaseImage.Kind] = reads, reads, reads, reads
 	for _, tc := range []struct {
 		name    string
 		c       clients
@@ -272,8 +282,10 @@ func TestHostdTouchesOnlyItsOwnTarget(t *testing.T) {
 		registry.Instance.Kind: {authz.Get, authz.UpdateStatus},
 		registry.Golden.Kind:   {authz.Get},
 		registry.Target.Kind:   {authz.Get, authz.UpdateStatus},
+		// What tower asks of its host, which it makes and reports.
+		registry.BaseImage.Kind: {authz.Get, authz.UpdateStatus},
 	}
-	others := map[string]string{registry.Instance.Kind: "in2", registry.Golden.Kind: "gd2", registry.Target.Kind: "t2"}
+	others := map[string]string{registry.Instance.Kind: "in2", registry.Golden.Kind: "gd2", registry.Target.Kind: "t2", registry.BaseImage.Kind: "bi2"}
 	for how, c := range map[string]clients{"by its secret": e.withToken(secret), "by the dev header": e.as("agent")} {
 		t.Run(how, func(t *testing.T) {
 			for _, r := range registry.All {

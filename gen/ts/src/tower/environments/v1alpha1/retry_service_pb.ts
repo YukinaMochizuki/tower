@@ -10,13 +10,59 @@ import type { Golden } from "./golden_pb";
 import { file_tower_environments_v1alpha1_golden } from "./golden_pb";
 import type { Machine } from "./machine_pb";
 import { file_tower_environments_v1alpha1_machine } from "./machine_pb";
+import type { BaseImage } from "../../targets/v1alpha1/base_image_pb";
+import { file_tower_targets_v1alpha1_base_image } from "../../targets/v1alpha1/base_image_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file tower/environments/v1alpha1/retry_service.proto.
  */
 export const file_tower_environments_v1alpha1_retry_service: GenFile = /*@__PURE__*/
-  fileDesc("Ci90b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvcmV0cnlfc2VydmljZS5wcm90bxIbdG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExIjUKFFJlYnVpbGRHb2xkZW5SZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEbmFtZRgCIAEoCSJMChVSZWJ1aWxkR29sZGVuUmVzcG9uc2USMwoGZ29sZGVuGAEgASgLMiMudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkdvbGRlbiIzChJSZXRyeUdvbGRlblJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIlsKE1JldHJ5R29sZGVuUmVzcG9uc2USMwoGZ29sZGVuGAEgASgLMiMudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkdvbGRlbhIPCgdyZXRyaWVkGAIgASgIIjAKD1JldHJ5Qm94UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiUgoQUmV0cnlCb3hSZXNwb25zZRItCgNib3gYASABKAsyIC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQm94Eg8KB3JldHJpZWQYAiABKAgiNAoTUmV0cnlNYWNoaW5lUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiXgoUUmV0cnlNYWNoaW5lUmVzcG9uc2USNQoHbWFjaGluZRgBIAEoCzIkLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lEg8KB3JldHJpZWQYAiABKAgy1gMKDFJldHJ5U2VydmljZRJwCgtSZXRyeUdvbGRlbhIvLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXRyeUdvbGRlblJlcXVlc3QaMC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmV0cnlHb2xkZW5SZXNwb25zZRJnCghSZXRyeUJveBIsLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXRyeUJveFJlcXVlc3QaLS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmV0cnlCb3hSZXNwb25zZRJzCgxSZXRyeU1hY2hpbmUSMC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmV0cnlNYWNoaW5lUmVxdWVzdBoxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXRyeU1hY2hpbmVSZXNwb25zZRJ2Cg1SZWJ1aWxkR29sZGVuEjEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlYnVpbGRHb2xkZW5SZXF1ZXN0GjIudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlYnVpbGRHb2xkZW5SZXNwb25zZUKcAgofY29tLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMUIRUmV0cnlTZXJ2aWNlUHJvdG9QAVpYZ2l0aHViLmNvbS9ZdWtpbmFNb2NoaXp1a2kvdG93ZXIvZ2VuL2dvL3Rvd2VyL2Vudmlyb25tZW50cy92MWFscGhhMTtlbnZpcm9ubWVudHN2MWFscGhhMaICA1RFWKoCG1Rvd2VyLkVudmlyb25tZW50cy5WMWFscGhhMcoCG1Rvd2VyXEVudmlyb25tZW50c1xWMWFscGhhMeICJ1Rvd2VyXEVudmlyb25tZW50c1xWMWFscGhhMVxHUEJNZXRhZGF0YeoCHVRvd2VyOjpFbnZpcm9ubWVudHM6OlYxYWxwaGExYgZwcm90bzM", [file_tower_environments_v1alpha1_box, file_tower_environments_v1alpha1_golden, file_tower_environments_v1alpha1_machine]);
+  fileDesc("Ci90b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvcmV0cnlfc2VydmljZS5wcm90bxIbdG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExIiUKFVJldHJ5QmFzZUltYWdlUmVxdWVzdBIMCgRuYW1lGAEgASgJImAKFlJldHJ5QmFzZUltYWdlUmVzcG9uc2USNQoKYmFzZV9pbWFnZRgBIAEoCzIhLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuQmFzZUltYWdlEg8KB3JldHJpZWQYAiABKAgiNQoUUmVidWlsZEdvbGRlblJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIkwKFVJlYnVpbGRHb2xkZW5SZXNwb25zZRIzCgZnb2xkZW4YASABKAsyIy50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuR29sZGVuIjMKElJldHJ5R29sZGVuUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiWwoTUmV0cnlHb2xkZW5SZXNwb25zZRIzCgZnb2xkZW4YASABKAsyIy50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuR29sZGVuEg8KB3JldHJpZWQYAiABKAgiMAoPUmV0cnlCb3hSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEbmFtZRgCIAEoCSJSChBSZXRyeUJveFJlc3BvbnNlEi0KA2JveBgBIAEoCzIgLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Cb3gSDwoHcmV0cmllZBgCIAEoCCI0ChNSZXRyeU1hY2hpbmVSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEbmFtZRgCIAEoCSJeChRSZXRyeU1hY2hpbmVSZXNwb25zZRI1CgdtYWNoaW5lGAEgASgLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmUSDwoHcmV0cmllZBgCIAEoCDLRBAoMUmV0cnlTZXJ2aWNlEnAKC1JldHJ5R29sZGVuEi8udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJldHJ5R29sZGVuUmVxdWVzdBowLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXRyeUdvbGRlblJlc3BvbnNlEmcKCFJldHJ5Qm94EiwudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJldHJ5Qm94UmVxdWVzdBotLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXRyeUJveFJlc3BvbnNlEnMKDFJldHJ5TWFjaGluZRIwLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXRyeU1hY2hpbmVSZXF1ZXN0GjEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJldHJ5TWFjaGluZVJlc3BvbnNlEnYKDVJlYnVpbGRHb2xkZW4SMS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmVidWlsZEdvbGRlblJlcXVlc3QaMi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmVidWlsZEdvbGRlblJlc3BvbnNlEnkKDlJldHJ5QmFzZUltYWdlEjIudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJldHJ5QmFzZUltYWdlUmVxdWVzdBozLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXRyeUJhc2VJbWFnZVJlc3BvbnNlQpwCCh9jb20udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExQhFSZXRyeVNlcnZpY2VQcm90b1ABWlhnaXRodWIuY29tL1l1a2luYU1vY2hpenVraS90b3dlci9nZW4vZ28vdG93ZXIvZW52aXJvbm1lbnRzL3YxYWxwaGExO2Vudmlyb25tZW50c3YxYWxwaGExogIDVEVYqgIbVG93ZXIuRW52aXJvbm1lbnRzLlYxYWxwaGExygIbVG93ZXJcRW52aXJvbm1lbnRzXFYxYWxwaGEx4gInVG93ZXJcRW52aXJvbm1lbnRzXFYxYWxwaGExXEdQQk1ldGFkYXRh6gIdVG93ZXI6OkVudmlyb25tZW50czo6VjFhbHBoYTFiBnByb3RvMw", [file_tower_environments_v1alpha1_box, file_tower_environments_v1alpha1_golden, file_tower_environments_v1alpha1_machine, file_tower_targets_v1alpha1_base_image]);
+
+/**
+ * @generated from message tower.environments.v1alpha1.RetryBaseImageRequest
+ */
+export type RetryBaseImageRequest = Message<"tower.environments.v1alpha1.RetryBaseImageRequest"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.RetryBaseImageRequest.
+ * Use `create(RetryBaseImageRequestSchema)` to create a new message.
+ */
+export const RetryBaseImageRequestSchema: GenMessage<RetryBaseImageRequest> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 0);
+
+/**
+ * @generated from message tower.environments.v1alpha1.RetryBaseImageResponse
+ */
+export type RetryBaseImageResponse = Message<"tower.environments.v1alpha1.RetryBaseImageResponse"> & {
+  /**
+   * The base image as it was when the call came.
+   *
+   * @generated from field: tower.targets.v1alpha1.BaseImage base_image = 1;
+   */
+  baseImage?: BaseImage | undefined;
+
+  /**
+   * Whether its making had FAILED, and so it is made again now. One that
+   * had not is left as it is: the call does nothing, and succeeds.
+   *
+   * @generated from field: bool retried = 2;
+   */
+  retried: boolean;
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.RetryBaseImageResponse.
+ * Use `create(RetryBaseImageResponseSchema)` to create a new message.
+ */
+export const RetryBaseImageResponseSchema: GenMessage<RetryBaseImageResponse> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 1);
 
 /**
  * @generated from message tower.environments.v1alpha1.RebuildGoldenRequest
@@ -41,7 +87,7 @@ export type RebuildGoldenRequest = Message<"tower.environments.v1alpha1.RebuildG
  * Use `create(RebuildGoldenRequestSchema)` to create a new message.
  */
 export const RebuildGoldenRequestSchema: GenMessage<RebuildGoldenRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 0);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 2);
 
 /**
  * @generated from message tower.environments.v1alpha1.RebuildGoldenResponse
@@ -60,7 +106,7 @@ export type RebuildGoldenResponse = Message<"tower.environments.v1alpha1.Rebuild
  * Use `create(RebuildGoldenResponseSchema)` to create a new message.
  */
 export const RebuildGoldenResponseSchema: GenMessage<RebuildGoldenResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 1);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 3);
 
 /**
  * @generated from message tower.environments.v1alpha1.RetryGoldenRequest
@@ -82,7 +128,7 @@ export type RetryGoldenRequest = Message<"tower.environments.v1alpha1.RetryGolde
  * Use `create(RetryGoldenRequestSchema)` to create a new message.
  */
 export const RetryGoldenRequestSchema: GenMessage<RetryGoldenRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 2);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 4);
 
 /**
  * @generated from message tower.environments.v1alpha1.RetryGoldenResponse
@@ -109,7 +155,7 @@ export type RetryGoldenResponse = Message<"tower.environments.v1alpha1.RetryGold
  * Use `create(RetryGoldenResponseSchema)` to create a new message.
  */
 export const RetryGoldenResponseSchema: GenMessage<RetryGoldenResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 3);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 5);
 
 /**
  * @generated from message tower.environments.v1alpha1.RetryBoxRequest
@@ -131,7 +177,7 @@ export type RetryBoxRequest = Message<"tower.environments.v1alpha1.RetryBoxReque
  * Use `create(RetryBoxRequestSchema)` to create a new message.
  */
 export const RetryBoxRequestSchema: GenMessage<RetryBoxRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 4);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 6);
 
 /**
  * @generated from message tower.environments.v1alpha1.RetryBoxResponse
@@ -160,7 +206,7 @@ export type RetryBoxResponse = Message<"tower.environments.v1alpha1.RetryBoxResp
  * Use `create(RetryBoxResponseSchema)` to create a new message.
  */
 export const RetryBoxResponseSchema: GenMessage<RetryBoxResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 5);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 7);
 
 /**
  * @generated from message tower.environments.v1alpha1.RetryMachineRequest
@@ -182,7 +228,7 @@ export type RetryMachineRequest = Message<"tower.environments.v1alpha1.RetryMach
  * Use `create(RetryMachineRequestSchema)` to create a new message.
  */
 export const RetryMachineRequestSchema: GenMessage<RetryMachineRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 6);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 8);
 
 /**
  * @generated from message tower.environments.v1alpha1.RetryMachineResponse
@@ -209,11 +255,11 @@ export type RetryMachineResponse = Message<"tower.environments.v1alpha1.RetryMac
  * Use `create(RetryMachineResponseSchema)` to create a new message.
  */
 export const RetryMachineResponseSchema: GenMessage<RetryMachineResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_retry_service, 7);
+  messageDesc(file_tower_environments_v1alpha1_retry_service, 9);
 
 /**
- * RetryService runs the failed work of a FAILED golden, box or machine
- * now, instead of when its backoff runs out: what a person, or an agent
+ * RetryService runs the failed work of a FAILED golden, box, machine or
+ * base image now, instead of when its backoff runs out: what a person, or an agent
  * acting for one, asks for once the cause of a failure is fixed; and
  * builds a machine's golden again on request (RebuildGolden). It
  * forgets the failures counted against the work, so the next failure
@@ -287,6 +333,19 @@ export const RetryService: GenService<{
     methodKind: "unary";
     input: typeof RebuildGoldenRequestSchema;
     output: typeof RebuildGoldenResponseSchema;
+  },
+  /**
+   * RetryBaseImage makes a FAILED BaseImage again now: the failures of its
+   * pin are forgotten and tower asks its target's hostd for another
+   * attempt (BaseImageSpec.attempt) at once. Only whoever may read
+   * BaseImages (ROLE_ADMIN, root on the host) may.
+   *
+   * @generated from rpc tower.environments.v1alpha1.RetryService.RetryBaseImage
+   */
+  retryBaseImage: {
+    methodKind: "unary";
+    input: typeof RetryBaseImageRequestSchema;
+    output: typeof RetryBaseImageResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_tower_environments_v1alpha1_retry_service, 0);

@@ -9,6 +9,7 @@ import (
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
+	targetsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/apimachinery/resource"
 	"github.com/YukinaMochizuki/tower/internal/authz"
 	"github.com/YukinaMochizuki/tower/internal/controller"
@@ -57,6 +58,20 @@ func (h retryService) RetryGolden(ctx context.Context, req *connect.Request[envv
 			return nil, apiError(err)
 		}
 		res.Retried = true
+	}
+	return connect.NewResponse(res), nil
+}
+
+func (h retryService) RetryBaseImage(ctx context.Context, req *connect.Request[envv1alpha1.RetryBaseImageRequest]) (*connect.Response[envv1alpha1.RetryBaseImageResponse], error) {
+	key := resource.Key{Name: req.Msg.GetName()}
+	c, obj, err := h.begin(ctx, registry.BaseImage, key)
+	if err != nil {
+		return nil, err
+	}
+	b := obj.(*targetsv1alpha1.BaseImage)
+	res := &envv1alpha1.RetryBaseImageResponse{BaseImage: b}
+	if res.Retried, err = h.s.retryBaseImage(ctx, b, c); err != nil {
+		return nil, apiError(err)
 	}
 	return connect.NewResponse(res), nil
 }

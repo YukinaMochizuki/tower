@@ -1,6 +1,7 @@
 # A machine's golden is its playbook but the configure tasks
 
-Status: accepted, 2026-10; repositories and freshness added 2026-12.
+Status: accepted, 2026-10; repositories and freshness added 2026-12;
+base image digests 2026-12 (`base-images.md`).
 
 ## Context
 
@@ -47,9 +48,17 @@ hostname the same from its golden to every clone of it.
   A machine or box whose alias another of its workstream already answers
   to is refused as it is made, so an alias names one environment on
   hostd and hangar alike.
-- A base image carries ansible (`deploy/hostd/base-image.sh`); one that
-  does not, as a hangar target's catalogue images, gets ansible-core in
-  the golden's builder before its golden phase.
+- A base image carries ansible (hostd installs ansible-core as it makes
+  one, `base-images.md`); one that does not, as a hangar target's
+  catalogue images, gets ansible-core in the golden's builder before its
+  golden phase.
+- **A golden's inputs carry its base image's digest on its target**
+  (`MachineInputs.base_image_digest`), hashed once it is not the first
+  digest tower saw of the image there, so a golden made before digests
+  were keeps its hash until its image is made again (`base-images.md`).
+  A base image made again is a change of what the golden is built of: a
+  blueprint used within `warm_window` gets its golden again at once, and
+  a machine is made from its blueprint's newest ready golden meanwhile.
 - **A machine is READY when its blueprint's ready check passes**, not when
   its configure phase ends: a service it starts can take minutes more
   (k3s reports its node Ready well after the playbook). The check is
@@ -176,9 +185,11 @@ hostname the same from its golden to every clone of it.
   `HeadUnusable`, saying why, when the head cannot be built). It is
   False on a machine made from its current golden. With nothing to
   serve, a failed golden fails the machine as before, and a head that
-  cannot be built fails it `RepositoryUnusable`. Once made, a machine
-  keeps the golden its instance was cloned from. A machine of a ref, of
-  other content, golden vars or base image waits for its own golden.
+  cannot be built fails it `RepositoryUnusable`. A base image made again
+  is served around the same way (`NewerGoldenBuilding`, its base image
+  made again). Once made, a machine keeps the golden its instance was
+  cloned from. A machine of a ref, of other content, golden vars or base
+  image (by name) waits for its own golden.
 - **A golden holds nothing its hash does not cover.** A tracked path
   through a symlink (which git does not follow, so its hash reads it as
   missing) is refused as the head is read, and the builder refuses one
@@ -228,8 +239,8 @@ clone has it.
   workstream's `workstream-dev` does, with a default) is given it by its
   client, in its golden vars.
 - The base image needs `sudo`, `useradd` and `runuser` for `run_as`
-  (Ubuntu's cloud image has them); a VM without sudo fails the golden
-  phase saying so.
+  (Ubuntu's and Debian's cloud images tower declares have them,
+  `base-images.md`); a VM without sudo fails the golden phase saying so.
 - Several VMs of one cluster (k3s agents joining a server) would share a
   hostname, and need their node names set otherwise.
 - A blueprint's playbook reads its repository's files at

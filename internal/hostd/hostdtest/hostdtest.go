@@ -62,6 +62,8 @@ type Options struct {
 	// Real, if set, runs hostd over a host's real drivers instead of the
 	// fake; World.Fake is nil.
 	Real *Real
+	// Fake, if set, adjusts the fake host before hostd runs on it.
+	Fake func(*fake.Host)
 }
 
 // Real is a host's real drivers, and what the harness boots and fetches
@@ -132,6 +134,9 @@ func (w *World) start(t *testing.T, opts Options) {
 		w.Fake.SetRemote(Remote, "main", map[string]string{
 			"go.mod": "module x\n", "docker/Dockerfile": "FROM registry.tower.internal/base@sha256:00\nCOPY go.mod /go.mod\n",
 		}, "c1", "c2", "c3")
+		if opts.Fake != nil {
+			opts.Fake(w.Fake)
+		}
 		drivers = w.Fake.Drivers()
 	}
 

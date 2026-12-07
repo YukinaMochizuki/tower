@@ -40,6 +40,13 @@ func environmentHooks(r registry.Resource) (kindHooks, bool) {
 		}, true
 	case registry.Placement.Kind:
 		return kindHooks{validate: validatePlacement}, true
+	case registry.BaseImage.Kind:
+		// Only tower writes its spec (authz's systemKinds); its target's
+		// hostd writes its status.
+		return kindHooks{
+			validate: validateBaseImage,
+			targetOf: func(obj proto.Message) string { return obj.(*targetsv1alpha1.BaseImage).GetSpec().GetTarget() },
+		}, true
 	case registry.Repository.Kind:
 		return kindHooks{owner: ownedByProject, validate: validateRepository}, true
 	case registry.Box.Kind:
@@ -633,6 +640,16 @@ func validateMachine(ctx context.Context, s *Server, _ authz.Caller, old, obj pr
 	if old == nil {
 		if err := s.refuseAliasInUse(ctx, project, spec.GetWorkstream(), machineAlias(m), "machine", m.GetMetadata().GetName()); err != nil {
 			return err
+		}
+		// A base image the workstream's target does not offer, or, with
+		// none yet, one tower does not declare; a target placed later
+		// refuses it as it is placed.
+		t, _, err := s.placedTarget(ctx, project, spec.GetWorkstream())
+		if err != nil {
+			return err
+		}
+		if why := s.baseImageRefusal(t, bp.GetBaseImage()); why != "" {
+			return failedPrecondition("spec.blueprint.base_image: %s", why)
 		}
 	}
 	for _, port := range bp.GetExposePorts() {

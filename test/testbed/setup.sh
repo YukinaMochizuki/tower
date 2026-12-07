@@ -4,9 +4,10 @@
 # install-deps.sh: ZFS, Docker, Cloud Hypervisor and its firmware,
 # BuildKit), Go, a ZFS pool named tower on a sparse file behind a
 # direct-IO loop device, a zot registry on 127.0.0.1:5000 with a user of
-# its own, and the base images the tests boot: ubuntu-24.04
-# (deploy/hostd/base-image.sh) and drivertest, a small Alpine whose guest
-# runs the commands drivertest names. Idempotent; after a reboot, run it
+# its own, and drivertest, the base image the driver suites boot, a small
+# Alpine whose guest runs the commands drivertest names. The base images
+# machines boot hostd makes as tower asks, the first time a test runs it
+# (docs/decisions/base-images.md). Idempotent; after a reboot, run it
 # again: it attaches the file and imports the pool.
 #
 # Not a file vdev: its writes go through the page cache and can deadlock zvol
@@ -27,6 +28,21 @@ base_images=/var/lib/tower-hostd/base-images
 fail() { echo "FAIL: $*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || fail "must run as root"
 [ -e /dev/kvm ] || fail "no /dev/kvm: the VM tests need KVM, and never run under TCG"
+
+# hostd's VMs run as ids 200000+65536 (chvm.DefaultVMUsers), which no user
+# may have a subordinate range of: hostd refuses to start otherwise. A
+# second login user made by useradd gets the next range, often 165536 or
+# 231072+65536, and overlaps.
+vm_first=200000 vm_count=65536
+for f in /etc/subuid /etc/subgid; do
+	[ -e "$f" ] || continue
+	while IFS=: read -r who start count; do
+		case "$who" in '' | '#'* | tower-vms) continue ;; esac
+		if [ "$start" -lt $((vm_first + vm_count)) ] && [ $((start + count)) -gt "$vm_first" ]; then
+			fail "$f gives $who $start+$count, which overlaps hostd's VM ids $vm_first+$vm_count; move it, such as with: usermod --del-subuids $start-$((start + count - 1)) --del-subgids $start-$((start + count - 1)) --add-subuids 300000-$((300000 + count - 1)) --add-subgids 300000-$((300000 + count - 1)) $who"
+		fi
+	done <"$f"
+done
 
 apt-get update -q
 DEBIAN_FRONTEND=noninteractive apt-get install -qy --no-install-recommends \
@@ -76,8 +92,8 @@ fi
 TOWER_ZOT_ADDRESS=127.0.0.1 TOWER_ZOT_PORT=5000 TOWER_ZOT_HTPASSWD=/etc/tower/zot.htpasswd \
 	"$repo/deploy/registry/install.sh"
 
-# The base images.
-"$repo/deploy/hostd/base-image.sh" ubuntu-24.04
+# drivertest, the driver suites' base image.
+install -d -m 0755 "$base_images"
 make_drivertest() {
 	local out=$base_images/drivertest.raw work mnt loop sum
 	# Made again when guestbin changes, which it carries.

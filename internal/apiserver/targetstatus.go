@@ -23,10 +23,11 @@ import (
 // TargetDiskPressure says a target has less disk free than its warm budget
 // and a margin need. tower's controllers own it, counts and usage of
 // goldens and instances, boosts, last_error, and a hostd target's Reachable
-// (reachable); the provider owns the rest of TargetStatus (capacity,
-// facts, a hangar target's Reachable, Reporting, the other usage), which
-// they leave as it is, but for Reporting turned false once the provider
-// has been silent for ReportsMissed report intervals.
+// (reachable) and base images (from its BaseImages); the provider owns the
+// rest of TargetStatus (capacity, facts, a hangar target's base images and
+// Reachable, Reporting, the other usage), which they leave as it is, but
+// for Reporting turned false once the provider has been silent for
+// ReportsMissed report intervals.
 const TargetDiskPressure = "DiskPressure"
 
 // TargetReporting says the provider reported within its interval.
@@ -185,6 +186,18 @@ func (s *Server) reconcileTargetStatus(ctx context.Context, key controller.Key) 
 		if st.Boosts, err = s.boostUsage(ctx, t); err != nil {
 			return err
 		}
+	}
+	// A hostd target's base images are its BaseImages', as its hostd made
+	// them; a hangar target's provider reports its own. Each digest seen
+	// first is the image's baseline (baseimages.go).
+	if t.GetSpec().GetHostd() != nil {
+		if st.BaseImages, err = s.offeredFromBaseImages(ctx, key.Name); err != nil {
+			return err
+		}
+		st.BaseImagesKnown = true
+	}
+	if err := s.recordBaseImageBaselines(ctx, t, st.GetBaseImages()); err != nil {
+		return err
 	}
 	st.LastError = s.lastJobError(key.Name)
 	// Only a provider of tower's own follows the tunnel: one given in

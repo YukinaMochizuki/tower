@@ -15,11 +15,13 @@ import (
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	metav1 "github.com/YukinaMochizuki/tower/gen/go/tower/meta/v1"
 	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
+	targetsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/apimachinery/conditions"
 	"github.com/YukinaMochizuki/tower/internal/apiserver/apiservertest"
 	"github.com/YukinaMochizuki/tower/internal/client"
 	"github.com/YukinaMochizuki/tower/internal/provider"
 	"github.com/YukinaMochizuki/tower/internal/provider/hangar"
+	"github.com/YukinaMochizuki/tower/internal/provider/hangar/fake"
 	"github.com/YukinaMochizuki/tower/internal/provider/hangar/hangartest"
 	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
@@ -93,12 +95,14 @@ func TestWhatAVMIsInHangar(t *testing.T) {
 
 // TestAVMReservesWhatItsInstanceSays: a VM instance's memory_reserved is
 // its VirtualMachine's resources.memory_reserved; one without reserves all
-// of its memory.
+// of its memory. The shared one is pinned to its base image's digest, as a
+// machine golden's builder is, and is made of it all the same.
 func TestAVMReservesWhatItsInstanceSays(t *testing.T) {
 	w, f := newWorld(t, nil)
 	h := w.Harness()
 	shared := vmSpec("ws1", "shared")
 	shared.MemoryReserved = "2048Mi"
+	shared.BaseImageDigest = "sha256:" + fake.ImageSHA256("ubuntu-24-04")
 	h.Start(t, "shared", shared)
 	h.Start(t, "dedicated", vmSpec("ws1", "dedicated"))
 	for name, want := range map[string]string{"shared": "2048Mi", "dedicated": ""} {
@@ -238,6 +242,57 @@ func TestAVMOfABaseImageHangarLacksFails(t *testing.T) {
 		if c := conditions.Find(in.GetStatus().GetConditions(), hangar.InstanceReady); c.GetReason() != reason {
 			t.Errorf("instance %s failed as %v, want %s", name, c, reason)
 		}
+	}
+}
+
+// TestAVMOfAnImageChangedSinceTowerReadItFails: a VM whose instance names
+// its base image's digest is made only of a hangar Image of that file:
+// one whose file changed since tower read it fails the instance, saying
+// so.
+func TestAVMOfAnImageChangedSinceTowerReadItFails(t *testing.T) {
+	w, _ := newWorld(t, nil)
+	for name, digest := range map[string]string{"current": "sha256:" + fake.ImageSHA256("ubuntu-24-04"), "changed": "sha256:before"} {
+		spec := vmSpec("ws1", name)
+		spec.BaseImageDigest = digest
+		// Sharing its memory changes nothing of the check.
+		spec.MemoryReserved = "2048Mi"
+		if _, err := w.Env.AsSystem().Apply(t.Context(), registry.Instance, &envv1alpha1.Instance{Metadata: &metav1.ObjectMeta{Project: apiservertest.Project, Name: name}, Spec: spec}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.WaitPhase(t, "current", envv1alpha1.InstancePhase_INSTANCE_PHASE_RUNNING)
+	in := w.WaitPhase(t, "changed", envv1alpha1.InstancePhase_INSTANCE_PHASE_FAILED)
+	if c := conditions.Find(in.GetStatus().GetConditions(), hangar.InstanceReady); c.GetReason() != "BaseImageChanged" {
+		t.Errorf("a VM of a base image changed since tower read it failed as %v", c)
+	}
+}
+
+// TestTheTargetReportsItsBaseImages: the target's status lists each base
+// image of its map whose Image hangar has, its digest the sha256 of the
+// Image's file; one whose Image hangar lacks is not listed, and a fact
+// says which.
+func TestTheTargetReportsItsBaseImages(t *testing.T) {
+	w, _ := newWorld(t, func(c *hangar.Config) {
+		c.BaseImages = map[string]string{"ubuntu-24.04": "ubuntu-24-04", "debian-13": "debian-13"}
+	})
+	if err := w.Target.Report(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	o, err := w.Env.AsSystem().Get(t.Context(), registry.Target, client.Key{Name: hangartest.Target})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := o.(*targetsv1alpha1.Target).GetStatus()
+	want := []*targetsv1alpha1.OfferedBaseImage{{Name: "ubuntu-24.04", Digest: "sha256:" + fake.ImageSHA256("ubuntu-24-04"), Source: "hangar Image ubuntu-24-04"}}
+	if got := st.GetBaseImages(); len(got) != 1 || !proto.Equal(got[0], want[0]) {
+		t.Errorf("the target reports base images %v, want %v", got, want)
+	}
+	facts := map[string]string{}
+	for _, f := range st.GetFacts() {
+		facts[f.GetName()] = f.GetValue()
+	}
+	if got := facts["base images not in hangar"]; got != "debian-13 (Image debian-13)" {
+		t.Errorf("the fact of the base images not in hangar is %q", got)
 	}
 }
 

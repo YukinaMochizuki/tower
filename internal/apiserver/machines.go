@@ -69,12 +69,17 @@ func machineInputs(bp *envv1alpha1.Blueprint) (*envv1alpha1.MachineInputs, json.
 	}, vars, nil
 }
 
-// machineGoldenHash is the input hash of a machine's golden on target. A
-// blueprint without run_as, a repository or an epoch hashes as it did
-// before each was, so its golden stays the one it had. The commit is not
-// hashed: one that changes nothing the golden tracks makes the same one.
-func machineGoldenHash(target string, in *envv1alpha1.MachineInputs) string {
+// machineGoldenHash is the input hash of a machine's golden on target,
+// its base image at digest, "" at the image's baseline (baseImageInputs).
+// Each of run_as, a repository, an epoch and a digest is hashed only when
+// there is one, so a golden of none of them hashes by its blueprint and
+// base image's name alone. The commit is not hashed: one that changes
+// nothing the golden tracks makes the same one.
+func machineGoldenHash(target string, in *envv1alpha1.MachineInputs, digest string) string {
 	parts := []string{"machine", target, in.GetBlueprintHash(), in.GetBaseImage()}
+	if digest != "" {
+		parts = append(parts, "base-image-digest", digest)
+	}
 	if in.GetRunAs() != "" {
 		parts = append(parts, "run-as", in.GetRunAs())
 	}
@@ -176,7 +181,16 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 		desired = envv1alpha1.RunState_RUN_STATE_STOPPED
 	}
 	if !ok {
-		g, err := s.machineGolden(ctx, key, m, st, p, not)
+		// A base image its target does not offer is refused here, not as
+		// its instance starts; a change of the target's base images looks
+		// at it again (machinesWaitingOnTarget).
+		if why := s.baseImageRefusal(target, spec.GetBlueprint().GetBaseImage()); why != "" {
+			why += "; " + baseImageChecked
+			s.machineCond(st, MachineGoldenBuilt, false, machineUnknownBaseImage, why)
+			not(envv1alpha1.MachinePhase_MACHINE_PHASE_FAILED, machineUnknownBaseImage, why)
+			return nil
+		}
+		g, err := s.machineGolden(ctx, key, m, st, p, target, not)
 		if err != nil || g == nil {
 			return err
 		}

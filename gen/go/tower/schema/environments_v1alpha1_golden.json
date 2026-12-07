@@ -132,6 +132,10 @@
         "baseImage": {
           "type": "string"
         },
+        "baseImageDigest": {
+          "description": "The digest of base_image on the target as the golden was built (TargetStatus.base_images). It is hashed only once it differs from the image's baseline on the target, the first digest tower saw of it there (docs/decisions/base-images.md).",
+          "type": "string"
+        },
         "blueprintHash": {
           "description": "A hash of the blueprint's content and its golden_vars, and of its source's path or its inputs' paths.",
           "type": "string"

@@ -228,8 +228,11 @@ which runs `tower-system serve`; an older one is relayed to.
 
 **VMs.** A machine's VM boots one of hangar's catalogue Images (hangar's
 `deploy/catalog`), by the name `base_images` maps its blueprint's
-`base_image` to; a base image not in the map, or an Image the hangar does
-not have, fails the VM, saying which. Its root disk is at least the
+`base_image` to. The target's status lists the base images it offers,
+those of the map whose Image hangar has, each with the Image's sha256 as
+its digest; a fact `base images not in hangar` names the others. A
+machine of a base image the target does not offer is refused as it is
+applied or placed, saying which it offers. Its root disk is at least the
 Image's size. tower adds nothing to hangar's catalogue: an Image is the
 hangar operator's. A catalogue image has no ansible, so a machine's
 golden builder installs ansible-core first, from the image's own package
@@ -378,10 +381,27 @@ A hostd host needs a ZFS pool (`docs/decisions/hostd-storage.md`), KVM
 ```sh
 deploy/hostd/install-deps.sh        # ZFS, Docker (live-restore), Cloud Hypervisor, its firmware, BuildKit and its build network, the tailscale boxes run
 zfs create -o mountpoint=none <pool>/hostd   # or tower/hostd on a pool named tower
-deploy/hostd/base-image.sh ubuntu-24.04      # the base image machines boot, with ansible
 install -m 0755 bin/hostd /usr/local/bin/
 install -D -m 0755 bin/tower-guest /usr/local/lib/tower/tower-guest
 ```
+
+The base images machines boot are tower's (`docs/decisions/
+base-images.md`): tower asks the target for each through a BaseImage
+(`tower get baseimages`), and hostd makes it, a pinned cloud image made
+raw in `/var/lib/tower-hostd/base-images` with ansible-core installed;
+the target's status lists them with their digests (`tower get target
+NAME -o yaml`, `status.base_images`). Once the Target exists, hostd makes
+all five, a download and an apt install each: some minutes, during which
+a machine of one not made yet waits. No operator step makes them.
+
+An image already in the directory that hostd did not make, as an
+operator's, is kept as it is: hostd hashes it and reports it with no
+source. Delete `NAME.raw` to have hostd make it again at its next look;
+the goldens of machines of it are then built again, of its new digest. A
+making that failed is tried again past its backoff (10 minutes,
+doubling), as the target's status says, or at once with `tower retry
+baseimage NAME` (`tower get baseimages` names them). Until a new pin is
+made, machines are made of the image the host holds.
 
 hostd's flags default to these paths and to the dataset `tower/hostd`;
 change `--zfs-dataset` in the unit for another pool. A box that joins a

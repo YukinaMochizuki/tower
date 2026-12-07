@@ -78,7 +78,7 @@ func TestAVMIsSpokenToWithTheHostKeyItWasGiven(t *testing.T) {
 	ud := d.userData(priv, pub)
 	if !strings.Contains(ud, "ssh_keys:\n  ed25519_private: |\n    -----BEGIN OPENSSH PRIVATE KEY-----\n") ||
 		!strings.Contains(ud, "  ed25519_public: "+strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub)))+"\n") ||
-		!strings.Contains(ud, "ssh_genkeytypes: []\n") {
+		!strings.Contains(ud, "ssh_genkeytypes: [ed25519]\n") {
 		t.Errorf("the cloud-config does not give the VM its host key:\n%s", ud)
 	}
 }

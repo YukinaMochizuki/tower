@@ -43,6 +43,11 @@ message InstanceSpec {
   string image = 3 [(tower.meta.v1.field).immutable = true];
   // The Golden its disk is cloned from; empty is a blank disk.
   string disk_golden = 4 [(tower.meta.v1.field).immutable = true];
+  // A VM's base image's digest, as tower read it from the target
+  // (MachineInputs.base_image_digest): its blank disk is written only from
+  // an image of this digest, and its start fails otherwise. Empty takes
+  // the image the target has.
+  string base_image_digest = 14 [(tower.meta.v1.field).immutable = true];
   // The workstream network it joins, and its name there.
   string network = 5 [(tower.meta.v1.field).immutable = true];
   string alias = 6 [(tower.meta.v1.field).immutable = true];

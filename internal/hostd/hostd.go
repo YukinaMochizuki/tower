@@ -91,6 +91,11 @@ type Host struct {
 	// unnamedImages are the images of the host no Instance or Golden
 	// named at a sweep, by ID, since when (sweepImages). Under mu.
 	unnamedImages map[string]time.Time
+	// baseCtrl follows the target's BaseImages (baseimages.go).
+	baseCtrl *controller.Controller
+	// unnamedBaseImages are the base images the host made that no
+	// BaseImage named at a sweep, by name, since when. Under mu.
+	unnamedBaseImages map[string]time.Time
 }
 
 var _ provider.Provider = (*Host)(nil)
@@ -102,7 +107,7 @@ func New(cfg Config) *Host {
 	cfg.SweepGrace = cmp.Or(cfg.SweepGrace, DefaultSweepGrace)
 	cfg.PushRetryFirst = cmp.Or(cfg.PushRetryFirst, DefaultPushRetryFirst)
 	cfg.PushRetryMost = cmp.Or(cfg.PushRetryMost, DefaultPushRetryMost)
-	h := &Host{cfg: cfg, d: cfg.Drivers, c: cfg.Client, clock: cfg.Clock, log: cfg.Log, unnamedImages: map[string]time.Time{}}
+	h := &Host{cfg: cfg, d: cfg.Drivers, c: cfg.Client, clock: cfg.Clock, log: cfg.Log, unnamedImages: map[string]time.Time{}, unnamedBaseImages: map[string]time.Time{}}
 	if h.clock == nil {
 		h.clock = clockwork.NewRealClock()
 	}
@@ -110,14 +115,16 @@ func New(cfg Config) *Host {
 		h.log = slog.New(slog.DiscardHandler)
 	}
 	h.ctrl = h.newController()
+	h.baseCtrl = h.newBaseImageController()
 	h.streams = h.newStreams()
 	h.pulls = newPulls(cfg.Drivers.Images, h.clock, func(k controller.Key) { h.ctrl.Enqueue(k) })
 	h.pushes = newPushes(cfg.Drivers.Images, h.clock, h.log, cfg.PushRetryFirst, cfg.PushRetryMost)
 	return h
 }
 
-// Run converges the host, reports and sweeps until ctx is done. It first
-// checks that its token is its target's, which is fatal otherwise.
+// Run converges the host, reports, sweeps and makes the base images tower
+// asks for until ctx is done. It first checks that its token is its
+// target's, which is fatal otherwise.
 func (h *Host) Run(ctx context.Context) error {
 	if err := h.checkTarget(ctx); err != nil || ctx.Err() != nil {
 		return err
@@ -128,6 +135,9 @@ func (h *Host) Run(ctx context.Context) error {
 	g.Go(func() error { h.pushes.run(ctx); return nil })
 	g.Go(func() error { h.every(ctx, h.cfg.ReportEvery, "report", h.Report); return nil })
 	g.Go(func() error { h.every(ctx, h.cfg.SweepEvery, "sweep", h.Sweep); return nil })
+	if h.d.BaseImages != nil {
+		g.Go(func() error { return h.baseCtrl.Run(ctx) })
+	}
 	return g.Wait()
 }
 
@@ -173,7 +183,9 @@ func (h *Host) every(ctx context.Context, d time.Duration, what string, fn func(
 }
 
 // Status is what the host's controller is doing, for WaitSettled.
-func (h *Host) Status() []controller.Status { return []controller.Status{h.ctrl.Status()} }
+func (h *Host) Status() []controller.Status {
+	return []controller.Status{h.ctrl.Status(), h.baseCtrl.Status()}
+}
 
 // Names of what hostd makes, after the uid of the Instance it serves, so a
 // later Instance of the same name never takes an earlier one's.

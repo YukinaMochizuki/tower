@@ -23,7 +23,9 @@ import (
 // afresh after a restart). An image a container is made of stays, and so
 // does one built here and not pushed yet. A list it could not
 // read, from the API or from a driver, stops it: a failed list must never
-// read as nothing being wanted. What another hostd made, or anything not
+// read as nothing being wanted. It removes the base images it made that no
+// BaseImage of its target names the same way, once unnamed for the grace
+// (sweepBaseImages). What another hostd made, or anything not
 // made by one, it never touches.
 func (h *Host) Sweep(ctx context.Context) error {
 	h.mu.Lock()
@@ -126,6 +128,7 @@ func (h *Host) Sweep(ctx context.Context) error {
 			}
 		}
 	}
+	errs = append(errs, h.sweepBaseImages(ctx))
 	return errors.Join(errs...)
 }
 

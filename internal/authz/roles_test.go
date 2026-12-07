@@ -26,7 +26,7 @@ var admin = map[string][]authz.Verb{
 	registry.Project.Kind: writes, registry.Secret.Kind: writes, registry.ServiceToken.Kind: writes,
 	registry.Target.Kind: writes, registry.Placement.Kind: writes,
 	registry.Repository.Kind: writes, registry.Box.Kind: writes, registry.Machine.Kind: writes, registry.WarmImage.Kind: writes,
-	registry.Golden.Kind: reads, registry.Instance.Kind: reads, registry.Boost.Kind: reads,
+	registry.Golden.Kind: reads, registry.Instance.Kind: reads, registry.Boost.Kind: reads, registry.BaseImage.Kind: reads,
 }
 
 // TestTheRoleTable holds every role's verbs on every kind exactly: what it
@@ -51,6 +51,8 @@ func TestTheRoleTable(t *testing.T) {
 			registry.Instance.Kind: {authz.Get, authz.List, authz.Watch, authz.UpdateStatus},
 			registry.Golden.Kind:   reads,
 			registry.Target.Kind:   {authz.Get, authz.UpdateStatus},
+			// What tower asks of its host, which hostd makes and reports.
+			registry.BaseImage.Kind: {authz.Get, authz.List, authz.Watch, authz.UpdateStatus},
 		}},
 		{"a token without a role", token(iamv1alpha1.Role_ROLE_UNSPECIFIED), nil},
 		{"no principal", authz.Caller{}, nil},

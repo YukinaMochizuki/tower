@@ -68,8 +68,10 @@ message HangarTarget {
   // joins it to none.
   string tailnet_auth_secret = 7;
   // The hangar Image each of tower's base images is, by tower's name, such
-  // as "ubuntu-24.04": "ubuntu-24-04", one of hangar's catalogue. A VM of a
-  // base image not here fails. See docs/runbook/deploy.md.
+  // as "ubuntu-24.04": "ubuntu-24-04", one of hangar's catalogue. The
+  // target offers a base image tower declares that is here and whose Image
+  // hangar has (TargetStatus.base_images); a machine of another is
+  // refused. See docs/runbook/deploy.md.
   map<string, string> base_images = 8;
 }
 
@@ -248,6 +250,34 @@ message TargetStatus {
   // them; unset on a hostd target, which has no boosts
   // (docs/decisions/boost.md).
   BoostUsage boosts = 11;
+  // The base images VMs on the target boot, by name: a hostd target's as
+  // tower reads them from its BaseImages, those being made among them; a
+  // hangar target's as its provider reports them, those of
+  // HangarTarget.base_images whose Image hangar has. See
+  // docs/decisions/base-images.md.
+  repeated OfferedBaseImage base_images = 12;
+  // Whether base_images says what the target offers, none included:
+  // false until a hangar target's provider has reported them, when what
+  // its map names is what tower expects.
+  bool base_images_known = 13;
+}
+
+// OfferedBaseImage is one base image a target has, or is making.
+message OfferedBaseImage {
+  // tower's name of it, such as "debian-13", which Blueprint.base_image
+  // names.
+  string name = 1;
+  // What a VM's disk is made from, as "sha256:<hex>": on hostd, of the
+  // raw disk image it holds; on hangar, the file its Image names. Empty
+  // while it is being made. A machine golden's inputs carry it
+  // (MachineInputs.base_image_digest).
+  string digest = 2;
+  // Where it comes from: the cloud image it was made of, or the hangar
+  // Image. Empty for one hostd found on its host and did not make.
+  string source = 3;
+  // While digest is empty, why: it is being made, or how its last making
+  // failed.
+  string message = 4;
 }
 
 // BoostUsage is a hangar target's boosts against its budget.

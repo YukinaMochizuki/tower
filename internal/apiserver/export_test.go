@@ -7,6 +7,7 @@ import (
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
+	targetsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/apimachinery/resource"
 	"github.com/YukinaMochizuki/tower/internal/controller"
 	"github.com/YukinaMochizuki/tower/internal/provider"
@@ -32,6 +33,21 @@ func (s *Server) SetBeforeBoostRetire(fn func(project, box string)) {
 func (s *Server) SetBoostSync(wait time.Duration, backMax int64) {
 	s.syncWait.Store(int64(wait))
 	s.backMax = backMax
+}
+
+// SetDeclaredBaseImages declares other base images from now, as a pin
+// bumped, and has each target's BaseImages kept of them, for tests.
+func (s *Server) SetDeclaredBaseImages(images []DeclaredBaseImage) {
+	s.baseImagesMu.Lock()
+	s.baseImages = images
+	s.baseImagesMu.Unlock()
+	targets, err := listTyped[*targetsv1alpha1.Target](context.Background(), s, registry.Target, "")
+	if err != nil {
+		panic(err)
+	}
+	for _, t := range targets {
+		enqueue(s.baseImageCtrl, controller.Key{Name: t.GetMetadata().GetName()})
+	}
 }
 
 // SetWakeRoomWait sets how long Wake waits for a box waiting for room on

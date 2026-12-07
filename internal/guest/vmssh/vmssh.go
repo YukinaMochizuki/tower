@@ -84,6 +84,12 @@ func ParseKey(b []byte, comment string) (Key, error) {
 // Ubuntu's) sends to no DNS server unless told to: it is told to, at each
 // boot.
 //
+// With HostKeyPEM, the VM's other host keys are deleted and none is made:
+// ssh_genkeytypes names ed25519 alone, whose key ssh_keys has written, and
+// cloud-init makes only the keys of the types it names whose files are
+// missing. Not an empty list: cloud-init's schema refuses it, and a guest
+// given one ends its boot "degraded", `cloud-init status --wait` exiting 2.
+//
 // Without HostKeyPEM, cloud-init makes the VM's host keys itself at its
 // first boot as an instance, which a VM cloned from a golden is again.
 type UserData struct {
@@ -110,7 +116,7 @@ func (u UserData) String() string {
 		"  - " + u.Authorized + "\n")
 	if u.HostKeyPEM != "" {
 		b.WriteString("ssh_deletekeys: true\n" +
-			"ssh_genkeytypes: []\n" +
+			"ssh_genkeytypes: [ed25519]\n" +
 			"ssh_keys:\n" +
 			"  ed25519_private: |\n")
 		for _, line := range strings.Split(strings.TrimSpace(u.HostKeyPEM), "\n") {

@@ -192,6 +192,11 @@ func (s *Server) letTargetGo(ctx context.Context, name, uid string) error {
 	if err != nil {
 		return err
 	}
+	if err := s.forgetBaseImageBaselines(ctx, name); err != nil {
+		// Only a target of the same name made later reads them, whose
+		// goldens then hash the digests of its base images.
+		s.log.Warn("forgetting a gone target's base image baselines failed", "target", name, "error", err)
+	}
 	if err := s.deleteHangarSSHKey(ctx, name, uid); err != nil {
 		// The Target is gone; the hangar target controller deletes it
 		// as it hears so (reconcileHangarTarget).

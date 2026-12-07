@@ -1,0 +1,260 @@
+{
+  "$defs": {
+    "tower.meta.v1.Condition": {
+      "additionalProperties": false,
+      "description": "Condition is one observed aspect of an object's state, such as \"Ready\".",
+      "properties": {
+        "lastTransitionTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "message": {
+          "description": "Human-readable detail.",
+          "type": "string"
+        },
+        "observedGeneration": {
+          "description": "The generation this condition was computed from.",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "reason": {
+          "description": "CamelCase machine-readable cause of the last transition.",
+          "type": "string"
+        },
+        "status": {
+          "description": "ConditionStatus is the state of a condition.",
+          "enum": [
+            "CONDITION_STATUS_TRUE",
+            "CONDITION_STATUS_FALSE",
+            "CONDITION_STATUS_UNKNOWN"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "description": "CamelCase, such as \"Ready\".",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.meta.v1.ObjectMeta": {
+      "additionalProperties": false,
+      "description": "ObjectMeta is the metadata every resource carries. Users set name, project, labels and annotations; everything else is owned by the system. See docs/decisions/apply-semantics.md.",
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Keys under a *.tower.hangarlab.cloud/ prefix are reserved for the system.",
+          "type": "object"
+        },
+        "createTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "deleteTime": {
+          "description": "Set when deletion was requested and finalizers are still pending.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "finalizers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "generation": {
+          "description": "Incremented on every change to spec.",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Keys under a *.tower.hangarlab.cloud/ prefix are reserved for the system.",
+          "type": "object"
+        },
+        "name": {
+          "description": "DNS-1123 label, unique within the project (or the platform, for global kinds). An Invitation's is an email instead.",
+          "type": "string"
+        },
+        "ownerReferences": {
+          "items": {
+            "$ref": "#/$defs/tower.meta.v1.OwnerReference"
+          },
+          "type": "array"
+        },
+        "project": {
+          "description": "Empty for global kinds.",
+          "type": "string"
+        },
+        "resourceVersion": {
+          "description": "Store revision of the last write to this object.",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "uid": {
+          "description": "UUIDv7, assigned at creation.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.meta.v1.OwnerReference": {
+      "additionalProperties": false,
+      "description": "OwnerReference points at the object that owns this one. An owner is in the same project, a global object, or, for a global object, one in the project the reference names; when it is deleted, its dependents are garbage collected.",
+      "properties": {
+        "apiVersion": {
+          "type": "string"
+        },
+        "controller": {
+          "description": "The owner is the controller responsible for this object.",
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "project": {
+          "description": "The owner's project, when the owner is project-scoped and this object is global, as a RoleBinding owned by the ServiceToken it names. Empty otherwise.",
+          "type": "string"
+        },
+        "uid": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.targets.v1alpha1.BaseImageSpec": {
+      "additionalProperties": false,
+      "description": "BaseImageSpec is the image tower wants on the target.",
+      "properties": {
+        "attempt": {
+          "description": "The making asked for. hostd makes the image again only for a spec it has not tried: tower raises this to try once more after a failure, once its backoff has passed (docs/decisions/failures.md).",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "image": {
+          "description": "tower's name of it, such as \"debian-13\", which a blueprint names.",
+          "type": "string"
+        },
+        "keepFound": {
+          "description": "An image of the name hostd finds and did not make (its source not known) is held as this one, and not made again.",
+          "type": "boolean"
+        },
+        "packages": {
+          "description": "What apt installs in it as it is made, such as ansible-core.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "target": {
+          "description": "The hostd Target that holds it.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The cloud image it is made of, qcow2 or raw, and that file's sha256 as 64 lowercase hex digits. Another url or sha256 is another image: hostd makes it again, replacing the one it held once whole.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.targets.v1alpha1.BaseImageStatus": {
+      "additionalProperties": false,
+      "description": "BaseImageStatus is what the host holds of it, as hostd reports.",
+      "properties": {
+        "conditions": {
+          "description": "Ready: True once READY; its message says why it is not.",
+          "items": {
+            "$ref": "#/$defs/tower.meta.v1.Condition"
+          },
+          "type": "array"
+        },
+        "digest": {
+          "description": "\"sha256:<hex>\" of the raw file the host holds; empty while none.",
+          "type": "string"
+        },
+        "message": {
+          "description": "Why it is not READY: being made, or how its making failed.",
+          "type": "string"
+        },
+        "observedGeneration": {
+          "description": "The generation hostd last acted on.",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "phase": {
+          "description": "BaseImagePhase is where a base image is on its host.\n\n- BASE_IMAGE_PHASE_MAKING: Being made, or not looked at yet.\n- BASE_IMAGE_PHASE_READY: On the host as the spec says; digest is what a VM's disk is written from.\n- BASE_IMAGE_PHASE_FAILED: Its making failed; message says how. hostd makes it again for the next attempt tower asks for.",
+          "enum": [
+            "BASE_IMAGE_PHASE_MAKING",
+            "BASE_IMAGE_PHASE_READY",
+            "BASE_IMAGE_PHASE_FAILED"
+          ],
+          "type": "string"
+        },
+        "source": {
+          "description": "What the held file was made of, the spec's url and sha256 as \"<url>#sha256=<hex>\"; empty for one hostd found and did not make.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "BaseImage is one base image a hostd target is to hold: a raw disk image a VM's blank disk is written from (Blueprint.base_image). tower's base image controller writes one per image it declares and hostd target, and changes or deletes it; the target's hostd makes, reports and deletes the image as it says, writing its status. Only tower writes the spec; an admin reads it. See docs/decisions/base-images.md.",
+  "properties": {
+    "apiVersion": {
+      "const": "targets.tower.hangarlab.cloud/v1alpha1",
+      "type": "string"
+    },
+    "kind": {
+      "const": "BaseImage",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/tower.meta.v1.ObjectMeta"
+    },
+    "spec": {
+      "$ref": "#/$defs/tower.targets.v1alpha1.BaseImageSpec"
+    },
+    "status": {
+      "$ref": "#/$defs/tower.targets.v1alpha1.BaseImageStatus",
+      "readOnly": true
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata"
+  ],
+  "title": "BaseImage",
+  "type": "object"
+}

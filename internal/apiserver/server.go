@@ -121,6 +121,9 @@ type Config struct {
 	// https://tower.example.ts.net:8080: the direct streams to hangar
 	// targets' instances are served there. Empty issues no ticket for them.
 	PublicURL string
+	// BaseImages are the base images tower declares; nil is
+	// DeclaredBaseImages(). A test declares others, as a pin bumped.
+	BaseImages []DeclaredBaseImage
 }
 
 // Server is the API server. Create it with New, start its background work
@@ -152,7 +155,12 @@ type Server struct {
 	controllers                                   []*controller.Controller
 	placementCtrl, repositoryCtrl, boxCtrl        *controller.Controller
 	machineCtrl, goldenCtrl, warmCtrl, targetCtrl *controller.Controller
-	boostCtrl, goldenBudgetCtrl, warmImageCtrl    *controller.Controller
+	// baseImageCtrl keeps each hostd target's BaseImages (baseimages.go);
+	// baseImages are the ones it asks for, under baseImagesMu.
+	baseImageCtrl                              *controller.Controller
+	baseImagesMu                               sync.Mutex
+	baseImages                                 []DeclaredBaseImage
+	boostCtrl, goldenBudgetCtrl, warmImageCtrl *controller.Controller
 	// goldenShortfalls say which targets' golden budgets last could not
 	// free what they needed (goldenbudget.go).
 	goldenShortfalls goldenShortfalls
@@ -256,12 +264,16 @@ func New(cfg Config) *Server {
 		cfg.TicketTTL = DefaultTicketTTL
 	}
 	s := &Server{
-		cfg:       cfg,
-		store:     txStore{cfg.Store},
-		clock:     cfg.Clock,
-		log:       cfg.Logger,
-		backends:  map[string]*backend{},
-		tokenUses: make(chan tokenUse, 256),
+		cfg:        cfg,
+		store:      txStore{cfg.Store},
+		clock:      cfg.Clock,
+		log:        cfg.Logger,
+		backends:   map[string]*backend{},
+		tokenUses:  make(chan tokenUse, 256),
+		baseImages: cfg.BaseImages,
+	}
+	if s.baseImages == nil {
+		s.baseImages = DeclaredBaseImages()
 	}
 	if cfg.Credentials != nil {
 		s.sessions = s.newSessions(cfg.Credentials)

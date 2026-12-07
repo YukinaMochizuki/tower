@@ -7,6 +7,7 @@
 package environmentsv1alpha1
 
 import (
+	v1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -21,6 +22,105 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type RetryBaseImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryBaseImageRequest) Reset() {
+	*x = RetryBaseImageRequest{}
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryBaseImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryBaseImageRequest) ProtoMessage() {}
+
+func (x *RetryBaseImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryBaseImageRequest.ProtoReflect.Descriptor instead.
+func (*RetryBaseImageRequest) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *RetryBaseImageRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type RetryBaseImageResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The base image as it was when the call came.
+	BaseImage *v1alpha1.BaseImage `protobuf:"bytes,1,opt,name=base_image,json=baseImage,proto3" json:"base_image,omitempty"`
+	// Whether its making had FAILED, and so it is made again now. One that
+	// had not is left as it is: the call does nothing, and succeeds.
+	Retried       bool `protobuf:"varint,2,opt,name=retried,proto3" json:"retried,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryBaseImageResponse) Reset() {
+	*x = RetryBaseImageResponse{}
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryBaseImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryBaseImageResponse) ProtoMessage() {}
+
+func (x *RetryBaseImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryBaseImageResponse.ProtoReflect.Descriptor instead.
+func (*RetryBaseImageResponse) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *RetryBaseImageResponse) GetBaseImage() *v1alpha1.BaseImage {
+	if x != nil {
+		return x.BaseImage
+	}
+	return nil
+}
+
+func (x *RetryBaseImageResponse) GetRetried() bool {
+	if x != nil {
+		return x.Retried
+	}
+	return false
+}
+
 type RebuildGoldenRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -33,7 +133,7 @@ type RebuildGoldenRequest struct {
 
 func (x *RebuildGoldenRequest) Reset() {
 	*x = RebuildGoldenRequest{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[0]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +145,7 @@ func (x *RebuildGoldenRequest) String() string {
 func (*RebuildGoldenRequest) ProtoMessage() {}
 
 func (x *RebuildGoldenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[0]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +158,7 @@ func (x *RebuildGoldenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RebuildGoldenRequest.ProtoReflect.Descriptor instead.
 func (*RebuildGoldenRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{0}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *RebuildGoldenRequest) GetProject() string {
@@ -85,7 +185,7 @@ type RebuildGoldenResponse struct {
 
 func (x *RebuildGoldenResponse) Reset() {
 	*x = RebuildGoldenResponse{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[1]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -97,7 +197,7 @@ func (x *RebuildGoldenResponse) String() string {
 func (*RebuildGoldenResponse) ProtoMessage() {}
 
 func (x *RebuildGoldenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[1]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -110,7 +210,7 @@ func (x *RebuildGoldenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RebuildGoldenResponse.ProtoReflect.Descriptor instead.
 func (*RebuildGoldenResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{1}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RebuildGoldenResponse) GetGolden() *Golden {
@@ -130,7 +230,7 @@ type RetryGoldenRequest struct {
 
 func (x *RetryGoldenRequest) Reset() {
 	*x = RetryGoldenRequest{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[2]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -142,7 +242,7 @@ func (x *RetryGoldenRequest) String() string {
 func (*RetryGoldenRequest) ProtoMessage() {}
 
 func (x *RetryGoldenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[2]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -155,7 +255,7 @@ func (x *RetryGoldenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryGoldenRequest.ProtoReflect.Descriptor instead.
 func (*RetryGoldenRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{2}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RetryGoldenRequest) GetProject() string {
@@ -185,7 +285,7 @@ type RetryGoldenResponse struct {
 
 func (x *RetryGoldenResponse) Reset() {
 	*x = RetryGoldenResponse{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[3]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -197,7 +297,7 @@ func (x *RetryGoldenResponse) String() string {
 func (*RetryGoldenResponse) ProtoMessage() {}
 
 func (x *RetryGoldenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[3]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -210,7 +310,7 @@ func (x *RetryGoldenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryGoldenResponse.ProtoReflect.Descriptor instead.
 func (*RetryGoldenResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{3}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RetryGoldenResponse) GetGolden() *Golden {
@@ -237,7 +337,7 @@ type RetryBoxRequest struct {
 
 func (x *RetryBoxRequest) Reset() {
 	*x = RetryBoxRequest{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[4]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +349,7 @@ func (x *RetryBoxRequest) String() string {
 func (*RetryBoxRequest) ProtoMessage() {}
 
 func (x *RetryBoxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[4]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +362,7 @@ func (x *RetryBoxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryBoxRequest.ProtoReflect.Descriptor instead.
 func (*RetryBoxRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{4}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RetryBoxRequest) GetProject() string {
@@ -294,7 +394,7 @@ type RetryBoxResponse struct {
 
 func (x *RetryBoxResponse) Reset() {
 	*x = RetryBoxResponse{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[5]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -306,7 +406,7 @@ func (x *RetryBoxResponse) String() string {
 func (*RetryBoxResponse) ProtoMessage() {}
 
 func (x *RetryBoxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[5]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -319,7 +419,7 @@ func (x *RetryBoxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryBoxResponse.ProtoReflect.Descriptor instead.
 func (*RetryBoxResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{5}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RetryBoxResponse) GetBox() *Box {
@@ -346,7 +446,7 @@ type RetryMachineRequest struct {
 
 func (x *RetryMachineRequest) Reset() {
 	*x = RetryMachineRequest{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[6]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -358,7 +458,7 @@ func (x *RetryMachineRequest) String() string {
 func (*RetryMachineRequest) ProtoMessage() {}
 
 func (x *RetryMachineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[6]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -371,7 +471,7 @@ func (x *RetryMachineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryMachineRequest.ProtoReflect.Descriptor instead.
 func (*RetryMachineRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{6}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RetryMachineRequest) GetProject() string {
@@ -401,7 +501,7 @@ type RetryMachineResponse struct {
 
 func (x *RetryMachineResponse) Reset() {
 	*x = RetryMachineResponse{}
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[7]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -413,7 +513,7 @@ func (x *RetryMachineResponse) String() string {
 func (*RetryMachineResponse) ProtoMessage() {}
 
 func (x *RetryMachineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[7]
+	mi := &file_tower_environments_v1alpha1_retry_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -426,7 +526,7 @@ func (x *RetryMachineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryMachineResponse.ProtoReflect.Descriptor instead.
 func (*RetryMachineResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{7}
+	return file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RetryMachineResponse) GetMachine() *Machine {
@@ -447,7 +547,13 @@ var File_tower_environments_v1alpha1_retry_service_proto protoreflect.FileDescri
 
 const file_tower_environments_v1alpha1_retry_service_proto_rawDesc = "" +
 	"\n" +
-	"/tower/environments/v1alpha1/retry_service.proto\x12\x1btower.environments.v1alpha1\x1a%tower/environments/v1alpha1/box.proto\x1a(tower/environments/v1alpha1/golden.proto\x1a)tower/environments/v1alpha1/machine.proto\"D\n" +
+	"/tower/environments/v1alpha1/retry_service.proto\x12\x1btower.environments.v1alpha1\x1a%tower/environments/v1alpha1/box.proto\x1a(tower/environments/v1alpha1/golden.proto\x1a)tower/environments/v1alpha1/machine.proto\x1a'tower/targets/v1alpha1/base_image.proto\"+\n" +
+	"\x15RetryBaseImageRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"t\n" +
+	"\x16RetryBaseImageResponse\x12@\n" +
+	"\n" +
+	"base_image\x18\x01 \x01(\v2!.tower.targets.v1alpha1.BaseImageR\tbaseImage\x12\x18\n" +
+	"\aretried\x18\x02 \x01(\bR\aretried\"D\n" +
 	"\x14RebuildGoldenRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"T\n" +
@@ -470,12 +576,13 @@ const file_tower_environments_v1alpha1_retry_service_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"p\n" +
 	"\x14RetryMachineResponse\x12>\n" +
 	"\amachine\x18\x01 \x01(\v2$.tower.environments.v1alpha1.MachineR\amachine\x12\x18\n" +
-	"\aretried\x18\x02 \x01(\bR\aretried2\xd6\x03\n" +
+	"\aretried\x18\x02 \x01(\bR\aretried2\xd1\x04\n" +
 	"\fRetryService\x12p\n" +
 	"\vRetryGolden\x12/.tower.environments.v1alpha1.RetryGoldenRequest\x1a0.tower.environments.v1alpha1.RetryGoldenResponse\x12g\n" +
 	"\bRetryBox\x12,.tower.environments.v1alpha1.RetryBoxRequest\x1a-.tower.environments.v1alpha1.RetryBoxResponse\x12s\n" +
 	"\fRetryMachine\x120.tower.environments.v1alpha1.RetryMachineRequest\x1a1.tower.environments.v1alpha1.RetryMachineResponse\x12v\n" +
-	"\rRebuildGolden\x121.tower.environments.v1alpha1.RebuildGoldenRequest\x1a2.tower.environments.v1alpha1.RebuildGoldenResponseB\x9c\x02\n" +
+	"\rRebuildGolden\x121.tower.environments.v1alpha1.RebuildGoldenRequest\x1a2.tower.environments.v1alpha1.RebuildGoldenResponse\x12y\n" +
+	"\x0eRetryBaseImage\x122.tower.environments.v1alpha1.RetryBaseImageRequest\x1a3.tower.environments.v1alpha1.RetryBaseImageResponseB\x9c\x02\n" +
 	"\x1fcom.tower.environments.v1alpha1B\x11RetryServiceProtoP\x01ZXgithub.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1;environmentsv1alpha1\xa2\x02\x03TEX\xaa\x02\x1bTower.Environments.V1alpha1\xca\x02\x1bTower\\Environments\\V1alpha1\xe2\x02'Tower\\Environments\\V1alpha1\\GPBMetadata\xea\x02\x1dTower::Environments::V1alpha1b\x06proto3"
 
 var (
@@ -490,38 +597,44 @@ func file_tower_environments_v1alpha1_retry_service_proto_rawDescGZIP() []byte {
 	return file_tower_environments_v1alpha1_retry_service_proto_rawDescData
 }
 
-var file_tower_environments_v1alpha1_retry_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_tower_environments_v1alpha1_retry_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_tower_environments_v1alpha1_retry_service_proto_goTypes = []any{
-	(*RebuildGoldenRequest)(nil),  // 0: tower.environments.v1alpha1.RebuildGoldenRequest
-	(*RebuildGoldenResponse)(nil), // 1: tower.environments.v1alpha1.RebuildGoldenResponse
-	(*RetryGoldenRequest)(nil),    // 2: tower.environments.v1alpha1.RetryGoldenRequest
-	(*RetryGoldenResponse)(nil),   // 3: tower.environments.v1alpha1.RetryGoldenResponse
-	(*RetryBoxRequest)(nil),       // 4: tower.environments.v1alpha1.RetryBoxRequest
-	(*RetryBoxResponse)(nil),      // 5: tower.environments.v1alpha1.RetryBoxResponse
-	(*RetryMachineRequest)(nil),   // 6: tower.environments.v1alpha1.RetryMachineRequest
-	(*RetryMachineResponse)(nil),  // 7: tower.environments.v1alpha1.RetryMachineResponse
-	(*Golden)(nil),                // 8: tower.environments.v1alpha1.Golden
-	(*Box)(nil),                   // 9: tower.environments.v1alpha1.Box
-	(*Machine)(nil),               // 10: tower.environments.v1alpha1.Machine
+	(*RetryBaseImageRequest)(nil),  // 0: tower.environments.v1alpha1.RetryBaseImageRequest
+	(*RetryBaseImageResponse)(nil), // 1: tower.environments.v1alpha1.RetryBaseImageResponse
+	(*RebuildGoldenRequest)(nil),   // 2: tower.environments.v1alpha1.RebuildGoldenRequest
+	(*RebuildGoldenResponse)(nil),  // 3: tower.environments.v1alpha1.RebuildGoldenResponse
+	(*RetryGoldenRequest)(nil),     // 4: tower.environments.v1alpha1.RetryGoldenRequest
+	(*RetryGoldenResponse)(nil),    // 5: tower.environments.v1alpha1.RetryGoldenResponse
+	(*RetryBoxRequest)(nil),        // 6: tower.environments.v1alpha1.RetryBoxRequest
+	(*RetryBoxResponse)(nil),       // 7: tower.environments.v1alpha1.RetryBoxResponse
+	(*RetryMachineRequest)(nil),    // 8: tower.environments.v1alpha1.RetryMachineRequest
+	(*RetryMachineResponse)(nil),   // 9: tower.environments.v1alpha1.RetryMachineResponse
+	(*v1alpha1.BaseImage)(nil),     // 10: tower.targets.v1alpha1.BaseImage
+	(*Golden)(nil),                 // 11: tower.environments.v1alpha1.Golden
+	(*Box)(nil),                    // 12: tower.environments.v1alpha1.Box
+	(*Machine)(nil),                // 13: tower.environments.v1alpha1.Machine
 }
 var file_tower_environments_v1alpha1_retry_service_proto_depIdxs = []int32{
-	8,  // 0: tower.environments.v1alpha1.RebuildGoldenResponse.golden:type_name -> tower.environments.v1alpha1.Golden
-	8,  // 1: tower.environments.v1alpha1.RetryGoldenResponse.golden:type_name -> tower.environments.v1alpha1.Golden
-	9,  // 2: tower.environments.v1alpha1.RetryBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
-	10, // 3: tower.environments.v1alpha1.RetryMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
-	2,  // 4: tower.environments.v1alpha1.RetryService.RetryGolden:input_type -> tower.environments.v1alpha1.RetryGoldenRequest
-	4,  // 5: tower.environments.v1alpha1.RetryService.RetryBox:input_type -> tower.environments.v1alpha1.RetryBoxRequest
-	6,  // 6: tower.environments.v1alpha1.RetryService.RetryMachine:input_type -> tower.environments.v1alpha1.RetryMachineRequest
-	0,  // 7: tower.environments.v1alpha1.RetryService.RebuildGolden:input_type -> tower.environments.v1alpha1.RebuildGoldenRequest
-	3,  // 8: tower.environments.v1alpha1.RetryService.RetryGolden:output_type -> tower.environments.v1alpha1.RetryGoldenResponse
-	5,  // 9: tower.environments.v1alpha1.RetryService.RetryBox:output_type -> tower.environments.v1alpha1.RetryBoxResponse
-	7,  // 10: tower.environments.v1alpha1.RetryService.RetryMachine:output_type -> tower.environments.v1alpha1.RetryMachineResponse
-	1,  // 11: tower.environments.v1alpha1.RetryService.RebuildGolden:output_type -> tower.environments.v1alpha1.RebuildGoldenResponse
-	8,  // [8:12] is the sub-list for method output_type
-	4,  // [4:8] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	10, // 0: tower.environments.v1alpha1.RetryBaseImageResponse.base_image:type_name -> tower.targets.v1alpha1.BaseImage
+	11, // 1: tower.environments.v1alpha1.RebuildGoldenResponse.golden:type_name -> tower.environments.v1alpha1.Golden
+	11, // 2: tower.environments.v1alpha1.RetryGoldenResponse.golden:type_name -> tower.environments.v1alpha1.Golden
+	12, // 3: tower.environments.v1alpha1.RetryBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
+	13, // 4: tower.environments.v1alpha1.RetryMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
+	4,  // 5: tower.environments.v1alpha1.RetryService.RetryGolden:input_type -> tower.environments.v1alpha1.RetryGoldenRequest
+	6,  // 6: tower.environments.v1alpha1.RetryService.RetryBox:input_type -> tower.environments.v1alpha1.RetryBoxRequest
+	8,  // 7: tower.environments.v1alpha1.RetryService.RetryMachine:input_type -> tower.environments.v1alpha1.RetryMachineRequest
+	2,  // 8: tower.environments.v1alpha1.RetryService.RebuildGolden:input_type -> tower.environments.v1alpha1.RebuildGoldenRequest
+	0,  // 9: tower.environments.v1alpha1.RetryService.RetryBaseImage:input_type -> tower.environments.v1alpha1.RetryBaseImageRequest
+	5,  // 10: tower.environments.v1alpha1.RetryService.RetryGolden:output_type -> tower.environments.v1alpha1.RetryGoldenResponse
+	7,  // 11: tower.environments.v1alpha1.RetryService.RetryBox:output_type -> tower.environments.v1alpha1.RetryBoxResponse
+	9,  // 12: tower.environments.v1alpha1.RetryService.RetryMachine:output_type -> tower.environments.v1alpha1.RetryMachineResponse
+	3,  // 13: tower.environments.v1alpha1.RetryService.RebuildGolden:output_type -> tower.environments.v1alpha1.RebuildGoldenResponse
+	1,  // 14: tower.environments.v1alpha1.RetryService.RetryBaseImage:output_type -> tower.environments.v1alpha1.RetryBaseImageResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_tower_environments_v1alpha1_retry_service_proto_init() }
@@ -538,7 +651,7 @@ func file_tower_environments_v1alpha1_retry_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_environments_v1alpha1_retry_service_proto_rawDesc), len(file_tower_environments_v1alpha1_retry_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

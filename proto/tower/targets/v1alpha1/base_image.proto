@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package tower.targets.v1alpha1;
+
+import "tower/meta/v1/meta.proto";
+import "tower/meta/v1/options.proto";
+
+// BaseImage is one base image a hostd target is to hold: a raw disk image
+// a VM's blank disk is written from (Blueprint.base_image). tower's base
+// image controller writes one per image it declares and hostd target, and
+// changes or deletes it; the target's hostd makes, reports and deletes
+// the image as it says, writing its status. Only tower writes the spec;
+// an admin reads it. See docs/decisions/base-images.md.
+message BaseImage {
+  option (tower.meta.v1.resource) = {
+    kind: "BaseImage"
+    plural: "baseimages"
+    short_names: ["bi"]
+    scope: SCOPE_GLOBAL
+  };
+  string api_version = 1;
+  string kind = 2;
+  tower.meta.v1.ObjectMeta metadata = 3;
+  BaseImageSpec spec = 4;
+  BaseImageStatus status = 5;
+}
+
+// BaseImageSpec is the image tower wants on the target.
+message BaseImageSpec {
+  // The hostd Target that holds it.
+  string target = 1 [(tower.meta.v1.field).immutable = true];
+  // tower's name of it, such as "debian-13", which a blueprint names.
+  string image = 2 [(tower.meta.v1.field).immutable = true];
+  // The cloud image it is made of, qcow2 or raw, and that file's sha256
+  // as 64 lowercase hex digits. Another url or sha256 is another image:
+  // hostd makes it again, replacing the one it held once whole.
+  string url = 3;
+  string sha256 = 4;
+  // What apt installs in it as it is made, such as ansible-core.
+  repeated string packages = 5;
+  // An image of the name hostd finds and did not make (its source not
+  // known) is held as this one, and not made again.
+  bool keep_found = 6;
+  // The making asked for. hostd makes the image again only for a spec it
+  // has not tried: tower raises this to try once more after a failure,
+  // once its backoff has passed (docs/decisions/failures.md).
+  int64 attempt = 7;
+}
+
+// BaseImagePhase is where a base image is on its host.
+enum BaseImagePhase {
+  BASE_IMAGE_PHASE_UNSPECIFIED = 0;
+  // Being made, or not looked at yet.
+  BASE_IMAGE_PHASE_MAKING = 1;
+  // On the host as the spec says; digest is what a VM's disk is written
+  // from.
+  BASE_IMAGE_PHASE_READY = 2;
+  // Its making failed; message says how. hostd makes it again for the
+  // next attempt tower asks for.
+  BASE_IMAGE_PHASE_FAILED = 3;
+}
+
+// BaseImageStatus is what the host holds of it, as hostd reports.
+message BaseImageStatus {
+  // The generation hostd last acted on.
+  int64 observed_generation = 1;
+  // Ready: True once READY; its message says why it is not.
+  repeated tower.meta.v1.Condition conditions = 2;
+  BaseImagePhase phase = 3;
+  // "sha256:<hex>" of the raw file the host holds; empty while none.
+  string digest = 4;
+  // What the held file was made of, the spec's url and sha256 as
+  // "<url>#sha256=<hex>"; empty for one hostd found and did not make.
+  string source = 5;
+  // Why it is not READY: being made, or how its making failed.
+  string message = 6;
+}
+
+// BaseImageService reads base images; only tower writes their spec, and
+// a target's hostd their status.
+service BaseImageService {
+  rpc GetBaseImage(GetBaseImageRequest) returns (GetBaseImageResponse);
+  rpc ListBaseImages(ListBaseImagesRequest) returns (ListBaseImagesResponse);
+  rpc WatchBaseImages(WatchBaseImagesRequest) returns (stream WatchBaseImagesResponse);
+  rpc ApplyBaseImage(ApplyBaseImageRequest) returns (ApplyBaseImageResponse);
+  rpc DeleteBaseImage(DeleteBaseImageRequest) returns (DeleteBaseImageResponse);
+  rpc UpdateBaseImageStatus(UpdateBaseImageStatusRequest) returns (UpdateBaseImageStatusResponse);
+}
+
+message GetBaseImageRequest {
+  string name = 1;
+}
+
+message GetBaseImageResponse {
+  BaseImage base_image = 1;
+}
+
+message ListBaseImagesRequest {
+  string label_selector = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListBaseImagesResponse {
+  repeated BaseImage items = 1;
+  string next_page_token = 2;
+  int64 revision = 3;
+}
+
+message WatchBaseImagesRequest {
+  string label_selector = 1;
+  int64 since_revision = 2;
+}
+
+message WatchBaseImagesResponse {
+  tower.meta.v1.EventType type = 1;
+  BaseImage base_image = 2;
+  int64 revision = 3;
+}
+
+message ApplyBaseImageRequest {
+  BaseImage base_image = 1;
+  // Refuses an existing object with ALREADY_EXISTS, changing nothing.
+  bool create_only = 2;
+}
+
+message ApplyBaseImageResponse {
+  BaseImage base_image = 1;
+  repeated string warnings = 2;
+  bool created = 3;
+}
+
+message DeleteBaseImageRequest {
+  string name = 1;
+  optional int64 expected_resource_version = 2;
+}
+
+message DeleteBaseImageResponse {
+  BaseImage base_image = 1;
+}
+
+message UpdateBaseImageStatusRequest {
+  string name = 1;
+  BaseImageStatus status = 2;
+  optional int64 expected_resource_version = 3;
+}
+
+message UpdateBaseImageStatusResponse {
+  BaseImage base_image = 1;
+}

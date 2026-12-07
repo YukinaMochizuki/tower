@@ -101,6 +101,9 @@ func newWorld(t *testing.T, opts ...worldOption) *world {
 	w.secret = must[iamv1alpha1.CreateServiceTokenResponse](t)(w.local().issuer.CreateServiceToken(t.Context(), createToken("hostd-t1", iamv1alpha1.Role_ROLE_HOSTD, "t1"))).GetSecret()
 	w.startFake()
 	w.others = append(w.others, w.fake.Status)
+	if o.hangar {
+		w.reportHangarBaseImages()
+	}
 	if o.second {
 		w.mustApply(registry.Target, hostdTarget("t2"))
 		secret := must[iamv1alpha1.CreateServiceTokenResponse](t)(w.local().issuer.CreateServiceToken(t.Context(), createToken("hostd-t2", iamv1alpha1.Role_ROLE_HOSTD, "t2"))).GetSecret()
@@ -111,6 +114,27 @@ func newWorld(t *testing.T, opts ...worldOption) *world {
 		w.others = append(w.others, w.fake2.Status)
 	}
 	return w
+}
+
+// reportHangarBaseImages has t1, a hangar target, report the base images
+// its map names, as its provider does once hangar answers: the fake reports
+// them from now, and the target's status says them at once.
+func (w *world) reportHangarBaseImages() {
+	w.t.Helper()
+	offered := hangarOffered()
+	w.fake.SetBaseImages(offered)
+	o, err := w.get(registry.Target, "", "t1")
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	st := proto.Clone(o.(*targetsv1alpha1.Target).GetStatus()).(*targetsv1alpha1.TargetStatus)
+	if st == nil {
+		st = &targetsv1alpha1.TargetStatus{}
+	}
+	st.BaseImages, st.BaseImagesKnown = offered, true
+	if _, err := w.asSystem().generic.UpdateStatus(w.t.Context(), registry.Target, client.Key{Name: "t1"}, st, nil); err != nil {
+		w.t.Fatal(err)
+	}
 }
 
 // startFake runs the fake against the apiserver serving now.

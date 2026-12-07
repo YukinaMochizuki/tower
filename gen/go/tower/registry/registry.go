@@ -130,6 +130,16 @@ var (
 		Message:    (*v1alpha12.Secret)(nil).ProtoReflect().Type(),
 		Service:    "tower.secrets.v1alpha1.SecretService",
 	}
+	BaseImage = Resource{
+		Group:      "targets",
+		Version:    "v1alpha1",
+		Kind:       "BaseImage",
+		Plural:     "baseimages",
+		ShortNames: []string{"bi"},
+		Scope:      v1.Scope_SCOPE_GLOBAL,
+		Message:    (*v1alpha13.BaseImage)(nil).ProtoReflect().Type(),
+		Service:    "tower.targets.v1alpha1.BaseImageService",
+	}
 	Placement = Resource{
 		Group:      "targets",
 		Version:    "v1alpha1",
@@ -173,6 +183,7 @@ var All = []Resource{
 	WarmImage,
 	ServiceToken,
 	Secret,
+	BaseImage,
 	Placement,
 	Target,
 	Project,

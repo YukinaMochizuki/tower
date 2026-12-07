@@ -1,6 +1,7 @@
-// Package driver is what hostd asks of its host, behind five drivers:
+// Package driver is what hostd asks of its host, behind six drivers:
 // storage (ZFS), containers (Docker), VMs (Cloud Hypervisor), images
-// (tower's registry and BuildKit) and git (the mirrors). A driver does what it is told and
+// (tower's registry and BuildKit), git (the mirrors) and the base images
+// VMs boot. A driver does what it is told and
 // lists what is there; it keeps no record beyond the host itself, and it
 // decides nothing (docs/decisions/layers.md). Everything hostd makes
 // carries the labels below, which a driver keeps with it and lists back,
@@ -65,7 +66,45 @@ type Drivers struct {
 	VMs        VMs
 	Images     Images
 	Git        Git
+	BaseImages BaseImages
 	Host       Host
+}
+
+// BaseImage is a base image the host holds: a raw disk image a VM's blank
+// disk is written from at its first boot (VMSpec.BaseImage).
+type BaseImage struct {
+	Name string
+	// Digest is "sha256:<hex>" of what it holds.
+	Digest string
+	// Source is what it was made of (BaseImageSpec.Source); empty for one
+	// the driver found on the host and did not make, or whose record of
+	// what it was made of is lost.
+	Source string
+}
+
+// BaseImageSpec is a base image to make: a cloud image, qcow2 or raw,
+// checked against its sha256, made raw, with packages apt installs in it.
+type BaseImageSpec struct {
+	Name, URL, SHA256 string
+	Packages          []string
+}
+
+// Source is what an image of the spec is made of, "<url>#sha256=<hex>".
+func (s BaseImageSpec) Source() string { return s.URL + "#sha256=" + s.SHA256 }
+
+// BaseImages keeps the host's base images.
+type BaseImages interface {
+	// List lists the base images the host holds, by name. An image whose
+	// record is lost is listed with the same digest and no source.
+	List(ctx context.Context) ([]BaseImage, error)
+	// Make makes the base image of spec, replacing the one of its name, if
+	// any, once whole: until it is made, and if its making fails, the one
+	// held stays as it was. A VM written from the one replaced keeps its
+	// disk.
+	Make(ctx context.Context, spec BaseImageSpec) (BaseImage, error)
+	// Delete deletes the base image of the name; one not there is no
+	// error.
+	Delete(ctx context.Context, name string) error
 }
 
 // Host says what the host has besides its pool.
@@ -355,8 +394,11 @@ type Processes interface {
 type VMSpec struct {
 	GuestSpec
 	// BaseImage, such as "ubuntu-24.04", is written onto a blank disk when
-	// the VM first boots.
-	BaseImage string
+	// the VM first boots. With BaseImageDigest, only an image of that
+	// digest is: a start finding another fails (ErrStartFailed), its disk
+	// left blank.
+	BaseImage       string
+	BaseImageDigest string
 }
 
 // VMs runs VMs: Cloud Hypervisor on a real host, reached over ssh.

@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"go.yaml.in/yaml/v3"
 	"golang.org/x/crypto/ssh"
 
 	"github.com/YukinaMochizuki/tower/internal/guest/vmssh"
@@ -33,7 +35,7 @@ func hostdUserData(authorized, hostKeyPEM string, hostPub ssh.PublicKey) string 
 		"ssh_authorized_keys:\n" +
 		"  - " + authorized + "\n" +
 		"ssh_deletekeys: true\n" +
-		"ssh_genkeytypes: []\n" +
+		"ssh_genkeytypes: [ed25519]\n" +
 		"ssh_keys:\n" +
 		"  ed25519_private: |\n" + key.String() +
 		"  ed25519_public: " + strings.TrimSpace(string(ssh.MarshalAuthorizedKey(hostPub))) + "\n" +
@@ -65,6 +67,30 @@ func TestHostdsUserDataIsAsItWas(t *testing.T) {
 	got := vmssh.UserData{Authorized: root.Authorized, HostKeyPEM: string(hostPEM), HostKey: host.Signer.PublicKey()}.String()
 	if want := hostdUserData(root.Authorized, string(hostPEM), host.Signer.PublicKey()); got != want {
 		t.Errorf("hostd's cloud-config changed:\n%s\nwas:\n%s", got, want)
+	}
+}
+
+// TestAHostKeyIsTheVMsOnlyOne: with a host key, the cloud-config deletes
+// the VM's other host keys and names ed25519 alone to generate, which
+// ssh_keys writes, so none is made: a list cloud-init's schema takes, not
+// an empty one, which leaves the guest's boot "degraded".
+func TestAHostKeyIsTheVMsOnlyOne(t *testing.T) {
+	root, _ := newKey(t, "hostd")
+	host, hostPEM := newKey(t, "")
+	ud := vmssh.UserData{Authorized: root.Authorized, HostKeyPEM: string(hostPEM), HostKey: host.Signer.PublicKey()}.String()
+	var cfg struct {
+		DeleteKeys bool              `yaml:"ssh_deletekeys"`
+		GenKeys    []string          `yaml:"ssh_genkeytypes"`
+		Keys       map[string]string `yaml:"ssh_keys"`
+	}
+	if err := yaml.Unmarshal([]byte(ud), &cfg); err != nil {
+		t.Fatalf("the cloud-config is no YAML: %v\n%s", err, ud)
+	}
+	if !cfg.DeleteKeys || !slices.Equal(cfg.GenKeys, []string{"ed25519"}) {
+		t.Errorf("ssh_deletekeys %v, ssh_genkeytypes %q: want true and [ed25519] alone", cfg.DeleteKeys, cfg.GenKeys)
+	}
+	if _, ok := cfg.Keys["ed25519_private"]; !ok || len(cfg.Keys) != 2 {
+		t.Errorf("ssh_keys holds %d keys, want the ed25519 pair", len(cfg.Keys))
 	}
 }
 
