@@ -43,6 +43,9 @@ images would branch by provider.
   manifests would take that one while a golden still names it. What goes
   from the registry stays tower's to decide.
 - tower also decides what is pruned from the registry.
+- **Which images are built before any box asks is tower's too**: the
+  add-on images of the sets a repository is used with (`box-addons.md`),
+  and the images a project lists as WarmImages (`warm-images.md`).
 
 Not a public registry: these images are gigabytes each, built often, and
 carry toolchain configuration that has no reason to leave the tailnet.

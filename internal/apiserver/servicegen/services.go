@@ -34,6 +34,7 @@ func Mount(mux *http.ServeMux, backends Backends, opts ...connect.HandlerOption)
 	mux.Handle(environmentsv1alpha1connect.NewInstanceServiceHandler(&instanceService{b: backends(registry.Instance)}, opts...))
 	mux.Handle(environmentsv1alpha1connect.NewMachineServiceHandler(&machineService{b: backends(registry.Machine)}, opts...))
 	mux.Handle(environmentsv1alpha1connect.NewRepositoryServiceHandler(&repositoryService{b: backends(registry.Repository)}, opts...))
+	mux.Handle(environmentsv1alpha1connect.NewWarmImageServiceHandler(&warmImageService{b: backends(registry.WarmImage)}, opts...))
 	mux.Handle(iamv1alpha1connect.NewServiceTokenServiceHandler(&serviceTokenService{b: backends(registry.ServiceToken)}, opts...))
 	mux.Handle(secretsv1alpha1connect.NewSecretServiceHandler(&secretService{b: backends(registry.Secret)}, opts...))
 	mux.Handle(targetsv1alpha1connect.NewPlacementServiceHandler(&placementService{b: backends(registry.Placement)}, opts...))
@@ -441,6 +442,73 @@ func (s *repositoryService) UpdateRepositoryStatus(ctx context.Context, req *con
 		return nil, err
 	}
 	return connect.NewResponse(&v1alpha1.UpdateRepositoryStatusResponse{Repository: obj.(*v1alpha1.Repository)}), nil
+}
+
+type warmImageService struct {
+	b resource.Backend
+}
+
+func (s *warmImageService) GetWarmImage(ctx context.Context, req *connect.Request[v1alpha1.GetWarmImageRequest]) (*connect.Response[v1alpha1.GetWarmImageResponse], error) {
+	obj, err := s.b.Get(ctx, resource.Key{Project: req.Msg.GetProject(), Name: req.Msg.GetName()})
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&v1alpha1.GetWarmImageResponse{WarmImage: obj.(*v1alpha1.WarmImage)}), nil
+}
+
+func (s *warmImageService) ListWarmImages(ctx context.Context, req *connect.Request[v1alpha1.ListWarmImagesRequest]) (*connect.Response[v1alpha1.ListWarmImagesResponse], error) {
+	res, err := s.b.List(ctx, resource.ListOptions{Project: req.Msg.GetProject(), LabelSelector: req.Msg.GetLabelSelector(), PageSize: req.Msg.GetPageSize(), PageToken: req.Msg.GetPageToken()})
+	if err != nil {
+		return nil, err
+	}
+	out := &v1alpha1.ListWarmImagesResponse{NextPageToken: res.NextPageToken, Revision: res.Revision}
+	for _, item := range res.Items {
+		out.Items = append(out.Items, item.(*v1alpha1.WarmImage))
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *warmImageService) WatchWarmImages(ctx context.Context, req *connect.Request[v1alpha1.WatchWarmImagesRequest], stream *connect.ServerStream[v1alpha1.WatchWarmImagesResponse]) error {
+	opts := resource.WatchOptions{Project: req.Msg.GetProject(), LabelSelector: req.Msg.GetLabelSelector(), SinceRevision: req.Msg.GetSinceRevision()}
+	return s.b.Watch(ctx, opts, func(ev resource.Event) error {
+		out := &v1alpha1.WatchWarmImagesResponse{Type: ev.Type, Revision: ev.Revision}
+		if ev.Object != nil {
+			out.WarmImage = ev.Object.(*v1alpha1.WarmImage)
+		}
+		return stream.Send(out)
+	})
+}
+
+func (s *warmImageService) ApplyWarmImage(ctx context.Context, req *connect.Request[v1alpha1.ApplyWarmImageRequest]) (*connect.Response[v1alpha1.ApplyWarmImageResponse], error) {
+	in := req.Msg.GetWarmImage()
+	if in == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("warm_image is required"))
+	}
+	apply := s.b.Apply
+	if req.Msg.GetCreateOnly() {
+		apply = s.b.Create
+	}
+	res, err := apply(ctx, in)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&v1alpha1.ApplyWarmImageResponse{WarmImage: res.Object.(*v1alpha1.WarmImage), Warnings: res.Warnings, Created: res.Created}), nil
+}
+
+func (s *warmImageService) DeleteWarmImage(ctx context.Context, req *connect.Request[v1alpha1.DeleteWarmImageRequest]) (*connect.Response[v1alpha1.DeleteWarmImageResponse], error) {
+	obj, err := s.b.Delete(ctx, resource.Key{Project: req.Msg.GetProject(), Name: req.Msg.GetName()}, req.Msg.ExpectedResourceVersion)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&v1alpha1.DeleteWarmImageResponse{WarmImage: obj.(*v1alpha1.WarmImage)}), nil
+}
+
+func (s *warmImageService) UpdateWarmImageStatus(ctx context.Context, req *connect.Request[v1alpha1.UpdateWarmImageStatusRequest]) (*connect.Response[v1alpha1.UpdateWarmImageStatusResponse], error) {
+	obj, err := s.b.UpdateStatus(ctx, resource.Key{Project: req.Msg.GetProject(), Name: req.Msg.GetName()}, req.Msg.GetStatus(), req.Msg.ExpectedResourceVersion)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&v1alpha1.UpdateWarmImageStatusResponse{WarmImage: obj.(*v1alpha1.WarmImage)}), nil
 }
 
 type serviceTokenService struct {

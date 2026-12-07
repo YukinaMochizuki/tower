@@ -46,7 +46,8 @@ its own host.
   on the target, so the golden budget does not weigh it, and tower deletes
   no image from its registry. Each used set leaves one Golden and one
   registry image per change of its repository's image inputs, until
-  registry pruning exists.
+  registry pruning exists. An empty box's image and its add-on sets are
+  made ahead only when a WarmImage lists them (`warm-images.md`).
 
 Not fetched from workstream at build time: tower builds on the target,
 which has no reason to reach workstream, and an add-on that changed under

@@ -125,7 +125,9 @@ func goldenSize(g *envv1alpha1.Golden) uint64 {
 // repository that holds one keeps its place for WarmMinHold, and after
 // that against a challenger whose score beats its own by less than
 // WarmChallengeMargin. A golden let go while something references it is
-// kept, and counted against the budget, until nothing does.
+// kept, and counted against the budget, until nothing does. The images
+// the projects' WarmImages list are kept too (keepWarmImages), outside the
+// budget: an image holds no disk on the target.
 func (s *Server) reconcileWarm(ctx context.Context, key controller.Key) error {
 	t, live, err := s.liveTarget(ctx, key.Name)
 	if err != nil || !live {
@@ -211,6 +213,9 @@ func (s *Server) reconcileWarm(ctx context.Context, key controller.Key) error {
 		if err := s.dropWarm(ctx, c.goldens); err != nil {
 			return err
 		}
+	}
+	if err := s.keepWarmImages(ctx, t, set); err != nil && waiting == nil {
+		waiting = err
 	}
 	return waiting
 }

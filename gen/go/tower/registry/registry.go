@@ -100,6 +100,16 @@ var (
 		Message:    (*v1alpha1.Repository)(nil).ProtoReflect().Type(),
 		Service:    "tower.environments.v1alpha1.RepositoryService",
 	}
+	WarmImage = Resource{
+		Group:      "environments",
+		Version:    "v1alpha1",
+		Kind:       "WarmImage",
+		Plural:     "warmimages",
+		ShortNames: []string{"wimg"},
+		Scope:      v1.Scope_SCOPE_PROJECT,
+		Message:    (*v1alpha1.WarmImage)(nil).ProtoReflect().Type(),
+		Service:    "tower.environments.v1alpha1.WarmImageService",
+	}
 	ServiceToken = Resource{
 		Group:      "iam",
 		Version:    "v1alpha1",
@@ -160,6 +170,7 @@ var All = []Resource{
 	Instance,
 	Machine,
 	Repository,
+	WarmImage,
 	ServiceToken,
 	Secret,
 	Placement,

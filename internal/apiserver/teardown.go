@@ -182,6 +182,9 @@ func (s *Server) reconcileTeardown(ctx context.Context, t *targetsv1alpha1.Targe
 // then deletes the ssh key tower made for that Target's VMs, none of
 // which is left.
 func (s *Server) letTargetGo(ctx context.Context, name, uid string) error {
+	if err := s.deleteWarmImageLooks(ctx, name, nil); err != nil {
+		return err
+	}
 	err := s.removeFinalizerOf(ctx, registry.Target, resource.Key{Name: name}, uid, TargetTeardownFinalizer)
 	if errors.Is(err, errOtherUID) {
 		return nil

@@ -88,6 +88,8 @@ func sample(r registry.Resource, name string) proto.Message {
 		return box(name, "repo")
 	case registry.Machine.Kind:
 		return machine(name)
+	case registry.WarmImage.Kind:
+		return &envv1alpha1.WarmImage{Metadata: meta, Spec: &envv1alpha1.WarmImageSpec{Image: "python:3.12-bookworm"}}
 	case registry.Golden.Kind:
 		return &envv1alpha1.Golden{Metadata: meta, Spec: &envv1alpha1.GoldenSpec{
 			Target: "t1", InputHash: "h-" + name, Inputs: &envv1alpha1.GoldenSpec_BoxImage{BoxImage: &envv1alpha1.BoxImageInputs{}},
@@ -119,6 +121,7 @@ func (e *env) fixtures() {
 		{registry.Repository, sample(registry.Repository, "repo")},
 		{registry.Box, sample(registry.Box, "bx")},
 		{registry.Machine, sample(registry.Machine, "mc")},
+		{registry.WarmImage, sample(registry.WarmImage, "wi")},
 		{registry.Golden, sample(registry.Golden, "gd")},
 		{registry.Instance, sample(registry.Instance, "in")},
 		{registry.Boost, sample(registry.Boost, "bx")},
@@ -145,7 +148,7 @@ var fixtureOf = map[string]string{
 	registry.Project.Kind: "web", registry.Secret.Kind: "s", registry.ServiceToken.Kind: workstream,
 	registry.Target.Kind: "t1", registry.Placement.Kind: "web", registry.Repository.Kind: "repo",
 	registry.Box.Kind: "bx", registry.Machine.Kind: "mc", registry.Golden.Kind: "gd", registry.Instance.Kind: "in",
-	registry.Boost.Kind: "bx",
+	registry.Boost.Kind: "bx", registry.WarmImage.Kind: "wi",
 }
 
 // TestEveryRolesVerbs: every caller may use exactly the verbs its role
@@ -177,7 +180,7 @@ func TestEveryRolesVerbs(t *testing.T) {
 		{"root on the host", e.local(), every},
 		{"workstream", e.as(workstream), map[string][]authz.Verb{
 			registry.Project.Kind: writes, registry.Secret.Kind: writes,
-			registry.Repository.Kind: writes, registry.Box.Kind: writes, registry.Machine.Kind: writes,
+			registry.Repository.Kind: writes, registry.Box.Kind: writes, registry.Machine.Kind: writes, registry.WarmImage.Kind: writes,
 			registry.Target.Kind: reads, registry.Placement.Kind: {authz.Get, authz.List, authz.Watch, authz.Apply},
 			registry.Golden.Kind: reads, registry.Instance.Kind: reads, registry.Boost.Kind: reads,
 		}},

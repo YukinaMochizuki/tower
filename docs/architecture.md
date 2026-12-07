@@ -58,7 +58,9 @@ and reports that place's state; a `Placement`, set by a person in workstream
 or by an administrator, declares the Targets a project's environments run
 on, a primary one and secondary ones, and which of them each of its
 workstreams runs on (`docs/decisions/placement.md`). A
-`Repository` is a project's git repository, mirrored on each of its targets. A `Box`
+`Repository` is a project's git repository, mirrored on each of its targets. A `WarmImage`
+is a box image the project asks tower to keep built on each of its targets,
+with its add-on sets (`docs/decisions/warm-images.md`). A `Box`
 is a working copy and a `Machine` a converged VM: what workstream asks for.
 tower's controllers make them out of `Golden`s, shared images and disks per
 target and inputs, and `Instance`s, the containers and VMs a provider makes

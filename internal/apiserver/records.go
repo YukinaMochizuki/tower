@@ -34,6 +34,10 @@ const (
 	// last evictions freed, until its reports show it
 	// (goldenEvictedRecord).
 	goldenEvictedKind = "GoldenEvicted"
+	// warmImageLookKind holds, per target and image of a project's
+	// WarmImages, when it was last resolved and why it could not be made,
+	// if so (warmImageLook).
+	warmImageLookKind = "WarmImageLook"
 )
 
 // getRecord reads the record of key into v, reporting whether there is

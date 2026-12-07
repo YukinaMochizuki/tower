@@ -37,6 +37,9 @@ type stepBackoff struct {
 	// FailedAt is when the last failure was counted; zero in a record
 	// written before tower kept it.
 	FailedAt time.Time `json:"failedAt,omitzero"`
+	// Retried says a retry was asked for since its last failure, which
+	// forgot the failures counted (stepDueNow).
+	Retried bool `json:"retried,omitempty"`
 }
 
 // stepRef names one step of one box or machine, in one run of its
@@ -96,11 +99,24 @@ func (s *Server) stepFailed(ctx context.Context, ref stepRef, reason string) (st
 		}
 	}
 	b.Failures++
+	b.Retried = false
 	b.FailedAt = s.clock.Now()
 	b.RetryAt, b.Reason = b.FailedAt.Add(wait), reason
 	s.log.Warn("an instance step failed", "project", ref.key.Project, "step", ref.key.Name,
 		"failures", b.Failures, "retry_at", b.RetryAt, "reason", reason)
 	return b, s.putRecord(ctx, ref.key, b)
+}
+
+// stepDueNow forgets the failures counted against the step whose record
+// key is, as a retry asked for does, but keeps that it failed: it runs
+// again now, and a failure again waits out the first backoff.
+func (s *Server) stepDueNow(ctx context.Context, key store.Key) error {
+	var b stepBackoff
+	if ok, err := s.getRecord(ctx, key, &b); err != nil || !ok {
+		return err
+	}
+	b.Failures, b.Retried, b.RetryAt = 0, true, s.clock.Now()
+	return s.putRecord(ctx, key, b)
 }
 
 // stepPassed forgets the step's failures.
