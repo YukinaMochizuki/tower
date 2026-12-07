@@ -58,6 +58,9 @@ func (s *Server) newControllers() []*controller.Controller {
 		controller.Watch{Kind: registry.Placement.Kind, Map: s.inProjectOfPlacement(registry.Machine), SkipResync: true},
 		controller.Watch{Kind: registry.Instance.Kind, Map: s.ownerOf(registry.Machine), SkipResync: true},
 		controller.Watch{Kind: registry.Golden.Kind, Map: s.inProject(registry.Machine), SkipResync: true},
+		// Its blueprint's repository fetched, a machine waiting for its head
+		// goes on.
+		controller.Watch{Kind: registry.Repository.Kind, Map: s.inProject(registry.Machine), SkipResync: true},
 		// A tailnet's key set after its machine said NoKey joins it then.
 		controller.Watch{Kind: registry.Secret.Kind, Map: s.inProject(registry.Machine), SkipResync: true},
 	)

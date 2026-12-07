@@ -119,6 +119,30 @@ func (h retryService) RetryMachine(ctx context.Context, req *connect.Request[env
 	return connect.NewResponse(res), nil
 }
 
+func (h retryService) RebuildGolden(ctx context.Context, req *connect.Request[envv1alpha1.RebuildGoldenRequest]) (*connect.Response[envv1alpha1.RebuildGoldenResponse], error) {
+	key := resource.Key{Project: req.Msg.GetProject(), Name: req.Msg.GetName()}
+	c, obj, err := h.begin(ctx, registry.Golden, key)
+	if err != nil {
+		return nil, err
+	}
+	res := &envv1alpha1.RebuildGoldenResponse{Golden: obj.(*envv1alpha1.Golden)}
+	g, ok, err := h.s.liveGolden(ctx, key.Project, key.Name)
+	switch {
+	case err != nil:
+		return nil, apiError(err)
+	case !ok:
+		return nil, failedPrecondition("golden %q is being deleted", key.Name)
+	case g.GetSpec().GetMachine() == nil:
+		return nil, failedPrecondition("golden %q is not a machine's: only a machine's golden is rebuilt on request", key.Name)
+	case g.GetSpec().GetMachine().GetRef() != "":
+		return nil, failedPrecondition("golden %q is of ref %q a machine named, which nothing rebuilds: only a golden following its repository's default branch is", key.Name, g.GetSpec().GetMachine().GetRef())
+	}
+	if err := h.s.rebuildMachineGolden(ctx, g, c); err != nil {
+		return nil, apiError(err)
+	}
+	return connect.NewResponse(res), nil
+}
+
 // retryFailedGolden forgets the failures of a FAILED golden's inputs and
 // queues it, so its reconcile deletes it to be built again at once. The
 // FAILED goldens made on it (a warm checkout on its image), which failed

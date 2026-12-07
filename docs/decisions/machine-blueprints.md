@@ -1,6 +1,6 @@
 # A machine's golden is its playbook but the configure tasks
 
-Status: accepted, 2026-10.
+Status: accepted, 2026-10; repositories and freshness added 2026-12.
 
 ## Context
 
@@ -120,6 +120,83 @@ hostname the same from its golden to every clone of it.
   `deflate_on_oom` is worse: the guest hung for minutes as the balloon
   inflated against it. A blueprint running k3s, or anything that sizes
   itself to its memory as it starts, leaves `shared_memory` unset.
+- **A blueprint may take files from a project Repository, and its golden
+  follows them** (decided 2026-12-07: a blueprint that copied versions
+  from a repository drifted from it, and every machine paid for the
+  difference in its configure phase). `Blueprint.source` {repository,
+  path} keeps the playbook in the repository, `content` then empty;
+  `Blueprint.inputs` {repository, paths} names files and directories the
+  playbook in `content` reads. Both are supported; a blueprint of neither
+  is unchanged, its golden's hash too. The golden's builder checks the
+  repository out at the golden's commit and keeps, under
+  `/opt/tower/repo`, as the work tree has them, only the paths the
+  golden tracks: the source's directory, or the inputs, handed to the
+  `run_as` user. A source's playbook runs as `repo/<path>` from
+  `/opt/tower`, in the golden phase and, from the golden's copy, in each
+  machine's configure phase, so a machine runs the playbook of the commit
+  its golden was built of. What the tracked paths hold (their git objects,
+  read from the target's mirror) is part of the golden's inputs
+  (`MachineInputs.files_hash`, with the repository); the commit is
+  recorded but not hashed, so a commit that changes nothing tracked makes
+  the same golden.
+- **A machine follows its repository's default branch unless it names a
+  ref.** Without `MachineSpec.ref` a machine is made from the golden of
+  the head its target's mirror last fetched. With one it is made from a
+  golden of that commit, branch or tag alone (`MachineInputs.ref` is
+  hashed), built cold, never rebuilt, never served to another machine,
+  and pruned by the golden budget as any other.
+- **tower keeps the goldens of recently used blueprints fresh, as it
+  keeps warm goldens** (`layers.md`: when a golden is rebuilt is
+  tower's). It records each blueprint a machine following its branch was
+  made of, per target (an internal `MachineUse` record, as boxes' use
+  records). The warm controller, on each pass over a target, builds again
+  the golden of a blueprint used within `warm_window`: once its
+  repository's head has had other tracked files for `warm_settle`, so a
+  burst of merges builds once and a commit touching nothing tracked builds
+  nothing; and, within `warm_off_peak`, once its golden is older than the
+  blueprint's `max_age` (unset 7 days, zero never), for what a playbook
+  installs that floats. A rebuild of unchanged inputs is told apart by an
+  epoch (`MachineInputs.epoch`), the moment its predecessor expired,
+  which every pass reads the same. `RetryService.RebuildGolden` sets one
+  at once, on request. The goldens a rebuild replaces are left to the
+  golden budget; none is deleted for its age.
+- **While its golden is not ready, a machine following its branch is made
+  from its blueprint's newest ready golden: while the newer golden is
+  being built, when it FAILED, and when the head cannot be built at all
+  (a source path missing there)** (decided 2026-12-07 by the human: a
+  playbook broken at the head, or a mirror down during a rebuild for
+  age, would otherwise block every machine of the blueprint). The golden
+  served is one of the same content, golden vars, tracked paths, base
+  image, `run_as` and repository, of an older commit or epoch, never one
+  of a ref. The machine's condition `GoldenStale` is True and leads with
+  the newer golden's state, so a client can show a failure plainly:
+  `the newer golden <name> FAILED: <reason>; made from golden <name>
+  (commit <c>), built <t>; the head is commit <c>` (reason
+  `NewerGoldenFailed`; `NewerGoldenBuilding` while it is built;
+  `HeadUnusable`, saying why, when the head cannot be built). It is
+  False on a machine made from its current golden. With nothing to
+  serve, a failed golden fails the machine as before, and a head that
+  cannot be built fails it `RepositoryUnusable`. Once made, a machine
+  keeps the golden its instance was cloned from. A machine of a ref, of
+  other content, golden vars or base image waits for its own golden.
+- **A golden holds nothing its hash does not cover.** A tracked path
+  through a symlink (which git does not follow, so its hash reads it as
+  missing) is refused as the head is read, and the builder refuses one
+  through a symlink, or holding a symlink that leaves the checkout,
+  before it keeps anything. Inputs are a set: named in another order
+  they are the same golden.
+- **A rebuild on request builds something or is refused.** `RebuildGolden`
+  of a blueprint with no ready golden on the target (a FAILED one is
+  built again with `RetryGolden`), or whose repository's head cannot be
+  read, is refused with FAILED_PRECONDITION saying why. A blueprint's
+  `MachineUse` record is forgotten once its repository is gone or its
+  project no longer declares the target.
+
+Not the commit in the hash: a repository busy with commits that touch
+nothing a blueprint tracks would rebuild its golden on each.
+
+Not a whole checkout kept in the golden: its hash would not cover what
+it holds, and two goldens of one hash could differ.
 
 Not a hostname per blueprint: a golden is shared by every machine of its
 blueprint, golden vars and base image, whatever their aliases, and nothing
@@ -155,3 +232,12 @@ clone has it.
   phase saying so.
 - Several VMs of one cluster (k3s agents joining a server) would share a
   hostname, and need their node names set otherwise.
+- A blueprint's playbook reads its repository's files at
+  `/opt/tower/repo/<path>`; a source's playbook may name its directory's
+  files relative to itself, as ansible resolves them.
+- A machine following its branch may be made from a golden older than its
+  head, saying so; a client that needs the head's waits for the golden, or
+  names the commit as `ref`.
+- Every blueprint used within `warm_window` costs a golden build per
+  `max_age`, and one per settled change of what it tracks, whether or not
+  a machine is made of it after.

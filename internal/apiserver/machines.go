@@ -50,23 +50,42 @@ const (
 	defaultReadyTimeout = 40 * readyCheckEvery
 )
 
-// machineInputs are the inputs of a machine's golden, and its hash.
-func machineInputs(spec *envv1alpha1.MachineSpec) (*envv1alpha1.MachineInputs, json.RawMessage, error) {
-	bp := spec.GetBlueprint()
+// machineInputs are the inputs of a blueprint's golden but what its
+// repository holds and its epoch, and its golden vars as JSON. A
+// blueprint without source or inputs hashes as it did before they were.
+func machineInputs(bp *envv1alpha1.Blueprint) (*envv1alpha1.MachineInputs, json.RawMessage, error) {
 	vars, err := structJSON(bp.GetGoldenVars())
 	if err != nil {
 		return nil, nil, err
 	}
-	return &envv1alpha1.MachineInputs{BlueprintHash: inputHash(bp.GetContent(), string(vars)), BaseImage: bp.GetBaseImage(), RunAs: bp.GetRunAs().GetUser()}, vars, nil
+	parts := []string{bp.GetContent(), string(vars)}
+	if s := bp.GetSource(); s != nil {
+		parts = append(parts, "source", s.GetPath())
+	} else if bp.GetInputs() != nil {
+		parts = append(append(parts, "inputs"), trackedPaths(bp)...)
+	}
+	return &envv1alpha1.MachineInputs{
+		BlueprintHash: inputHash(parts...), BaseImage: bp.GetBaseImage(), RunAs: bp.GetRunAs().GetUser(), Repository: blueprintRepository(bp),
+	}, vars, nil
 }
 
 // machineGoldenHash is the input hash of a machine's golden on target. A
-// blueprint without run_as hashes as it did before run_as was, so its
-// golden stays the one it had.
+// blueprint without run_as, a repository or an epoch hashes as it did
+// before each was, so its golden stays the one it had. The commit is not
+// hashed: one that changes nothing the golden tracks makes the same one.
 func machineGoldenHash(target string, in *envv1alpha1.MachineInputs) string {
 	parts := []string{"machine", target, in.GetBlueprintHash(), in.GetBaseImage()}
 	if in.GetRunAs() != "" {
 		parts = append(parts, "run-as", in.GetRunAs())
+	}
+	if in.GetRepository() != "" {
+		parts = append(parts, "repository", in.GetRepository(), in.GetFilesHash())
+	}
+	if in.GetRef() != "" {
+		parts = append(parts, "ref", in.GetRef())
+	}
+	if in.GetEpoch() != "" {
+		parts = append(parts, "epoch", in.GetEpoch())
 	}
 	return inputHash(parts...)
 }
@@ -132,38 +151,8 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 		return fmt.Errorf("machine %s: %w: %w", key, controller.ErrWaiting, err)
 	}
 
-	// Its golden: one per blueprint, golden vars, base image and run_as
-	// user.
-	inputs, vars, err := machineInputs(spec)
-	if err != nil {
-		return err
-	}
-	hash := machineGoldenHash(st.Target, inputs)
-	st.Golden = goldenName("mc", hash)
-	g, err := s.ensureGolden(ctx, key.Project, st.Golden, &envv1alpha1.GoldenSpec{
-		Target: st.Target, InputHash: hash, Inputs: &envv1alpha1.GoldenSpec_Machine{Machine: inputs},
-	}, buildSpec{Blueprint: spec.GetBlueprint().GetContent(), GoldenVars: vars, RunAs: inputs.GetRunAs()}, nil)
-	if err != nil {
-		return err
-	}
-	switch goldenPhase(g) {
-	case envv1alpha1.GoldenPhase_GOLDEN_PHASE_FAILED:
-		msg, err := s.failedGoldenMessage(ctx, g)
-		if err != nil {
-			return err
-		}
-		s.machineCond(st, MachineGoldenBuilt, false, "BuildFailed", msg)
-		not(envv1alpha1.MachinePhase_MACHINE_PHASE_FAILED, "GoldenBuildFailed", msg)
-		return nil
-	case envv1alpha1.GoldenPhase_GOLDEN_PHASE_READY:
-		s.machineCond(st, MachineGoldenBuilt, true, "Built", "")
-	default:
-		s.machineCond(st, MachineGoldenBuilt, false, "Building", "")
-		not(envv1alpha1.MachinePhase_MACHINE_PHASE_BUILDING, "Building", "its golden is being converged")
-		return nil
-	}
-
-	// Its instance, cloned from the golden.
+	// Its instance, cloned from its golden: once made, what it was made
+	// from stays its golden.
 	name := childName("mc", key.Name)
 	alias := machineAlias(m)
 	in, ok, err := getTyped[*envv1alpha1.Instance](ctx, s, registry.Instance, resource.Key{Project: key.Project, Name: name})
@@ -187,15 +176,24 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 		desired = envv1alpha1.RunState_RUN_STATE_STOPPED
 	}
 	if !ok {
+		g, err := s.machineGolden(ctx, key, m, st, p, not)
+		if err != nil || g == nil {
+			return err
+		}
 		// Recorded before the instance names it: see makeBoxInstance.
 		if err := s.goldenUsed(ctx, key.Project, st.Golden); err != nil {
 			return err
 		}
+		if spec.GetRef() == "" {
+			if err := s.machineBlueprintUsed(ctx, key.Project, st.Target, spec.GetBlueprint(), g.GetSpec().GetMachine()); err != nil {
+				return err
+			}
+		}
 		res := withDefaults(envv1alpha1.InstanceKind_INSTANCE_KIND_VM, spec.GetResources())
-		_, err := s.backend(registry.Instance).Create(s.system(ctx), &envv1alpha1.Instance{
+		_, err = s.backend(registry.Instance).Create(s.system(ctx), &envv1alpha1.Instance{
 			Metadata: &metav1.ObjectMeta{Project: key.Project, Name: name, OwnerReferences: []*metav1.OwnerReference{ownedBy(registry.Machine, m)}},
 			Spec: &envv1alpha1.InstanceSpec{
-				Target: st.Target, Kind: envv1alpha1.InstanceKind_INSTANCE_KIND_VM, Image: inputs.GetBaseImage(), DiskGolden: st.Golden,
+				Target: st.Target, Kind: envv1alpha1.InstanceKind_INSTANCE_KIND_VM, Image: spec.GetBlueprint().GetBaseImage(), DiskGolden: st.Golden,
 				Network: spec.GetWorkstream(), Alias: alias, ExposePorts: spec.GetBlueprint().GetExposePorts(),
 				Resources: res, RunState: desired, MemoryReserved: machineMemoryReserved(target, m, res.GetMemory()),
 			},
@@ -207,6 +205,7 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 		not(envv1alpha1.MachinePhase_MACHINE_PHASE_CONFIGURING, "Starting", "its instance is being made")
 		return nil
 	}
+	st.Golden = in.GetSpec().GetDiskGolden()
 	// The alias the instance has: one made before machines were named by
 	// their own names keeps its blueprint's until it is made again.
 	st.Instance, st.Alias, st.Address = name, in.GetSpec().GetAlias(), in.GetStatus().GetAddress()
@@ -430,11 +429,16 @@ func (s *Server) configureMachine(ctx context.Context, key controller.Key, m *en
 		if err := p.WriteFile(ctx, ref, "/opt/tower/vars.json", 0o600, 0, bytes.NewReader(vars)); err != nil {
 			return err
 		}
-		if err := p.WriteFile(ctx, ref, "/opt/tower/blueprint.yml", 0o600, 0, bytes.NewReader([]byte(spec.GetBlueprint().GetContent()))); err != nil {
-			return err
-		}
 		user := spec.GetBlueprint().GetRunAs().GetUser()
-		files := []string{"/opt/tower/vars.json", "/opt/tower/blueprint.yml"}
+		files := []string{"/opt/tower/vars.json"}
+		// A source blueprint's playbook is in the golden it was cloned from,
+		// of the commit the golden was built of.
+		if spec.GetBlueprint().GetSource() == nil {
+			if err := p.WriteFile(ctx, ref, "/opt/tower/blueprint.yml", 0o600, 0, bytes.NewReader([]byte(spec.GetBlueprint().GetContent()))); err != nil {
+				return err
+			}
+			files = append(files, "/opt/tower/blueprint.yml")
+		}
 		args := []string{"ansible-playbook", "--connection=local", "--inventory=localhost,", "--tags=configure", "--extra-vars=@vars.json"}
 		if len(env) > 0 {
 			if err := s.writeConfigureSecrets(ctx, p, ref, env); err != nil {
@@ -446,7 +450,7 @@ func (s *Server) configureMachine(ctx context.Context, key controller.Key, m *en
 		}
 		err = s.prepareUser(ctx, p, ref, user, files...)
 		if err == nil {
-			err = s.mustRun(ctx, p, ref, env, "/opt/tower", asUser(user, append(args, "blueprint.yml")...)...)
+			err = s.mustRun(ctx, p, ref, env, "/opt/tower", asUser(user, append(args, playbookOf(spec.GetBlueprint()))...)...)
 		}
 		if len(env) > 0 {
 			err = errors.Join(err, s.removeConfigureSecrets(ctx, p, ref))

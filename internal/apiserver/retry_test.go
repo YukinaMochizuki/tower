@@ -254,4 +254,13 @@ func TestWhoMayRetry(t *testing.T) {
 	wantCode(t, err, connect.CodeUnauthenticated, "no credentials retrying a machine")
 	_, err = e.as(admin).retry.RetryGolden(t.Context(), connect.NewRequest(&envv1alpha1.RetryGoldenRequest{Name: "absent"}))
 	wantCode(t, err, connect.CodeInvalidArgument, "a golden without a project")
+	rebuild := connect.NewRequest(&envv1alpha1.RebuildGoldenRequest{Project: "web", Name: "absent"})
+	for who, c := range map[string]clients{"admin": e.as(admin), "workstream": e.as(workstream), "root on the host": e.local()} {
+		_, err := c.retry.RebuildGolden(t.Context(), rebuild)
+		wantCode(t, err, connect.CodeNotFound, who+" rebuilding an absent golden")
+	}
+	_, err = e.as(hostd).retry.RebuildGolden(t.Context(), rebuild)
+	wantCode(t, err, connect.CodePermissionDenied, "hostd rebuilding a golden")
+	_, err = e.as("").retry.RebuildGolden(t.Context(), rebuild)
+	wantCode(t, err, connect.CodeUnauthenticated, "no credentials rebuilding a golden")
 }

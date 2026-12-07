@@ -197,7 +197,16 @@ type MachineSpec struct {
 	// configure phase; never its golden. Changed on a live machine, it is
 	// applied to it, as a box's is, without a restart. Whether it joined is
 	// its TailnetJoined condition (docs/decisions/tailnet.md).
-	Tailnet       *Tailnet `protobuf:"bytes,7,opt,name=tailnet,proto3" json:"tailnet,omitempty"`
+	Tailnet *Tailnet `protobuf:"bytes,7,opt,name=tailnet,proto3" json:"tailnet,omitempty"`
+	// The commit, branch or tag of the blueprint's repository (its source or
+	// inputs) the machine's golden is built of, which nothing rebuilds and
+	// no other machine is made from unless it names the same. Empty follows
+	// the repository's default branch: the machine is made from the golden
+	// of its head, or, while that one is being built, from the blueprint's
+	// newest ready golden, as its GoldenStale condition says
+	// (docs/decisions/machine-blueprints.md). Only for a blueprint with a
+	// source or inputs.
+	Ref           string `protobuf:"bytes,8,opt,name=ref,proto3" json:"ref,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -281,6 +290,13 @@ func (x *MachineSpec) GetTailnet() *Tailnet {
 	return nil
 }
 
+func (x *MachineSpec) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
 // Blueprint is what a machine is: workstream's blueprint, carried whole, as
 // blueprints are workstream's.
 type Blueprint struct {
@@ -289,7 +305,7 @@ type Blueprint struct {
 	// The converge body (an ansible playbook). tower hashes it. Its golden
 	// phase is every task but those tagged configure; its configure phase,
 	// run in each machine with its own vars and secrets, is those tagged
-	// configure (docs/decisions/machine-blueprints.md).
+	// configure (docs/decisions/machine-blueprints.md). Empty with source.
 	Content string `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	// The image the golden is converged from, such as "ubuntu-24.04".
 	BaseImage string `protobuf:"bytes,3,opt,name=base_image,json=baseImage,proto3" json:"base_image,omitempty"`
@@ -317,7 +333,20 @@ type Blueprint struct {
 	// memory it saw as it started), so a blueprint running it leaves this
 	// unset (docs/decisions/machine-blueprints.md). Not part of what the golden
 	// is.
-	SharedMemory  bool `protobuf:"varint,9,opt,name=shared_memory,json=sharedMemory,proto3" json:"shared_memory,omitempty"`
+	SharedMemory bool `protobuf:"varint,9,opt,name=shared_memory,json=sharedMemory,proto3" json:"shared_memory,omitempty"`
+	// A playbook kept in a project Repository instead of content, which is
+	// then empty. Its directory is copied into the golden's builder, and
+	// what it holds is part of what the golden is. Not with inputs.
+	Source *BlueprintSource `protobuf:"bytes,10,opt,name=source,proto3" json:"source,omitempty"`
+	// Files of a project Repository the playbook in content reads, copied
+	// into the golden's builder; what they hold is part of what the golden
+	// is. Not with source.
+	Inputs *BlueprintInputs `protobuf:"bytes,11,opt,name=inputs,proto3" json:"inputs,omitempty"`
+	// How old the blueprint's golden may grow before tower builds it again,
+	// in its target's warm_off_peak, for what the playbook installs that
+	// floats (package upgrades, a latest release); unset is 7 days, zero
+	// never. It is not part of what the golden is.
+	MaxAge        *durationpb.Duration `protobuf:"bytes,12,opt,name=max_age,json=maxAge,proto3" json:"max_age,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -415,6 +444,143 @@ func (x *Blueprint) GetSharedMemory() bool {
 	return false
 }
 
+func (x *Blueprint) GetSource() *BlueprintSource {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *Blueprint) GetInputs() *BlueprintInputs {
+	if x != nil {
+		return x.Inputs
+	}
+	return nil
+}
+
+func (x *Blueprint) GetMaxAge() *durationpb.Duration {
+	if x != nil {
+		return x.MaxAge
+	}
+	return nil
+}
+
+// BlueprintSource is a blueprint's playbook in a repository: the file at
+// path, run from its directory, which the golden's builder has at
+// /opt/tower/repo/<directory> as the repository's work tree has it.
+type BlueprintSource struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A Repository of the machine's project.
+	Repository string `protobuf:"bytes,1,opt,name=repository,proto3" json:"repository,omitempty"`
+	// The playbook's path in the repository's work tree, such as
+	// "deploy/testbed/site.yml".
+	Path          string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlueprintSource) Reset() {
+	*x = BlueprintSource{}
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlueprintSource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlueprintSource) ProtoMessage() {}
+
+func (x *BlueprintSource) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlueprintSource.ProtoReflect.Descriptor instead.
+func (*BlueprintSource) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *BlueprintSource) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *BlueprintSource) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+// BlueprintInputs are files of a repository a blueprint's playbook reads:
+// the golden's builder has each path at /opt/tower/repo/<path>, and every
+// clone of the golden keeps them.
+type BlueprintInputs struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A Repository of the machine's project.
+	Repository string `protobuf:"bytes,1,opt,name=repository,proto3" json:"repository,omitempty"`
+	// Paths in its work tree, each a file or a directory; one the commit
+	// does not have is not copied.
+	Paths         []string `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlueprintInputs) Reset() {
+	*x = BlueprintInputs{}
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlueprintInputs) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlueprintInputs) ProtoMessage() {}
+
+func (x *BlueprintInputs) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlueprintInputs.ProtoReflect.Descriptor instead.
+func (*BlueprintInputs) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *BlueprintInputs) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *BlueprintInputs) GetPaths() []string {
+	if x != nil {
+		return x.Paths
+	}
+	return nil
+}
+
 // RunAs is the user a blueprint's playbook runs as, as a playbook written
 // to be run over ssh by a user with passwordless sudo expects: tasks with
 // become get root through sudo, the others and ~ are the user's. The
@@ -433,7 +599,7 @@ type RunAs struct {
 
 func (x *RunAs) Reset() {
 	*x = RunAs{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[3]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -445,7 +611,7 @@ func (x *RunAs) String() string {
 func (*RunAs) ProtoMessage() {}
 
 func (x *RunAs) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[3]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -458,7 +624,7 @@ func (x *RunAs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunAs.ProtoReflect.Descriptor instead.
 func (*RunAs) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{3}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RunAs) GetUser() string {
@@ -485,7 +651,7 @@ type ReadyCheck struct {
 
 func (x *ReadyCheck) Reset() {
 	*x = ReadyCheck{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[4]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -497,7 +663,7 @@ func (x *ReadyCheck) String() string {
 func (*ReadyCheck) ProtoMessage() {}
 
 func (x *ReadyCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[4]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -510,7 +676,7 @@ func (x *ReadyCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyCheck.ProtoReflect.Descriptor instead.
 func (*ReadyCheck) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{4}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ReadyCheck) GetCommand() string {
@@ -541,7 +707,7 @@ type SecretRef struct {
 
 func (x *SecretRef) Reset() {
 	*x = SecretRef{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[5]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -553,7 +719,7 @@ func (x *SecretRef) String() string {
 func (*SecretRef) ProtoMessage() {}
 
 func (x *SecretRef) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[5]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -566,7 +732,7 @@ func (x *SecretRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretRef.ProtoReflect.Descriptor instead.
 func (*SecretRef) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{5}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SecretRef) GetSecret() string {
@@ -594,7 +760,12 @@ func (x *SecretRef) GetAs() string {
 type MachineStatus struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	ObservedGeneration int64                  `protobuf:"varint,1,opt,name=observed_generation,json=observedGeneration,proto3" json:"observed_generation,omitempty"`
-	// Ready, with GoldenBuilt, Configured and Resized; and TailnetJoined,
+	// Ready, with GoldenBuilt, Configured and Resized; GoldenStale, for a
+	// machine without spec.ref, which says whether, as it was made, its
+	// golden was its blueprint's current one, or an older one while that
+	// was being built, had FAILED (reason NewerGoldenFailed, its message
+	// leading with the failure) or the head could not be built at all
+	// (HeadUnusable); and TailnetJoined,
 	// for a machine with spec.tailnet, as a box's (BoxStatus.conditions),
 	// which never holds the machine back from READY and goes with
 	// spec.tailnet.
@@ -622,7 +793,7 @@ type MachineStatus struct {
 
 func (x *MachineStatus) Reset() {
 	*x = MachineStatus{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[6]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -634,7 +805,7 @@ func (x *MachineStatus) String() string {
 func (*MachineStatus) ProtoMessage() {}
 
 func (x *MachineStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[6]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -647,7 +818,7 @@ func (x *MachineStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineStatus.ProtoReflect.Descriptor instead.
 func (*MachineStatus) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{6}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MachineStatus) GetObservedGeneration() int64 {
@@ -730,7 +901,7 @@ type GetMachineRequest struct {
 
 func (x *GetMachineRequest) Reset() {
 	*x = GetMachineRequest{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[7]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +913,7 @@ func (x *GetMachineRequest) String() string {
 func (*GetMachineRequest) ProtoMessage() {}
 
 func (x *GetMachineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[7]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +926,7 @@ func (x *GetMachineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMachineRequest.ProtoReflect.Descriptor instead.
 func (*GetMachineRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{7}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetMachineRequest) GetProject() string {
@@ -781,7 +952,7 @@ type GetMachineResponse struct {
 
 func (x *GetMachineResponse) Reset() {
 	*x = GetMachineResponse{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[8]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -793,7 +964,7 @@ func (x *GetMachineResponse) String() string {
 func (*GetMachineResponse) ProtoMessage() {}
 
 func (x *GetMachineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[8]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -806,7 +977,7 @@ func (x *GetMachineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMachineResponse.ProtoReflect.Descriptor instead.
 func (*GetMachineResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{8}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetMachineResponse) GetMachine() *Machine {
@@ -829,7 +1000,7 @@ type ListMachinesRequest struct {
 
 func (x *ListMachinesRequest) Reset() {
 	*x = ListMachinesRequest{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[9]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -841,7 +1012,7 @@ func (x *ListMachinesRequest) String() string {
 func (*ListMachinesRequest) ProtoMessage() {}
 
 func (x *ListMachinesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[9]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -854,7 +1025,7 @@ func (x *ListMachinesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMachinesRequest.ProtoReflect.Descriptor instead.
 func (*ListMachinesRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{9}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListMachinesRequest) GetProject() string {
@@ -896,7 +1067,7 @@ type ListMachinesResponse struct {
 
 func (x *ListMachinesResponse) Reset() {
 	*x = ListMachinesResponse{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[10]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1079,7 @@ func (x *ListMachinesResponse) String() string {
 func (*ListMachinesResponse) ProtoMessage() {}
 
 func (x *ListMachinesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[10]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1092,7 @@ func (x *ListMachinesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMachinesResponse.ProtoReflect.Descriptor instead.
 func (*ListMachinesResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{10}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListMachinesResponse) GetItems() []*Machine {
@@ -957,7 +1128,7 @@ type WatchMachinesRequest struct {
 
 func (x *WatchMachinesRequest) Reset() {
 	*x = WatchMachinesRequest{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[11]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -969,7 +1140,7 @@ func (x *WatchMachinesRequest) String() string {
 func (*WatchMachinesRequest) ProtoMessage() {}
 
 func (x *WatchMachinesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[11]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -982,7 +1153,7 @@ func (x *WatchMachinesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchMachinesRequest.ProtoReflect.Descriptor instead.
 func (*WatchMachinesRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{11}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *WatchMachinesRequest) GetProject() string {
@@ -1017,7 +1188,7 @@ type WatchMachinesResponse struct {
 
 func (x *WatchMachinesResponse) Reset() {
 	*x = WatchMachinesResponse{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[12]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1029,7 +1200,7 @@ func (x *WatchMachinesResponse) String() string {
 func (*WatchMachinesResponse) ProtoMessage() {}
 
 func (x *WatchMachinesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[12]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1042,7 +1213,7 @@ func (x *WatchMachinesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchMachinesResponse.ProtoReflect.Descriptor instead.
 func (*WatchMachinesResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{12}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *WatchMachinesResponse) GetType() v1.EventType {
@@ -1077,7 +1248,7 @@ type ApplyMachineRequest struct {
 
 func (x *ApplyMachineRequest) Reset() {
 	*x = ApplyMachineRequest{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[13]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1089,7 +1260,7 @@ func (x *ApplyMachineRequest) String() string {
 func (*ApplyMachineRequest) ProtoMessage() {}
 
 func (x *ApplyMachineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[13]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1102,7 +1273,7 @@ func (x *ApplyMachineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyMachineRequest.ProtoReflect.Descriptor instead.
 func (*ApplyMachineRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{13}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ApplyMachineRequest) GetMachine() *Machine {
@@ -1130,7 +1301,7 @@ type ApplyMachineResponse struct {
 
 func (x *ApplyMachineResponse) Reset() {
 	*x = ApplyMachineResponse{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[14]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1142,7 +1313,7 @@ func (x *ApplyMachineResponse) String() string {
 func (*ApplyMachineResponse) ProtoMessage() {}
 
 func (x *ApplyMachineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[14]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,7 +1326,7 @@ func (x *ApplyMachineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyMachineResponse.ProtoReflect.Descriptor instead.
 func (*ApplyMachineResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{14}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ApplyMachineResponse) GetMachine() *Machine {
@@ -1190,7 +1361,7 @@ type DeleteMachineRequest struct {
 
 func (x *DeleteMachineRequest) Reset() {
 	*x = DeleteMachineRequest{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[15]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1202,7 +1373,7 @@ func (x *DeleteMachineRequest) String() string {
 func (*DeleteMachineRequest) ProtoMessage() {}
 
 func (x *DeleteMachineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[15]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1215,7 +1386,7 @@ func (x *DeleteMachineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMachineRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMachineRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{15}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteMachineRequest) GetProject() string {
@@ -1248,7 +1419,7 @@ type DeleteMachineResponse struct {
 
 func (x *DeleteMachineResponse) Reset() {
 	*x = DeleteMachineResponse{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[16]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1260,7 +1431,7 @@ func (x *DeleteMachineResponse) String() string {
 func (*DeleteMachineResponse) ProtoMessage() {}
 
 func (x *DeleteMachineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[16]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1273,7 +1444,7 @@ func (x *DeleteMachineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMachineResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMachineResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{16}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DeleteMachineResponse) GetMachine() *Machine {
@@ -1295,7 +1466,7 @@ type UpdateMachineStatusRequest struct {
 
 func (x *UpdateMachineStatusRequest) Reset() {
 	*x = UpdateMachineStatusRequest{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[17]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1307,7 +1478,7 @@ func (x *UpdateMachineStatusRequest) String() string {
 func (*UpdateMachineStatusRequest) ProtoMessage() {}
 
 func (x *UpdateMachineStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[17]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1320,7 +1491,7 @@ func (x *UpdateMachineStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMachineStatusRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMachineStatusRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{17}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UpdateMachineStatusRequest) GetProject() string {
@@ -1360,7 +1531,7 @@ type UpdateMachineStatusResponse struct {
 
 func (x *UpdateMachineStatusResponse) Reset() {
 	*x = UpdateMachineStatusResponse{}
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[18]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1372,7 +1543,7 @@ func (x *UpdateMachineStatusResponse) String() string {
 func (*UpdateMachineStatusResponse) ProtoMessage() {}
 
 func (x *UpdateMachineStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[18]
+	mi := &file_tower_environments_v1alpha1_machine_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1385,7 +1556,7 @@ func (x *UpdateMachineStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMachineStatusResponse.ProtoReflect.Descriptor instead.
 func (*UpdateMachineStatusResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{18}
+	return file_tower_environments_v1alpha1_machine_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UpdateMachineStatusResponse) GetMachine() *Machine {
@@ -1407,7 +1578,7 @@ const file_tower_environments_v1alpha1_machine_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x12<\n" +
 	"\x04spec\x18\x04 \x01(\v2(.tower.environments.v1alpha1.MachineSpecR\x04spec\x12B\n" +
 	"\x06status\x18\x05 \x01(\v2*.tower.environments.v1alpha1.MachineStatusR\x06status:\x1d\xca\xf3\x18\x19\n" +
-	"\aMachine\x12\bmachines\x1a\x02mc \x01\"\xcc\x03\n" +
+	"\aMachine\x12\bmachines\x1a\x02mc \x01\"\xe6\x03\n" +
 	"\vMachineSpec\x12&\n" +
 	"\n" +
 	"workstream\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\n" +
@@ -1417,7 +1588,8 @@ const file_tower_environments_v1alpha1_machine_proto_rawDesc = "" +
 	"\tresources\x18\x04 \x01(\v2&.tower.environments.v1alpha1.ResourcesR\tresources\x12H\n" +
 	"\asecrets\x18\x05 \x03(\v2&.tower.environments.v1alpha1.SecretRefB\x06\xca\xf3\x18\x02\b\x01R\asecrets\x12B\n" +
 	"\trun_state\x18\x06 \x01(\x0e2%.tower.environments.v1alpha1.RunStateR\brunState\x12>\n" +
-	"\atailnet\x18\a \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\"\xfc\x02\n" +
+	"\atailnet\x18\a \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\x12\x18\n" +
+	"\x03ref\x18\b \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x03ref\"\xbc\x04\n" +
 	"\tBlueprint\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12\x1d\n" +
@@ -1430,7 +1602,21 @@ const file_tower_environments_v1alpha1_machine_proto_rawDesc = "" +
 	"\vready_check\x18\a \x01(\v2'.tower.environments.v1alpha1.ReadyCheckR\n" +
 	"readyCheck\x129\n" +
 	"\x06run_as\x18\b \x01(\v2\".tower.environments.v1alpha1.RunAsR\x05runAs\x12#\n" +
-	"\rshared_memory\x18\t \x01(\bR\fsharedMemory\"\x1b\n" +
+	"\rshared_memory\x18\t \x01(\bR\fsharedMemory\x12D\n" +
+	"\x06source\x18\n" +
+	" \x01(\v2,.tower.environments.v1alpha1.BlueprintSourceR\x06source\x12D\n" +
+	"\x06inputs\x18\v \x01(\v2,.tower.environments.v1alpha1.BlueprintInputsR\x06inputs\x122\n" +
+	"\amax_age\x18\f \x01(\v2\x19.google.protobuf.DurationR\x06maxAge\"E\n" +
+	"\x0fBlueprintSource\x12\x1e\n" +
+	"\n" +
+	"repository\x18\x01 \x01(\tR\n" +
+	"repository\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"G\n" +
+	"\x0fBlueprintInputs\x12\x1e\n" +
+	"\n" +
+	"repository\x18\x01 \x01(\tR\n" +
+	"repository\x12\x14\n" +
+	"\x05paths\x18\x02 \x03(\tR\x05paths\"\x1b\n" +
 	"\x05RunAs\x12\x12\n" +
 	"\x04user\x18\x01 \x01(\tR\x04user\"[\n" +
 	"\n" +
@@ -1534,82 +1720,87 @@ func file_tower_environments_v1alpha1_machine_proto_rawDescGZIP() []byte {
 }
 
 var file_tower_environments_v1alpha1_machine_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_tower_environments_v1alpha1_machine_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_tower_environments_v1alpha1_machine_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_tower_environments_v1alpha1_machine_proto_goTypes = []any{
 	(MachinePhase)(0),                   // 0: tower.environments.v1alpha1.MachinePhase
 	(*Machine)(nil),                     // 1: tower.environments.v1alpha1.Machine
 	(*MachineSpec)(nil),                 // 2: tower.environments.v1alpha1.MachineSpec
 	(*Blueprint)(nil),                   // 3: tower.environments.v1alpha1.Blueprint
-	(*RunAs)(nil),                       // 4: tower.environments.v1alpha1.RunAs
-	(*ReadyCheck)(nil),                  // 5: tower.environments.v1alpha1.ReadyCheck
-	(*SecretRef)(nil),                   // 6: tower.environments.v1alpha1.SecretRef
-	(*MachineStatus)(nil),               // 7: tower.environments.v1alpha1.MachineStatus
-	(*GetMachineRequest)(nil),           // 8: tower.environments.v1alpha1.GetMachineRequest
-	(*GetMachineResponse)(nil),          // 9: tower.environments.v1alpha1.GetMachineResponse
-	(*ListMachinesRequest)(nil),         // 10: tower.environments.v1alpha1.ListMachinesRequest
-	(*ListMachinesResponse)(nil),        // 11: tower.environments.v1alpha1.ListMachinesResponse
-	(*WatchMachinesRequest)(nil),        // 12: tower.environments.v1alpha1.WatchMachinesRequest
-	(*WatchMachinesResponse)(nil),       // 13: tower.environments.v1alpha1.WatchMachinesResponse
-	(*ApplyMachineRequest)(nil),         // 14: tower.environments.v1alpha1.ApplyMachineRequest
-	(*ApplyMachineResponse)(nil),        // 15: tower.environments.v1alpha1.ApplyMachineResponse
-	(*DeleteMachineRequest)(nil),        // 16: tower.environments.v1alpha1.DeleteMachineRequest
-	(*DeleteMachineResponse)(nil),       // 17: tower.environments.v1alpha1.DeleteMachineResponse
-	(*UpdateMachineStatusRequest)(nil),  // 18: tower.environments.v1alpha1.UpdateMachineStatusRequest
-	(*UpdateMachineStatusResponse)(nil), // 19: tower.environments.v1alpha1.UpdateMachineStatusResponse
-	(*v1.ObjectMeta)(nil),               // 20: tower.meta.v1.ObjectMeta
-	(*structpb.Struct)(nil),             // 21: google.protobuf.Struct
-	(*Resources)(nil),                   // 22: tower.environments.v1alpha1.Resources
-	(RunState)(0),                       // 23: tower.environments.v1alpha1.RunState
-	(*Tailnet)(nil),                     // 24: tower.environments.v1alpha1.Tailnet
-	(*durationpb.Duration)(nil),         // 25: google.protobuf.Duration
-	(*v1.Condition)(nil),                // 26: tower.meta.v1.Condition
-	(*timestamppb.Timestamp)(nil),       // 27: google.protobuf.Timestamp
-	(v1.EventType)(0),                   // 28: tower.meta.v1.EventType
+	(*BlueprintSource)(nil),             // 4: tower.environments.v1alpha1.BlueprintSource
+	(*BlueprintInputs)(nil),             // 5: tower.environments.v1alpha1.BlueprintInputs
+	(*RunAs)(nil),                       // 6: tower.environments.v1alpha1.RunAs
+	(*ReadyCheck)(nil),                  // 7: tower.environments.v1alpha1.ReadyCheck
+	(*SecretRef)(nil),                   // 8: tower.environments.v1alpha1.SecretRef
+	(*MachineStatus)(nil),               // 9: tower.environments.v1alpha1.MachineStatus
+	(*GetMachineRequest)(nil),           // 10: tower.environments.v1alpha1.GetMachineRequest
+	(*GetMachineResponse)(nil),          // 11: tower.environments.v1alpha1.GetMachineResponse
+	(*ListMachinesRequest)(nil),         // 12: tower.environments.v1alpha1.ListMachinesRequest
+	(*ListMachinesResponse)(nil),        // 13: tower.environments.v1alpha1.ListMachinesResponse
+	(*WatchMachinesRequest)(nil),        // 14: tower.environments.v1alpha1.WatchMachinesRequest
+	(*WatchMachinesResponse)(nil),       // 15: tower.environments.v1alpha1.WatchMachinesResponse
+	(*ApplyMachineRequest)(nil),         // 16: tower.environments.v1alpha1.ApplyMachineRequest
+	(*ApplyMachineResponse)(nil),        // 17: tower.environments.v1alpha1.ApplyMachineResponse
+	(*DeleteMachineRequest)(nil),        // 18: tower.environments.v1alpha1.DeleteMachineRequest
+	(*DeleteMachineResponse)(nil),       // 19: tower.environments.v1alpha1.DeleteMachineResponse
+	(*UpdateMachineStatusRequest)(nil),  // 20: tower.environments.v1alpha1.UpdateMachineStatusRequest
+	(*UpdateMachineStatusResponse)(nil), // 21: tower.environments.v1alpha1.UpdateMachineStatusResponse
+	(*v1.ObjectMeta)(nil),               // 22: tower.meta.v1.ObjectMeta
+	(*structpb.Struct)(nil),             // 23: google.protobuf.Struct
+	(*Resources)(nil),                   // 24: tower.environments.v1alpha1.Resources
+	(RunState)(0),                       // 25: tower.environments.v1alpha1.RunState
+	(*Tailnet)(nil),                     // 26: tower.environments.v1alpha1.Tailnet
+	(*durationpb.Duration)(nil),         // 27: google.protobuf.Duration
+	(*v1.Condition)(nil),                // 28: tower.meta.v1.Condition
+	(*timestamppb.Timestamp)(nil),       // 29: google.protobuf.Timestamp
+	(v1.EventType)(0),                   // 30: tower.meta.v1.EventType
 }
 var file_tower_environments_v1alpha1_machine_proto_depIdxs = []int32{
-	20, // 0: tower.environments.v1alpha1.Machine.metadata:type_name -> tower.meta.v1.ObjectMeta
+	22, // 0: tower.environments.v1alpha1.Machine.metadata:type_name -> tower.meta.v1.ObjectMeta
 	2,  // 1: tower.environments.v1alpha1.Machine.spec:type_name -> tower.environments.v1alpha1.MachineSpec
-	7,  // 2: tower.environments.v1alpha1.Machine.status:type_name -> tower.environments.v1alpha1.MachineStatus
+	9,  // 2: tower.environments.v1alpha1.Machine.status:type_name -> tower.environments.v1alpha1.MachineStatus
 	3,  // 3: tower.environments.v1alpha1.MachineSpec.blueprint:type_name -> tower.environments.v1alpha1.Blueprint
-	21, // 4: tower.environments.v1alpha1.MachineSpec.vars:type_name -> google.protobuf.Struct
-	22, // 5: tower.environments.v1alpha1.MachineSpec.resources:type_name -> tower.environments.v1alpha1.Resources
-	6,  // 6: tower.environments.v1alpha1.MachineSpec.secrets:type_name -> tower.environments.v1alpha1.SecretRef
-	23, // 7: tower.environments.v1alpha1.MachineSpec.run_state:type_name -> tower.environments.v1alpha1.RunState
-	24, // 8: tower.environments.v1alpha1.MachineSpec.tailnet:type_name -> tower.environments.v1alpha1.Tailnet
-	21, // 9: tower.environments.v1alpha1.Blueprint.golden_vars:type_name -> google.protobuf.Struct
-	5,  // 10: tower.environments.v1alpha1.Blueprint.ready_check:type_name -> tower.environments.v1alpha1.ReadyCheck
-	4,  // 11: tower.environments.v1alpha1.Blueprint.run_as:type_name -> tower.environments.v1alpha1.RunAs
-	25, // 12: tower.environments.v1alpha1.ReadyCheck.timeout:type_name -> google.protobuf.Duration
-	26, // 13: tower.environments.v1alpha1.MachineStatus.conditions:type_name -> tower.meta.v1.Condition
-	0,  // 14: tower.environments.v1alpha1.MachineStatus.phase:type_name -> tower.environments.v1alpha1.MachinePhase
-	22, // 15: tower.environments.v1alpha1.MachineStatus.resources:type_name -> tower.environments.v1alpha1.Resources
-	27, // 16: tower.environments.v1alpha1.MachineStatus.start_time:type_name -> google.protobuf.Timestamp
-	1,  // 17: tower.environments.v1alpha1.GetMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
-	1,  // 18: tower.environments.v1alpha1.ListMachinesResponse.items:type_name -> tower.environments.v1alpha1.Machine
-	28, // 19: tower.environments.v1alpha1.WatchMachinesResponse.type:type_name -> tower.meta.v1.EventType
-	1,  // 20: tower.environments.v1alpha1.WatchMachinesResponse.machine:type_name -> tower.environments.v1alpha1.Machine
-	1,  // 21: tower.environments.v1alpha1.ApplyMachineRequest.machine:type_name -> tower.environments.v1alpha1.Machine
-	1,  // 22: tower.environments.v1alpha1.ApplyMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
-	1,  // 23: tower.environments.v1alpha1.DeleteMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
-	7,  // 24: tower.environments.v1alpha1.UpdateMachineStatusRequest.status:type_name -> tower.environments.v1alpha1.MachineStatus
-	1,  // 25: tower.environments.v1alpha1.UpdateMachineStatusResponse.machine:type_name -> tower.environments.v1alpha1.Machine
-	8,  // 26: tower.environments.v1alpha1.MachineService.GetMachine:input_type -> tower.environments.v1alpha1.GetMachineRequest
-	10, // 27: tower.environments.v1alpha1.MachineService.ListMachines:input_type -> tower.environments.v1alpha1.ListMachinesRequest
-	12, // 28: tower.environments.v1alpha1.MachineService.WatchMachines:input_type -> tower.environments.v1alpha1.WatchMachinesRequest
-	14, // 29: tower.environments.v1alpha1.MachineService.ApplyMachine:input_type -> tower.environments.v1alpha1.ApplyMachineRequest
-	16, // 30: tower.environments.v1alpha1.MachineService.DeleteMachine:input_type -> tower.environments.v1alpha1.DeleteMachineRequest
-	18, // 31: tower.environments.v1alpha1.MachineService.UpdateMachineStatus:input_type -> tower.environments.v1alpha1.UpdateMachineStatusRequest
-	9,  // 32: tower.environments.v1alpha1.MachineService.GetMachine:output_type -> tower.environments.v1alpha1.GetMachineResponse
-	11, // 33: tower.environments.v1alpha1.MachineService.ListMachines:output_type -> tower.environments.v1alpha1.ListMachinesResponse
-	13, // 34: tower.environments.v1alpha1.MachineService.WatchMachines:output_type -> tower.environments.v1alpha1.WatchMachinesResponse
-	15, // 35: tower.environments.v1alpha1.MachineService.ApplyMachine:output_type -> tower.environments.v1alpha1.ApplyMachineResponse
-	17, // 36: tower.environments.v1alpha1.MachineService.DeleteMachine:output_type -> tower.environments.v1alpha1.DeleteMachineResponse
-	19, // 37: tower.environments.v1alpha1.MachineService.UpdateMachineStatus:output_type -> tower.environments.v1alpha1.UpdateMachineStatusResponse
-	32, // [32:38] is the sub-list for method output_type
-	26, // [26:32] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	23, // 4: tower.environments.v1alpha1.MachineSpec.vars:type_name -> google.protobuf.Struct
+	24, // 5: tower.environments.v1alpha1.MachineSpec.resources:type_name -> tower.environments.v1alpha1.Resources
+	8,  // 6: tower.environments.v1alpha1.MachineSpec.secrets:type_name -> tower.environments.v1alpha1.SecretRef
+	25, // 7: tower.environments.v1alpha1.MachineSpec.run_state:type_name -> tower.environments.v1alpha1.RunState
+	26, // 8: tower.environments.v1alpha1.MachineSpec.tailnet:type_name -> tower.environments.v1alpha1.Tailnet
+	23, // 9: tower.environments.v1alpha1.Blueprint.golden_vars:type_name -> google.protobuf.Struct
+	7,  // 10: tower.environments.v1alpha1.Blueprint.ready_check:type_name -> tower.environments.v1alpha1.ReadyCheck
+	6,  // 11: tower.environments.v1alpha1.Blueprint.run_as:type_name -> tower.environments.v1alpha1.RunAs
+	4,  // 12: tower.environments.v1alpha1.Blueprint.source:type_name -> tower.environments.v1alpha1.BlueprintSource
+	5,  // 13: tower.environments.v1alpha1.Blueprint.inputs:type_name -> tower.environments.v1alpha1.BlueprintInputs
+	27, // 14: tower.environments.v1alpha1.Blueprint.max_age:type_name -> google.protobuf.Duration
+	27, // 15: tower.environments.v1alpha1.ReadyCheck.timeout:type_name -> google.protobuf.Duration
+	28, // 16: tower.environments.v1alpha1.MachineStatus.conditions:type_name -> tower.meta.v1.Condition
+	0,  // 17: tower.environments.v1alpha1.MachineStatus.phase:type_name -> tower.environments.v1alpha1.MachinePhase
+	24, // 18: tower.environments.v1alpha1.MachineStatus.resources:type_name -> tower.environments.v1alpha1.Resources
+	29, // 19: tower.environments.v1alpha1.MachineStatus.start_time:type_name -> google.protobuf.Timestamp
+	1,  // 20: tower.environments.v1alpha1.GetMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
+	1,  // 21: tower.environments.v1alpha1.ListMachinesResponse.items:type_name -> tower.environments.v1alpha1.Machine
+	30, // 22: tower.environments.v1alpha1.WatchMachinesResponse.type:type_name -> tower.meta.v1.EventType
+	1,  // 23: tower.environments.v1alpha1.WatchMachinesResponse.machine:type_name -> tower.environments.v1alpha1.Machine
+	1,  // 24: tower.environments.v1alpha1.ApplyMachineRequest.machine:type_name -> tower.environments.v1alpha1.Machine
+	1,  // 25: tower.environments.v1alpha1.ApplyMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
+	1,  // 26: tower.environments.v1alpha1.DeleteMachineResponse.machine:type_name -> tower.environments.v1alpha1.Machine
+	9,  // 27: tower.environments.v1alpha1.UpdateMachineStatusRequest.status:type_name -> tower.environments.v1alpha1.MachineStatus
+	1,  // 28: tower.environments.v1alpha1.UpdateMachineStatusResponse.machine:type_name -> tower.environments.v1alpha1.Machine
+	10, // 29: tower.environments.v1alpha1.MachineService.GetMachine:input_type -> tower.environments.v1alpha1.GetMachineRequest
+	12, // 30: tower.environments.v1alpha1.MachineService.ListMachines:input_type -> tower.environments.v1alpha1.ListMachinesRequest
+	14, // 31: tower.environments.v1alpha1.MachineService.WatchMachines:input_type -> tower.environments.v1alpha1.WatchMachinesRequest
+	16, // 32: tower.environments.v1alpha1.MachineService.ApplyMachine:input_type -> tower.environments.v1alpha1.ApplyMachineRequest
+	18, // 33: tower.environments.v1alpha1.MachineService.DeleteMachine:input_type -> tower.environments.v1alpha1.DeleteMachineRequest
+	20, // 34: tower.environments.v1alpha1.MachineService.UpdateMachineStatus:input_type -> tower.environments.v1alpha1.UpdateMachineStatusRequest
+	11, // 35: tower.environments.v1alpha1.MachineService.GetMachine:output_type -> tower.environments.v1alpha1.GetMachineResponse
+	13, // 36: tower.environments.v1alpha1.MachineService.ListMachines:output_type -> tower.environments.v1alpha1.ListMachinesResponse
+	15, // 37: tower.environments.v1alpha1.MachineService.WatchMachines:output_type -> tower.environments.v1alpha1.WatchMachinesResponse
+	17, // 38: tower.environments.v1alpha1.MachineService.ApplyMachine:output_type -> tower.environments.v1alpha1.ApplyMachineResponse
+	19, // 39: tower.environments.v1alpha1.MachineService.DeleteMachine:output_type -> tower.environments.v1alpha1.DeleteMachineResponse
+	21, // 40: tower.environments.v1alpha1.MachineService.UpdateMachineStatus:output_type -> tower.environments.v1alpha1.UpdateMachineStatusResponse
+	35, // [35:41] is the sub-list for method output_type
+	29, // [29:35] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_tower_environments_v1alpha1_machine_proto_init() }
@@ -1618,15 +1809,15 @@ func file_tower_environments_v1alpha1_machine_proto_init() {
 		return
 	}
 	file_tower_environments_v1alpha1_common_proto_init()
-	file_tower_environments_v1alpha1_machine_proto_msgTypes[15].OneofWrappers = []any{}
 	file_tower_environments_v1alpha1_machine_proto_msgTypes[17].OneofWrappers = []any{}
+	file_tower_environments_v1alpha1_machine_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_environments_v1alpha1_machine_proto_rawDesc), len(file_tower_environments_v1alpha1_machine_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   19,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

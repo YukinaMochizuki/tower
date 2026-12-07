@@ -446,11 +446,29 @@ func (x *BoxWarmInputs) GetPrebuildHash() string {
 // MachineInputs make a converged machine.
 type MachineInputs struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A hash of the blueprint's content and its golden_vars.
+	// A hash of the blueprint's content and its golden_vars, and of its
+	// source's path or its inputs' paths.
 	BlueprintHash string `protobuf:"bytes,1,opt,name=blueprint_hash,json=blueprintHash,proto3" json:"blueprint_hash,omitempty"`
 	BaseImage     string `protobuf:"bytes,2,opt,name=base_image,json=baseImage,proto3" json:"base_image,omitempty"`
 	// The user the blueprint runs as (Blueprint.run_as), empty for root.
-	RunAs         string `protobuf:"bytes,3,opt,name=run_as,json=runAs,proto3" json:"run_as,omitempty"`
+	RunAs string `protobuf:"bytes,3,opt,name=run_as,json=runAs,proto3" json:"run_as,omitempty"`
+	// The Repository of the blueprint's source or inputs, empty for none.
+	Repository string `protobuf:"bytes,4,opt,name=repository,proto3" json:"repository,omitempty"`
+	// The commit of it the golden was built of. It is not part of the input
+	// hash: a commit that changes none of the paths the golden tracks makes
+	// the same golden.
+	Commit string `protobuf:"bytes,5,opt,name=commit,proto3" json:"commit,omitempty"`
+	// A hash of what the paths the golden tracks (its source's directory, or
+	// its inputs) hold at commit.
+	FilesHash string `protobuf:"bytes,6,opt,name=files_hash,json=filesHash,proto3" json:"files_hash,omitempty"`
+	// The ref a machine named (MachineSpec.ref), empty for a golden that
+	// follows the repository's default branch.
+	Ref string `protobuf:"bytes,7,opt,name=ref,proto3" json:"ref,omitempty"`
+	// When a rebuild of otherwise unchanged inputs was asked for, for the
+	// age of the golden before it or on request (RetryService.RebuildGolden);
+	// empty for a golden of the blueprint's first, or of a change of what it
+	// tracks.
+	Epoch         string `protobuf:"bytes,8,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -502,6 +520,41 @@ func (x *MachineInputs) GetBaseImage() string {
 func (x *MachineInputs) GetRunAs() string {
 	if x != nil {
 		return x.RunAs
+	}
+	return ""
+}
+
+func (x *MachineInputs) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *MachineInputs) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *MachineInputs) GetFilesHash() string {
+	if x != nil {
+		return x.FilesHash
+	}
+	return ""
+}
+
+func (x *MachineInputs) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
+func (x *MachineInputs) GetEpoch() string {
+	if x != nil {
+		return x.Epoch
 	}
 	return ""
 }
@@ -1306,12 +1359,20 @@ const file_tower_environments_v1alpha1_golden_proto_rawDesc = "" +
 	"\x06commit\x18\x02 \x01(\tR\x06commit\x12%\n" +
 	"\x0etoolchain_hash\x18\x03 \x01(\tR\rtoolchainHash\x12%\n" +
 	"\x0elockfiles_hash\x18\x04 \x01(\tR\rlockfilesHash\x12#\n" +
-	"\rprebuild_hash\x18\x05 \x01(\tR\fprebuildHash\"l\n" +
+	"\rprebuild_hash\x18\x05 \x01(\tR\fprebuildHash\"\xeb\x01\n" +
 	"\rMachineInputs\x12%\n" +
 	"\x0eblueprint_hash\x18\x01 \x01(\tR\rblueprintHash\x12\x1d\n" +
 	"\n" +
 	"base_image\x18\x02 \x01(\tR\tbaseImage\x12\x15\n" +
-	"\x06run_as\x18\x03 \x01(\tR\x05runAs\"\xa9\x02\n" +
+	"\x06run_as\x18\x03 \x01(\tR\x05runAs\x12\x1e\n" +
+	"\n" +
+	"repository\x18\x04 \x01(\tR\n" +
+	"repository\x12\x16\n" +
+	"\x06commit\x18\x05 \x01(\tR\x06commit\x12\x1d\n" +
+	"\n" +
+	"files_hash\x18\x06 \x01(\tR\tfilesHash\x12\x10\n" +
+	"\x03ref\x18\a \x01(\tR\x03ref\x12\x14\n" +
+	"\x05epoch\x18\b \x01(\tR\x05epoch\"\xa9\x02\n" +
 	"\fGoldenStatus\x12/\n" +
 	"\x13observed_generation\x18\x01 \x01(\x03R\x12observedGeneration\x128\n" +
 	"\n" +

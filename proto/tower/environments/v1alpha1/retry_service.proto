@@ -8,7 +8,8 @@ import "tower/environments/v1alpha1/machine.proto";
 
 // RetryService runs the failed work of a FAILED golden, box or machine
 // now, instead of when its backoff runs out: what a person, or an agent
-// acting for one, asks for once the cause of a failure is fixed. It
+// acting for one, asks for once the cause of a failure is fixed; and
+// builds a machine's golden again on request (RebuildGolden). It
 // forgets the failures counted against the work, so the next failure
 // waits out the first backoff again; the automatic backoff is otherwise
 // unchanged. ROLE_ADMIN, ROLE_WORKSTREAM and root on the host may call
@@ -34,6 +35,30 @@ service RetryService {
   // that failed is retried as RetryGolden does, and its failed instance
   // steps (configure phase, ready check) run again.
   rpc RetryMachine(RetryMachineRequest) returns (RetryMachineResponse);
+  // RebuildGolden builds the golden of a machine golden's blueprint again
+  // now, of its repository's default branch as it is, even when nothing it
+  // is made of changed: what is asked for when something the playbook
+  // installs moved outside tower. Until the new golden is ready, a machine
+  // made of the blueprint is made from the newest ready one, as while a
+  // golden is rebuilt for a change at the head
+  // (docs/decisions/machine-blueprints.md). A golden of a machine's
+  // explicit ref, one not a machine's, one whose blueprint has no READY
+  // golden on its target (a FAILED one is built again with RetryGolden),
+  // and one whose repository's head cannot be read are refused with
+  // FAILED_PRECONDITION, saying why.
+  rpc RebuildGolden(RebuildGoldenRequest) returns (RebuildGoldenResponse);
+}
+
+message RebuildGoldenRequest {
+  string project = 1;
+  // A machine golden of the blueprint, any of them: the blueprint's
+  // golden on that golden's target is built again.
+  string name = 2;
+}
+
+message RebuildGoldenResponse {
+  // The golden as it was when the call came.
+  Golden golden = 1;
 }
 
 message RetryGoldenRequest {

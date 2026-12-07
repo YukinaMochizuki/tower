@@ -442,6 +442,14 @@ func TestAMachineNamesItsSecrets(t *testing.T) {
 	if err := applyAs(t, w, registry.Machine, ok); err != nil {
 		t.Fatal(err)
 	}
+	fromRepo := machine("from-repo")
+	fromRepo.Spec.Ref = "v1.2"
+	fromRepo.Spec.Blueprint.Content = ""
+	fromRepo.Spec.Blueprint.Source = &envv1alpha1.BlueprintSource{Repository: "repo", Path: "deploy/site.yml"}
+	fromRepo.Spec.Blueprint.MaxAge = durationpb.New(0)
+	if err := applyAs(t, w, registry.Machine, fromRepo); err != nil {
+		t.Fatal(err)
+	}
 	for what, tc := range map[string]struct {
 		mutate func(*envv1alpha1.MachineSpec)
 		code   connect.Code
@@ -480,6 +488,41 @@ func TestAMachineNamesItsSecrets(t *testing.T) {
 		}, connect.CodeInvalidArgument},
 		"run_as a user name of 33": {func(s *envv1alpha1.MachineSpec) {
 			s.Blueprint.RunAs = &envv1alpha1.RunAs{User: strings.Repeat("a", 33)}
+		}, connect.CodeInvalidArgument},
+		"a source and inputs": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Content = ""
+			s.Blueprint.Source = &envv1alpha1.BlueprintSource{Repository: "repo", Path: "site.yml"}
+			s.Blueprint.Inputs = &envv1alpha1.BlueprintInputs{Repository: "repo", Paths: []string{"vars"}}
+		}, connect.CodeInvalidArgument},
+		"a source and content": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Source = &envv1alpha1.BlueprintSource{Repository: "repo", Path: "site.yml"}
+		}, connect.CodeInvalidArgument},
+		"a source of the repository's root": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Content = ""
+			s.Blueprint.Source = &envv1alpha1.BlueprintSource{Repository: "repo", Path: "."}
+		}, connect.CodeInvalidArgument},
+		"a source in a repository that is not there": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Content = ""
+			s.Blueprint.Source = &envv1alpha1.BlueprintSource{Repository: "ghost", Path: "site.yml"}
+		}, connect.CodeFailedPrecondition},
+		"an input outside the repository": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Inputs = &envv1alpha1.BlueprintInputs{Repository: "repo", Paths: []string{"../etc"}}
+		}, connect.CodeInvalidArgument},
+		"an input not clean": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Inputs = &envv1alpha1.BlueprintInputs{Repository: "repo", Paths: []string{"vars/"}}
+		}, connect.CodeInvalidArgument},
+		"an input in .git": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Inputs = &envv1alpha1.BlueprintInputs{Repository: "repo", Paths: []string{".git/config"}}
+		}, connect.CodeInvalidArgument},
+		"inputs within one another": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Inputs = &envv1alpha1.BlueprintInputs{Repository: "repo", Paths: []string{"vars", "vars/k3s"}}
+		}, connect.CodeInvalidArgument},
+		"no inputs": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.Inputs = &envv1alpha1.BlueprintInputs{Repository: "repo"}
+		}, connect.CodeInvalidArgument},
+		"a ref of no repository": {func(s *envv1alpha1.MachineSpec) { s.Ref = "main" }, connect.CodeInvalidArgument},
+		"a negative max age": {func(s *envv1alpha1.MachineSpec) {
+			s.Blueprint.MaxAge = durationpb.New(-time.Hour)
 		}, connect.CodeInvalidArgument},
 	} {
 		m := machine("m")

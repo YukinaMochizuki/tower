@@ -202,7 +202,9 @@ func (s *Server) reconcileWarm(ctx context.Context, key controller.Key) error {
 		}
 		s.prebuildAddonImages(ctx, t, set, c, r)
 	}
-	var waiting error
+	// Machine goldens are outside the warm budget; their blueprints'
+	// freshness is kept on the same triggers.
+	waiting := s.keepMachineGoldens(ctx, t, set)
 	for i, c := range candidates {
 		if in[i] {
 			if err := s.keepWarm(ctx, t, set, c); err != nil && waiting == nil {
