@@ -181,7 +181,11 @@ func validateTarget(_ context.Context, _ *Server, _ authz.Caller, _, obj proto.M
 	for _, f := range []struct {
 		name string
 		p    int32
-	}{{"box_memory_reserved_percent", set.GetBoxMemoryReservedPercent()}, {"boost_memory_reserved_percent", set.GetBoostMemoryReservedPercent()}} {
+	}{
+		{"box_memory_reserved_percent", set.GetBoxMemoryReservedPercent()},
+		{"boost_memory_reserved_percent", set.GetBoostMemoryReservedPercent()},
+		{"machine_memory_reserved_percent", set.GetMachineMemoryReservedPercent()},
+	} {
 		if f.p < 0 || f.p > 100 {
 			return invalid("spec.settings.%s %d is not a whole percentage from 1 to 100, or 0 for unset", f.name, f.p)
 		}
@@ -656,9 +660,6 @@ func validateInstance(_ context.Context, _ *Server, _ authz.Caller, _, obj proto
 		}
 	}
 	if g := spec.GetMemoryReserved(); g != "" {
-		if spec.GetKind() != envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER {
-			return invalid("spec.memory_reserved is a container's")
-		}
 		b, err := quantity.Bytes(g)
 		if err != nil {
 			return invalid("spec.memory_reserved: %v", err)

@@ -137,6 +137,127 @@ func TestASharedBoostIsHeldToThePlansMemoryCeiling(t *testing.T) {
 	}
 }
 
+// machineReserved is what machine name's instance reserves, once it has
+// one.
+func (w *world) machineReserved(name string) string {
+	w.t.Helper()
+	var in *envv1alpha1.Instance
+	testutil.Eventually(w.t, "machine "+name+"'s instance", func() bool {
+		st := w.machine(name).GetStatus()
+		if st.GetInstance() == "" {
+			return false
+		}
+		var ok bool
+		in, ok = w.instance(st.GetInstance())
+		return ok
+	})
+	return in.GetSpec().GetMemoryReserved()
+}
+
+// sharedMachine is a machine whose blueprint takes its memory changing.
+func sharedMachine(name string) *envv1alpha1.Machine {
+	m := machine(name)
+	m.Spec.Blueprint.Name, m.Spec.Blueprint.SharedMemory = "bare", true
+	return m
+}
+
+// setMachineReservedPercent sets t1's machine_memory_reserved_percent, a
+// hangar target's.
+func (w *world) setMachineReservedPercent(percent int32) {
+	w.t.Helper()
+	tg := hangarTarget("t1")
+	tg.Spec.Settings = &targetsv1alpha1.TargetSettings{MachineMemoryReservedPercent: percent}
+	w.mustApply(registry.Target, tg)
+	w.waitSettled()
+}
+
+// TestASharedMachineReservesTheTargetsShareOfItsMemory: on a hangar target
+// with machine_memory_reserved_percent, a machine whose blueprint has
+// shared_memory reserves that share of its memory, one whose blueprint has
+// not all of it, and both are made of one golden: the flag is no part of
+// it.
+func TestASharedMachineReservesTheTargetsShareOfItsMemory(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, worldOption{hangar: true, settings: &targetsv1alpha1.TargetSettings{MachineMemoryReservedPercent: 50}})
+	shared, k3s := sharedMachine("shared"), machine("k3s")
+	shared.Spec.Blueprint.Name = k3s.Spec.Blueprint.Name
+	w.mustApply(registry.Machine, shared)
+	w.mustApply(registry.Machine, k3s)
+	if g := w.machineReserved("shared"); g != "2048Mi" {
+		t.Errorf("a shared machine of 4Gi at 50%% reserves %q, want 2048Mi", g)
+	}
+	if g := w.machineReserved("k3s"); g != "" {
+		t.Errorf("a machine whose blueprint does not share its memory reserves %q, want all of it", g)
+	}
+	if a, b := w.machine("shared").GetStatus().GetGolden(), w.machine("k3s").GetStatus().GetGolden(); a == "" || a != b {
+		t.Errorf("the machines' goldens are %q and %q, want one", a, b)
+	}
+}
+
+// TestASharedMachineTakesTheSettingAsItStartsAgain: a running machine keeps
+// what it reserves when the target's setting changes, reconciled since,
+// and takes the setting as it starts again from stopped.
+func TestASharedMachineTakesTheSettingAsItStartsAgain(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, worldOption{hangar: true})
+	w.mustApply(registry.Machine, sharedMachine("vm"))
+	w.waitMachine("vm", envv1alpha1.MachinePhase_MACHINE_PHASE_READY)
+	if g := w.machineReserved("vm"); g != "" {
+		t.Fatalf("with the setting unset the machine reserves %q, want all of it", g)
+	}
+	w.setMachineReservedPercent(50)
+	// A label changed: the machine is reconciled under the new setting.
+	m := w.machine("vm")
+	m.Metadata.Labels = map[string]string{"touched": "1"}
+	w.mustApply(registry.Machine, m)
+	w.waitSettled()
+	if g := w.machineReserved("vm"); g != "" {
+		t.Errorf("a running machine took %q under a changed setting, want what it had", g)
+	}
+	m = w.machine("vm")
+	m.Spec.RunState = envv1alpha1.RunState_RUN_STATE_STOPPED
+	w.mustApply(registry.Machine, m)
+	w.waitMachine("vm", envv1alpha1.MachinePhase_MACHINE_PHASE_STOPPED)
+	m = w.machine("vm")
+	m.Spec.RunState = envv1alpha1.RunState_RUN_STATE_RUNNING
+	w.mustApply(registry.Machine, m)
+	w.waitMachine("vm", envv1alpha1.MachinePhase_MACHINE_PHASE_READY)
+	if g := w.machineReserved("vm"); g != "2048Mi" {
+		t.Errorf("started again at 50%%, the machine reserves %q, want 2048Mi", g)
+	}
+}
+
+// TestASharedMachineResizedTakesTheSettingAtItsNewSize: a shared machine
+// resized below what it reserved reserves the setting's share of its new
+// memory, and is resized.
+func TestASharedMachineResizedTakesTheSettingAtItsNewSize(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, worldOption{hangar: true, settings: &targetsv1alpha1.TargetSettings{MachineMemoryReservedPercent: 50}})
+	m := sharedMachine("vm")
+	m.Spec.Resources = &envv1alpha1.Resources{Cpu: "2", Memory: "8Gi"}
+	w.mustApply(registry.Machine, m)
+	w.waitMachine("vm", envv1alpha1.MachinePhase_MACHINE_PHASE_READY)
+	if g := w.machineReserved("vm"); g != "4096Mi" {
+		t.Fatalf("a shared machine of 8Gi at 50%% reserves %q, want 4096Mi", g)
+	}
+	w.resize("vm", &envv1alpha1.Resources{Cpu: "2", Memory: "2Gi"})
+	w.waitResized("vm", "Resized")
+	if g := w.machineReserved("vm"); g != "1024Mi" {
+		t.Errorf("resized to 2Gi, the machine reserves %q, want 1024Mi", g)
+	}
+}
+
+// TestAMachineOnHostdReservesAllOfItsMemory: hostd has no pool, so a shared
+// machine there reserves all of its memory whatever the setting.
+func TestAMachineOnHostdReservesAllOfItsMemory(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, worldOption{settings: &targetsv1alpha1.TargetSettings{MachineMemoryReservedPercent: 50}})
+	w.mustApply(registry.Machine, sharedMachine("vm"))
+	if g := w.machineReserved("vm"); g != "" {
+		t.Errorf("a shared machine on hostd reserves %q, want all of it", g)
+	}
+}
+
 // TestAWarmBuilderReservesAllOfItsMemory: on a hangar target whose boxes
 // reserve a share of their memory, a warm golden's builder reserves all of
 // its own, while the box beside it reserves its share.

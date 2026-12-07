@@ -91,6 +91,27 @@ func TestWhatAVMIsInHangar(t *testing.T) {
 	})
 }
 
+// TestAVMReservesWhatItsInstanceSays: a VM instance's memory_reserved is
+// its VirtualMachine's resources.memory_reserved; one without reserves all
+// of its memory.
+func TestAVMReservesWhatItsInstanceSays(t *testing.T) {
+	w, f := newWorld(t, nil)
+	h := w.Harness()
+	shared := vmSpec("ws1", "shared")
+	shared.MemoryReserved = "2048Mi"
+	h.Start(t, "shared", shared)
+	h.Start(t, "dedicated", vmSpec("ws1", "dedicated"))
+	for name, want := range map[string]string{"shared": "2048Mi", "dedicated": ""} {
+		vm, err := f.VirtualMachines().Get(t.Context(), "t-"+w.Instance(t, name).GetMetadata().GetUid())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r := vm.GetSpec().GetResources(); r.GetMemoryReserved() != want || r.GetMemory() != "4Gi" {
+			t.Errorf("%s's VM: %v, want 4Gi reserving %q", name, r, want)
+		}
+	}
+}
+
 // TestAContainersAliasNamesItOnItsNetwork: a container's alias is its
 // interface's, as a VM's is.
 func TestAContainersAliasNamesItOnItsNetwork(t *testing.T) {

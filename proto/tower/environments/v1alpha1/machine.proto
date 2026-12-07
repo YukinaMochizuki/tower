@@ -82,6 +82,14 @@ message Blueprint {
   // client's to name: tower names none of its own
   // (docs/decisions/machine-blueprints.md). Part of what the golden is.
   RunAs run_as = 8;
+  // What it runs takes its memory changing as it runs: on a hangar target
+  // with machine_memory_reserved_percent, the machine reserves that share of
+  // its memory and is lent the rest as its tenant's pool has room, by a
+  // balloon that may take it back. k3s does not (its kubelet holds to the
+  // memory it saw as it started), so a blueprint running it leaves this
+  // unset (docs/decisions/machine-blueprints.md). Not part of what the golden
+  // is.
+  bool shared_memory = 9;
 }
 
 // RunAs is the user a blueprint's playbook runs as, as a playbook written

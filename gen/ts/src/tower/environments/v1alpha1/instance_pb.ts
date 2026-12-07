@@ -157,15 +157,16 @@ export type InstanceSpec = Message<"tower.environments.v1alpha1.InstanceSpec"> &
   tailnet?: Tailnet | undefined;
 
   /**
-   * The memory a container is guaranteed, below resources.memory, as a
-   * quantity such as "512Mi": on a hangar target its Container's
-   * resources.memory_reserved, which makes it share the rest with the
-   * tenant's other machines as a pool (hangar:
+   * The memory an instance is guaranteed, below resources.memory, as a
+   * quantity such as "512Mi": on a hangar target its Container's or
+   * VirtualMachine's resources.memory_reserved, which makes it share the
+   * rest with the tenant's other machines as a pool (hangar:
    * docs/decisions/memory-pool.md). Empty, it is guaranteed all of its
    * memory. tower sets it from the target's settings
-   * (TargetSettings.box_memory_reserved_percent), and changes it only as
-   * the instance starts again from stopped. A hostd target has no pool and
-   * ignores it.
+   * (TargetSettings.box_memory_reserved_percent, boost_ and
+   * machine_memory_reserved_percent), and changes it only as the instance
+   * starts again from stopped or, a machine's, is resized. A hostd target
+   * has no pool and ignores it.
    *
    * @generated from field: string memory_reserved = 13;
    */

@@ -309,7 +309,15 @@ type Blueprint struct {
 	// The user its phases and ready check run as; unset is root. It is the
 	// client's to name: tower names none of its own
 	// (docs/decisions/machine-blueprints.md). Part of what the golden is.
-	RunAs         *RunAs `protobuf:"bytes,8,opt,name=run_as,json=runAs,proto3" json:"run_as,omitempty"`
+	RunAs *RunAs `protobuf:"bytes,8,opt,name=run_as,json=runAs,proto3" json:"run_as,omitempty"`
+	// What it runs takes its memory changing as it runs: on a hangar target
+	// with machine_memory_reserved_percent, the machine reserves that share of
+	// its memory and is lent the rest as its tenant's pool has room, by a
+	// balloon that may take it back. k3s does not (its kubelet holds to the
+	// memory it saw as it started), so a blueprint running it leaves this
+	// unset (docs/decisions/machine-blueprints.md). Not part of what the golden
+	// is.
+	SharedMemory  bool `protobuf:"varint,9,opt,name=shared_memory,json=sharedMemory,proto3" json:"shared_memory,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -398,6 +406,13 @@ func (x *Blueprint) GetRunAs() *RunAs {
 		return x.RunAs
 	}
 	return nil
+}
+
+func (x *Blueprint) GetSharedMemory() bool {
+	if x != nil {
+		return x.SharedMemory
+	}
+	return false
 }
 
 // RunAs is the user a blueprint's playbook runs as, as a playbook written
@@ -1402,7 +1417,7 @@ const file_tower_environments_v1alpha1_machine_proto_rawDesc = "" +
 	"\tresources\x18\x04 \x01(\v2&.tower.environments.v1alpha1.ResourcesR\tresources\x12H\n" +
 	"\asecrets\x18\x05 \x03(\v2&.tower.environments.v1alpha1.SecretRefB\x06\xca\xf3\x18\x02\b\x01R\asecrets\x12B\n" +
 	"\trun_state\x18\x06 \x01(\x0e2%.tower.environments.v1alpha1.RunStateR\brunState\x12>\n" +
-	"\atailnet\x18\a \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\"\xd7\x02\n" +
+	"\atailnet\x18\a \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\"\xfc\x02\n" +
 	"\tBlueprint\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12\x1d\n" +
@@ -1414,7 +1429,8 @@ const file_tower_environments_v1alpha1_machine_proto_rawDesc = "" +
 	"\tnet_alias\x18\x06 \x01(\tR\bnetAlias\x12H\n" +
 	"\vready_check\x18\a \x01(\v2'.tower.environments.v1alpha1.ReadyCheckR\n" +
 	"readyCheck\x129\n" +
-	"\x06run_as\x18\b \x01(\v2\".tower.environments.v1alpha1.RunAsR\x05runAs\"\x1b\n" +
+	"\x06run_as\x18\b \x01(\v2\".tower.environments.v1alpha1.RunAsR\x05runAs\x12#\n" +
+	"\rshared_memory\x18\t \x01(\bR\fsharedMemory\"\x1b\n" +
 	"\x05RunAs\x12\x12\n" +
 	"\x04user\x18\x01 \x01(\tR\x04user\"[\n" +
 	"\n" +

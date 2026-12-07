@@ -182,6 +182,16 @@ message TargetSettings {
   // (docs/decisions/boost.md). hangar refuses it as it does a box's, and a
   // boost it refuses fails, saying so. On a hostd target it does not apply.
   int32 boost_memory_reserved_percent = 24;
+  // The same for a machine whose blueprint has shared_memory: on a hangar
+  // target, the share of its memory its VM reserves, a whole percentage
+  // from 1 to 100, in whole 256Mi and 512Mi at least; unset or 100, or a
+  // blueprint without shared_memory, all of it. A machine takes it as it is
+  // made, starts again from stopped or is resized (which restarts it),
+  // never on its own while it runs. hangar refuses it as it does a box's:
+  // a machine made so fails, saying so; one started again or resized so
+  // keeps the reservation and size it had, its Resized condition saying
+  // why. On a hostd target it does not apply.
+  int32 machine_memory_reserved_percent = 25;
 }
 
 // BoostSize is an amount of cpu and memory, as quantities such as "8" and

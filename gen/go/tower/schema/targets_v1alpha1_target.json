@@ -380,6 +380,11 @@
           "pattern": "^-?[0-9]+(\\.[0-9]{1,9})?s$",
           "type": "string"
         },
+        "machineMemoryReservedPercent": {
+          "description": "The same for a machine whose blueprint has shared_memory: on a hangar target, the share of its memory its VM reserves, a whole percentage from 1 to 100, in whole 256Mi and 512Mi at least; unset or 100, or a blueprint without shared_memory, all of it. A machine takes it as it is made, starts again from stopped or is resized (which restarts it), never on its own while it runs. hangar refuses it as it does a box's: a machine made so fails, saying so; one started again or resized so keeps the reservation and size it had, its Resized condition saying why. On a hostd target it does not apply.",
+          "format": "int32",
+          "type": "integer"
+        },
         "warmBudget": {
           "description": "How much disk warm goldens may hold on this target, as a quantity such as 200Gi. The most used repositories get one first.",
           "type": "string"
