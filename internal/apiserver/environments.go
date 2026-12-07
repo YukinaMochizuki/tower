@@ -178,8 +178,13 @@ func validateTarget(_ context.Context, _ *Server, _ authz.Caller, _, obj proto.M
 	if err := boostSettingsError(set); err != nil {
 		return invalid("spec.settings.%v", err)
 	}
-	if p := set.GetBoxMemoryReservedPercent(); p < 0 || p > 100 {
-		return invalid("spec.settings.box_memory_reserved_percent %d is not a whole percentage from 1 to 100, or 0 for unset", p)
+	for _, f := range []struct {
+		name string
+		p    int32
+	}{{"box_memory_reserved_percent", set.GetBoxMemoryReservedPercent()}, {"boost_memory_reserved_percent", set.GetBoostMemoryReservedPercent()}} {
+		if f.p < 0 || f.p > 100 {
+			return invalid("spec.settings.%s %d is not a whole percentage from 1 to 100, or 0 for unset", f.name, f.p)
+		}
 	}
 	// Each start against its max, with tower's default for the one unset.
 	eff := settingsOf(t)

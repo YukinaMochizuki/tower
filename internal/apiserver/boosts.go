@@ -370,33 +370,69 @@ func boostAsk(in *envv1alpha1.BoostIntent, set settings) (boostSize, error) {
 // boostRoom is what a target has for boosts: held by its boosts now, and
 // what its Plan has left, which counts the boosts running already.
 type boostRoom struct {
+	// held counts each boost by what it reserves (boostHold.counted);
+	// heldInFull is the memory of the same boosts in full.
 	budget, held boostSize
+	heldInFull   uint64
 	// quota is what the Plan has left of each, as the target reports it,
 	// less the boosts it does not count yet; hasCPU and hasMemory say it is
-	// known.
+	// known. Its memory counts what machines reserve.
 	quota             boostSize
 	hasCPU, hasMemory bool
+	// ceiling is what the Plan's memory ceiling has left, which counts
+	// machines' memory in full, likewise less the boosts it does not count
+	// yet; hasCeiling says the target reports one (a tenant whose machines
+	// share its memory as a pool).
+	ceiling    uint64
+	hasCeiling bool
 }
 
-// fits says a boost of size fits: within the budget, or the target holds
-// no boost (one boost always may, so a budget set below one boost lets
-// one at a time), and within the Plan's quota left.
-func (r boostRoom) fits(size boostSize) bool {
-	if r.held != (boostSize{}) && !r.budget.covers(r.held.plus(size)) {
+// fits says a boost holding h fits: within the budget by what it reserves,
+// or the target holds no boost (one boost always may, so a budget set
+// below one boost lets one at a time), and within the Plan's quota left,
+// by what it reserves, and its memory ceiling left, by all of its memory.
+func (r boostRoom) fits(h boostHold) bool {
+	if r.held != (boostSize{}) && !r.budget.covers(r.held.plus(h.counted())) {
 		return false
 	}
-	if r.hasCPU && r.quota.milliCPU < size.milliCPU {
+	if r.hasCPU && r.quota.milliCPU < h.milliCPU {
 		return false
 	}
-	return !r.hasMemory || r.quota.memory >= size.memory
+	if r.hasMemory && r.quota.memory < h.reserved {
+		return false
+	}
+	return !r.hasCeiling || r.ceiling >= h.memory
 }
 
-func (r *boostRoom) take(size boostSize) {
-	r.held, r.quota = r.held.plus(size), r.quota.minus(size)
+func (r *boostRoom) take(h boostHold) {
+	r.held, r.heldInFull = r.held.plus(h.counted()), r.heldInFull+h.memory
+	r.unreport(h)
 }
 
-func (r *boostRoom) give(size boostSize) {
-	r.held, r.quota = r.held.minus(size), r.quota.plus(size)
+func (r *boostRoom) give(h boostHold) {
+	r.held, r.heldInFull = r.held.minus(h.counted()), r.heldInFull-min(h.memory, r.heldInFull)
+	r.report(h)
+}
+
+// unreport takes h off the Plan's room left, as for a boost its report
+// does not count yet.
+func (r *boostRoom) unreport(h boostHold) {
+	r.quota = r.quota.minus(h.counted())
+	r.ceiling -= min(h.memory, r.ceiling)
+}
+
+// report gives h back to the Plan's room left.
+func (r *boostRoom) report(h boostHold) {
+	r.quota = r.quota.plus(h.counted())
+	r.ceiling += h.memory
+}
+
+// planLeft says what the Plan has left, as a message says it.
+func (r boostRoom) planLeft() string {
+	if !r.hasCeiling {
+		return r.quota.String()
+	}
+	return fmt.Sprintf("%s to reserve, and %s of memory in full under its memory ceiling", r.quota, quantity.FormatMemory(r.ceiling))
 }
 
 // boostsNow are the boosts on a target as admission reads them, which of
@@ -469,6 +505,11 @@ func quotaOf(t *targetsv1alpha1.Target) boostRoom {
 			r.quota.memory, r.hasMemory = b, true
 		}
 	}
+	if v := capacity.GetMemoryCeilingFree(); v != "" {
+		if b, err := quantity.Bytes(v); err == nil {
+			r.ceiling, r.hasCeiling = b, true
+		}
+	}
 	return r
 }
 
@@ -481,10 +522,10 @@ func roomOf(t *targetsv1alpha1.Target, v boostsNow) boostRoom {
 		if !holds(b) {
 			continue
 		}
-		size := boostSizeOf(b.GetSpec().GetResources())
-		r.held = r.held.plus(size)
+		h := holdOf(b)
+		r.held, r.heldInFull = r.held.plus(h.counted()), r.heldInFull+h.memory
 		if !v.counted[b.GetMetadata().GetUid()] {
-			r.quota = r.quota.minus(size)
+			r.unreport(h)
 		}
 	}
 	return r
@@ -500,7 +541,7 @@ func emptyRoomOf(t *targetsv1alpha1.Target, v boostsNow) boostRoom {
 	r := quotaOf(t)
 	for _, b := range v.boosts {
 		if v.mayCount[b.GetMetadata().GetUid()] || v.counted[b.GetMetadata().GetUid()] {
-			r.quota = r.quota.plus(boostSizeOf(b.GetSpec().GetResources()))
+			r.report(holdOf(b))
 		}
 	}
 	capacity := t.GetStatus().GetCapacity()
@@ -510,6 +551,11 @@ func emptyRoomOf(t *targetsv1alpha1.Target, v boostsNow) boostRoom {
 	if v := capacity.GetMemoryTotal(); v != "" && r.hasMemory {
 		if total, err := quantity.Bytes(v); err == nil {
 			r.quota.memory = min(r.quota.memory, total)
+		}
+	}
+	if v := capacity.GetMemoryCeilingTotal(); v != "" && r.hasCeiling {
+		if total, err := quantity.Bytes(v); err == nil {
+			r.ceiling = min(r.ceiling, total)
 		}
 	}
 	return r
@@ -535,7 +581,6 @@ func (s *Server) admitBoosts(ctx context.Context, t *targetsv1alpha1.Target, tq 
 	if len(order) == 0 {
 		return nil
 	}
-	target := t.GetMetadata().GetName()
 	v, err := s.boostsOnTargetNow(ctx, t)
 	if err != nil {
 		return err
@@ -549,10 +594,11 @@ func (s *Server) admitBoosts(ctx context.Context, t *targetsv1alpha1.Target, tq 
 			// gone.
 			continue
 		}
-		if !room.fits(tk.size) {
+		h := holdFor(t, tk.size)
+		if !room.fits(h) {
 			return nil
 		}
-		made, gone, err := s.makeBoost(ctx, target, tk)
+		made, gone, err := s.makeBoost(ctx, t, tk, h)
 		if err != nil {
 			return err
 		}
@@ -560,7 +606,7 @@ func (s *Server) admitBoosts(ctx context.Context, t *targetsv1alpha1.Target, tq 
 		case gone:
 			delete(tq.tickets, tk.id)
 		case made:
-			room.take(tk.size)
+			room.take(h)
 			tk.admitted, tq.last = true, tk.workstream
 		default:
 			// Made since it was listed, by another start of its box.
@@ -570,8 +616,10 @@ func (s *Server) admitBoosts(ctx context.Context, t *targetsv1alpha1.Target, tq 
 	return nil
 }
 
-// makeBoost makes the Boost of tk's box: made, or gone when its box is.
-func (s *Server) makeBoost(ctx context.Context, target string, tk *boostTicket) (made, gone bool, err error) {
+// makeBoost makes the Boost of tk's box, holding h: made, or gone when its
+// box is.
+func (s *Server) makeBoost(ctx context.Context, t *targetsv1alpha1.Target, tk *boostTicket, h boostHold) (made, gone bool, err error) {
+	target := t.GetMetadata().GetName()
 	box, ok, err := getTyped[*envv1alpha1.Box](ctx, s, registry.Box, resource.Key{Project: tk.box.Project, Name: tk.box.Name})
 	if err != nil {
 		return false, false, err
@@ -581,7 +629,7 @@ func (s *Server) makeBoost(ctx context.Context, target string, tk *boostTicket) 
 	}
 	_, err = s.backend(registry.Boost).Create(s.system(ctx), &envv1alpha1.Boost{
 		Metadata: &metav1.ObjectMeta{Project: tk.box.Project, Name: tk.box.Name, OwnerReferences: []*metav1.OwnerReference{ownedBy(registry.Box, box)}},
-		Spec:     &envv1alpha1.BoostSpec{Box: tk.box.Name, Resources: tk.size.resources(), Target: target},
+		Spec:     &envv1alpha1.BoostSpec{Box: tk.box.Name, Resources: tk.size.resources(), Target: target, MemoryReserved: reservedOf(h)},
 	})
 	if connect.CodeOf(err) == connect.CodeAlreadyExists {
 		return false, false, nil
@@ -589,7 +637,8 @@ func (s *Server) makeBoost(ctx context.Context, target string, tk *boostTicket) 
 	if err != nil {
 		return false, false, err
 	}
-	s.log.Info("making a boost", "project", tk.box.Project, "box", tk.box.Name, "target", target, "size", tk.size.String(), "workstream", tk.workstream)
+	s.log.Info("making a boost", "project", tk.box.Project, "box", tk.box.Name, "target", target, "size", tk.size.String(),
+		"reserved", quantity.FormatMemory(h.reserved), "workstream", tk.workstream)
 	return true, false, nil
 }
 
@@ -601,7 +650,7 @@ func (s *Server) estimateWait(t *targetsv1alpha1.Target, tq *targetBoosts, v boo
 	now, idle := s.clock.Now(), settingsOf(t).boostIdle
 	type freeing struct {
 		at   time.Time
-		size boostSize
+		hold boostHold
 	}
 	var frees []freeing
 	for _, b := range v.boosts {
@@ -616,17 +665,18 @@ func (s *Server) estimateWait(t *targetsv1alpha1.Target, tq *targetBoosts, v boo
 		if u := tq.used[key]; u.After(at) {
 			at = u
 		}
-		frees = append(frees, freeing{at: at.Add(idle), size: boostSizeOf(b.GetSpec().GetResources())})
+		frees = append(frees, freeing{at: at.Add(idle), hold: holdOf(b)})
 	}
 	slices.SortFunc(frees, func(a, b freeing) int { return a.at.Compare(b.at) })
 	room, when := roomOf(t, v), now
 	for _, o := range order {
-		for !room.fits(o.size) && len(frees) > 0 {
-			room.give(frees[0].size)
+		h := holdFor(t, o.size)
+		for !room.fits(h) && len(frees) > 0 {
+			room.give(frees[0].hold)
 			when = maxTime(when, frees[0].at)
 			frees = frees[1:]
 		}
-		room.take(o.size)
+		room.take(h)
 		if o == tk {
 			break
 		}
@@ -666,6 +716,15 @@ func validateBoost(_ context.Context, _ *Server, _ authz.Caller, _, obj proto.Me
 	}
 	if err != nil {
 		return invalid("spec.resources: %v", err)
+	}
+	if g := b.GetSpec().GetMemoryReserved(); g != "" {
+		r, err := quantity.Bytes(g)
+		if err != nil {
+			return invalid("spec.memory_reserved: %v", err)
+		}
+		if r >= size.memory {
+			return invalid("spec.memory_reserved %s must be below spec.resources.memory %q", g, b.GetSpec().GetResources().GetMemory())
+		}
 	}
 	return nil
 }
@@ -1104,6 +1163,8 @@ func (s *Server) makeBoostInstance(ctx context.Context, key controller.Key, b *e
 	}
 	name, alias := boostInstanceName(key.Name), boostAlias(box.GetMetadata().GetName())
 	is.Alias, is.RunState = alias, envv1alpha1.RunState_RUN_STATE_RUNNING
+	// What it was admitted by: the target's share as it was made.
+	is.MemoryReserved = b.GetSpec().GetMemoryReserved()
 	_, err = s.backend(registry.Instance).Create(s.system(ctx), &envv1alpha1.Instance{
 		Metadata: &metav1.ObjectMeta{
 			Project: key.Project, Name: name, OwnerReferences: []*metav1.OwnerReference{ownedBy(registry.Boost, b)},

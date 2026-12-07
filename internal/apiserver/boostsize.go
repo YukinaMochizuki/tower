@@ -130,6 +130,50 @@ func (b boostSize) shaped(most boostSize) boostSize {
 	return b
 }
 
+// boostHold is what a boost holds of its target's room: its size, and the
+// memory it reserves of it, which is all of its memory unless the boost
+// shares the rest with the tenant's other machines as a pool. The budget
+// and the Plan's memory count it by what it reserves, the Plan's memory
+// ceiling by all of its memory (hangar: docs/decisions/memory-pool.md).
+type boostHold struct {
+	boostSize
+	reserved uint64
+}
+
+// counted is h as boost_budget and the Plan's quota count it.
+func (h boostHold) counted() boostSize {
+	return boostSize{milliCPU: h.milliCPU, memory: h.reserved}
+}
+
+// holdOf is what boost b holds: its size, and its spec's memory_reserved,
+// all of its memory when that is empty or no quantity below it.
+func holdOf(b *envv1alpha1.Boost) boostHold {
+	return holdWith(boostSizeOf(b.GetSpec().GetResources()), b.GetSpec().GetMemoryReserved())
+}
+
+// holdFor is what a boost of size made now on target t would hold, by its
+// boost_memory_reserved_percent.
+func holdFor(t *targetsv1alpha1.Target, size boostSize) boostHold {
+	return holdWith(size, boostMemoryReserved(t, quantity.FormatMemory(size.memory)))
+}
+
+// reservedOf is h's memory_reserved, as a BoostSpec or an InstanceSpec says
+// it: empty when it reserves all of its memory.
+func reservedOf(h boostHold) string {
+	if h.reserved >= h.memory {
+		return ""
+	}
+	return quantity.FormatMemory(h.reserved)
+}
+
+func holdWith(size boostSize, reserved string) boostHold {
+	h := boostHold{boostSize: size, reserved: size.memory}
+	if r, err := quantity.Bytes(reserved); reserved != "" && err == nil && r < size.memory {
+		h.reserved = r
+	}
+	return h
+}
+
 // boostSizeOf reads a Resources' cpu and memory; what it cannot read is
 // zero.
 func boostSizeOf(r *envv1alpha1.Resources) boostSize {
@@ -143,7 +187,9 @@ func boostSizeOf(r *envv1alpha1.Resources) boostSize {
 var (
 	defaultBoostResources = boostSize{milliCPU: 8000, memory: 8 << 30}
 	defaultBoostMax       = boostSize{milliCPU: 8000, memory: 16 << 30}
-	defaultBoostBudget    = boostSize{milliCPU: 16000, memory: 16 << 30}
+	// Its vCPUs take four default boosts, so memory, by what they reserve
+	// (boost_memory_reserved_percent), is what bounds them.
+	defaultBoostBudget = boostSize{milliCPU: 32000, memory: 16 << 30}
 )
 
 // readBoostSetting is a BoostSize setting with def for what it leaves

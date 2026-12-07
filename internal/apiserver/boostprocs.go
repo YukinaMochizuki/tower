@@ -635,7 +635,7 @@ func (h environmentService) startBoosted(ctx context.Context, c authz.Caller, e 
 		return nil, apiError(err)
 	}
 	// One that cannot fit even with no boost held is not queued.
-	if empty := emptyRoomOf(e.target, v); !held && !empty.fits(size) {
+	if empty := emptyRoomOf(e.target, v); !held && !empty.fits(holdFor(e.target, size)) {
 		if tk != nil {
 			delete(tq.tickets, tk.id)
 		}
@@ -644,10 +644,10 @@ func (h environmentService) startBoosted(ctx context.Context, c authz.Caller, e 
 			if tk != nil {
 				tasks = tk.tasks
 			}
-			return nil, &neverFits{size: size, tasks: tasks, quota: empty.quota}
+			return nil, &neverFits{size: size, tasks: tasks, planLeft: empty.planLeft()}
 		}
 		return nil, failedPrecondition("a boost of %s does not fit %s's target %q even with no boost on it: its Plan has %s left",
-			size, e, e.target.GetMetadata().GetName(), empty.quota)
+			size, e, e.target.GetMetadata().GetName(), empty.planLeft())
 	}
 	ticket := func(admitted bool) *boostTicket {
 		if tk == nil {
@@ -722,8 +722,8 @@ func (h environmentService) startBoosted(ctx context.Context, c authz.Caller, e 
 	position := slices.Index(order, tk) + 1
 	room := roomOf(e.target, v)
 	msg := fmt.Sprintf("the target's boosts hold %s of its boost_budget of %s", room.held, room.budget)
-	if room.hasCPU || room.hasMemory {
-		msg += fmt.Sprintf(", and its Plan has %s left", room.quota)
+	if room.hasCPU || room.hasMemory || room.hasCeiling {
+		msg += fmt.Sprintf(", and its Plan has %s left", room.planLeft())
 	}
 	msg += fmt.Sprintf("; a boost of %s waits its turn, %d of %d", size, position, len(order))
 	return pending(envv1alpha1.PendingReason_PENDING_REASON_QUEUED_BUDGET, msg, position, s.estimateWait(e.target, tq, v, order, tk)), nil
@@ -839,7 +839,8 @@ func (h environmentService) syncAndStart(ctx context.Context, c authz.Caller, e 
 type neverFits struct {
 	size  boostSize
 	tasks []taskEntry
-	quota boostSize
+	// planLeft is what the Plan has left, as boostRoom.planLeft says it.
+	planLeft string
 }
 
 func (n *neverFits) Error() string { return n.why() }
@@ -850,7 +851,7 @@ func (n *neverFits) why() string {
 	if what == "" {
 		what = "it"
 	}
-	return fmt.Sprintf("%s would go to a boost of %s, but the target can never fit it (its Plan has %s left): ran in the box", what, n.size, n.quota)
+	return fmt.Sprintf("%s would go to a boost of %s, but the target can never fit it (its Plan has %s left): ran in the box", what, n.size, n.planLeft)
 }
 
 // startedAnswer answers a ticket that started its process, asked about

@@ -10,6 +10,7 @@ import (
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	metav1 "github.com/YukinaMochizuki/tower/gen/go/tower/meta/v1"
 	targetsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
+	"github.com/YukinaMochizuki/tower/internal/authz"
 	"github.com/YukinaMochizuki/tower/internal/controller"
 	"github.com/YukinaMochizuki/tower/internal/guest/guestbin"
 	"github.com/YukinaMochizuki/tower/internal/provider"
@@ -116,15 +117,15 @@ func TestBoostSizes(t *testing.T) {
 	}
 	r := boostRoom{budget: boostSize{4000, 4 * gi}}
 	big := boostSize{8000, 8 * gi}
-	if !r.fits(big) {
+	if !r.fits(dedicated(big)) {
 		t.Error("a target holding no boost refused one past its budget")
 	}
-	r.take(big)
-	if r.fits(boostSize{1000, gi}) {
+	r.take(dedicated(big))
+	if r.fits(dedicated(boostSize{1000, gi})) {
 		t.Error("a target over its budget took another boost")
 	}
 	r = boostRoom{budget: boostSize{16000, 16 * gi}, quota: boostSize{0, 4 * gi}, hasMemory: true}
-	if r.fits(big) || !r.fits(boostSize{2000, 4 * gi}) {
+	if r.fits(dedicated(big)) || !r.fits(dedicated(boostSize{2000, 4 * gi})) {
 		t.Error("the Plan's memory left does not cap a boost")
 	}
 }
@@ -163,7 +164,7 @@ func TestTheRoomOfATarget(t *testing.T) {
 	if !r.hasCPU || !r.hasMemory || r.quota != (boostSize{16000, 16 * gi}) {
 		t.Errorf("quota left %v, want the report's less the starting boost, 16 vCPU and 16Gi", r.quota)
 	}
-	if !r.fits(boostSize{16000, 16 * gi}) || r.fits(boostSize{16000, 17 * gi}) {
+	if !r.fits(dedicated(boostSize{16000, 16 * gi})) || r.fits(dedicated(boostSize{16000, 17 * gi})) {
 		t.Error("the quota left does not bound a boost")
 	}
 	e := emptyRoomOf(tg, v)
@@ -181,8 +182,125 @@ func TestTheRoomOfATarget(t *testing.T) {
 	if e := emptyRoomOf(whole, v); e.quota != (boostSize{30000, 24 * gi}) {
 		t.Errorf("with no boost held, on a Plan of 30 vCPU and 24Gi: %v left, want its whole", e.quota)
 	}
-	if r := roomOf(&targetsv1alpha1.Target{}, v); r.hasCPU || r.hasMemory || !r.fits(boostSize{8000, 8 * gi}) {
+	if r := roomOf(&targetsv1alpha1.Target{}, v); r.hasCPU || r.hasMemory || !r.fits(dedicated(boostSize{8000, 8 * gi})) {
 		t.Error("a target that reports no quota bounds a boost by it")
+	}
+}
+
+// dedicated is a boost of size that reserves all of its memory.
+func dedicated(size boostSize) boostHold { return boostHold{boostSize: size, reserved: size.memory} }
+
+// TestASharedBoostHoldsWhatItReserves: a boost that reserves part of its
+// memory counts that part against the budget and the Plan's memory, and
+// all of it against the Plan's memory ceiling; one that reserves none
+// below its memory counts as before.
+func TestASharedBoostHoldsWhatItReserves(t *testing.T) {
+	const gi = 1 << 30
+	hangar := func(percent int32, c *targetsv1alpha1.Capacity) *targetsv1alpha1.Target {
+		return &targetsv1alpha1.Target{
+			Spec: &targetsv1alpha1.TargetSpec{
+				Provider: &targetsv1alpha1.TargetSpec_Hangar{Hangar: &targetsv1alpha1.HangarTarget{}},
+				Settings: &targetsv1alpha1.TargetSettings{BoostMemoryReservedPercent: percent},
+			},
+			Status: &targetsv1alpha1.TargetStatus{Capacity: c},
+		}
+	}
+	size := boostSize{8000, 8 * gi}
+
+	// What a boost made now holds, by the target's setting.
+	for _, tc := range []struct {
+		target *targetsv1alpha1.Target
+		want   uint64
+	}{
+		{hangar(0, nil), 8 * gi},
+		{hangar(100, nil), 8 * gi},
+		{hangar(50, nil), 4 * gi},
+		{hangar(1, nil), 512 << 20},
+		{&targetsv1alpha1.Target{Spec: &targetsv1alpha1.TargetSpec{Settings: &targetsv1alpha1.TargetSettings{BoostMemoryReservedPercent: 50}}}, 8 * gi},
+	} {
+		if h := holdFor(tc.target, size); h.boostSize != size || h.reserved != tc.want {
+			t.Errorf("at %d%% on %v: %v reserving %d, want %d", tc.target.GetSpec().GetSettings().GetBoostMemoryReservedPercent(),
+				providerOf(tc.target), h.boostSize, h.reserved, tc.want)
+		}
+	}
+	if g := reservedOf(holdFor(hangar(50, nil), size)); g != "4096Mi" {
+		t.Errorf("an 8Gi boost at 50%% has memory_reserved %q, want 4096Mi", g)
+	}
+	if g := reservedOf(holdFor(hangar(0, nil), size)); g != "" {
+		t.Errorf("an 8Gi boost reserving all of it has memory_reserved %q, want none", g)
+	}
+
+	// The default budget, 32 vCPU and 16Gi: four default boosts reserving
+	// 4Gi fit, where two reserving all of theirs do.
+	for _, tc := range []struct {
+		percent int32
+		want    int
+	}{{0, 2}, {50, 4}} {
+		tg := hangar(tc.percent, nil)
+		r, n := quotaOf(tg), 0
+		for h := holdFor(tg, size); r.fits(h) && n < 10; n++ {
+			r.take(h)
+		}
+		if n != tc.want {
+			t.Errorf("at %d%%: %d boosts of 8Gi fit a budget of 16Gi, want %d", tc.percent, n, tc.want)
+		}
+	}
+
+	// The Plan: 10Gi left to reserve, 12Gi of memory in full under its
+	// ceiling. One 8Gi boost reserving 4Gi fits, and leaves 6Gi to reserve
+	// and 4Gi in full: a second does not fit by the ceiling alone.
+	tg := hangar(50, &targetsv1alpha1.Capacity{MemoryFree: "10Gi", MemoryCeilingFree: "12Gi"})
+	r, h := quotaOf(tg), holdFor(tg, size)
+	if !r.hasCeiling || r.ceiling != 12*gi {
+		t.Fatalf("the ceiling left reads %d (known %v), want 12Gi", r.ceiling, r.hasCeiling)
+	}
+	if !r.fits(h) {
+		t.Fatal("a boost reserving 4Gi of 8Gi does not fit a Plan with 10Gi to reserve and 12Gi in full")
+	}
+	r.take(h)
+	if r.quota.memory != 6*gi || r.ceiling != 4*gi || r.held.memory != 4*gi || r.heldInFull != 8*gi {
+		t.Errorf("after one: %d to reserve, %d in full, %d held, %d in full held; want 6Gi, 4Gi, 4Gi, 8Gi",
+			r.quota.memory, r.ceiling, r.held.memory, r.heldInFull)
+	}
+	if r.fits(h) {
+		t.Error("a second boost of 8Gi fits a memory ceiling with 4Gi left")
+	}
+	if want := "0 vCPU and 6144Mi to reserve, and 4096Mi of memory in full under its memory ceiling"; r.planLeft() != want {
+		t.Errorf("planLeft says %q, want %q", r.planLeft(), want)
+	}
+
+	// The boosts on a target count by their spec's memory_reserved; with
+	// no boost held, the ceiling is back to the Plan's whole at most.
+	boost := func(uid, reserved string) *envv1alpha1.Boost {
+		return &envv1alpha1.Boost{
+			Metadata: &metav1.ObjectMeta{Uid: uid},
+			Spec:     &envv1alpha1.BoostSpec{Resources: &envv1alpha1.Resources{Cpu: "8", Memory: "8Gi"}, MemoryReserved: reserved},
+			Status:   &envv1alpha1.BoostStatus{Phase: envv1alpha1.BoostPhase_BOOST_PHASE_STARTING},
+		}
+	}
+	tg = hangar(50, &targetsv1alpha1.Capacity{MemoryFree: "20Gi", MemoryTotal: "24Gi", MemoryCeilingFree: "30Gi", MemoryCeilingTotal: "36Gi"})
+	v := boostsNow{boosts: []*envv1alpha1.Boost{boost("shared", "4Gi"), boost("dedicated", "")}, mayCount: map[string]bool{"shared": true, "dedicated": true}}
+	r = roomOf(tg, v)
+	if r.held.memory != 12*gi || r.heldInFull != 16*gi || r.quota.memory != 8*gi || r.ceiling != 14*gi {
+		t.Errorf("two boosts not yet reported: %d held, %d in full, %d to reserve, %d in full left; want 12Gi, 16Gi, 8Gi, 14Gi",
+			r.held.memory, r.heldInFull, r.quota.memory, r.ceiling)
+	}
+	if e := emptyRoomOf(tg, v); e.quota.memory != 24*gi || e.ceiling != 36*gi {
+		t.Errorf("with no boost held: %d to reserve, %d in full; want the Plan's whole, 24Gi and 36Gi", e.quota.memory, e.ceiling)
+	}
+}
+
+// TestABoostsReservationIsBelowItsMemory: a boost's memory_reserved is a
+// quantity below its memory, or empty.
+func TestABoostsReservationIsBelowItsMemory(t *testing.T) {
+	for reserved, ok := range map[string]bool{"": true, "4Gi": true, "8191Mi": true, "8Gi": false, "9Gi": false, "lots": false} {
+		err := validateBoost(t.Context(), nil, authz.Caller{}, nil, &envv1alpha1.Boost{
+			Metadata: &metav1.ObjectMeta{Name: "dev"},
+			Spec:     &envv1alpha1.BoostSpec{Box: "dev", Target: "t1", Resources: &envv1alpha1.Resources{Cpu: "8", Memory: "8Gi"}, MemoryReserved: reserved},
+		})
+		if (err == nil) != ok {
+			t.Errorf("a boost of 8Gi reserving %q: %v, want accepted %v", reserved, err, ok)
+		}
 	}
 }
 

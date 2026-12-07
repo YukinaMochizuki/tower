@@ -184,9 +184,14 @@ type BoostSpec struct {
 	Resources *Resources `protobuf:"bytes,2,opt,name=resources,proto3" json:"resources,omitempty"`
 	// The Target it runs on, its box's: what its target's boost_budget
 	// counts it against.
-	Target        string `protobuf:"bytes,3,opt,name=target,proto3" json:"target,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Target string `protobuf:"bytes,3,opt,name=target,proto3" json:"target,omitempty"`
+	// The memory its instance reserves, below resources.memory, as a
+	// quantity such as "4Gi"; empty, all of it. tower sets it as the boost is
+	// made, from its target's boost_memory_reserved_percent, and counts the
+	// boost against boost_budget and the Plan's memory by it.
+	MemoryReserved string `protobuf:"bytes,4,opt,name=memory_reserved,json=memoryReserved,proto3" json:"memory_reserved,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *BoostSpec) Reset() {
@@ -236,6 +241,13 @@ func (x *BoostSpec) GetResources() *Resources {
 func (x *BoostSpec) GetTarget() string {
 	if x != nil {
 		return x.Target
+	}
+	return ""
+}
+
+func (x *BoostSpec) GetMemoryReserved() string {
+	if x != nil {
+		return x.MemoryReserved
 	}
 	return ""
 }
@@ -1067,11 +1079,12 @@ const file_tower_environments_v1alpha1_boost_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x12:\n" +
 	"\x04spec\x18\x04 \x01(\v2&.tower.environments.v1alpha1.BoostSpecR\x04spec\x12@\n" +
 	"\x06status\x18\x05 \x01(\v2(.tower.environments.v1alpha1.BoostStatusR\x06status:\x1a\xca\xf3\x18\x16\n" +
-	"\x05Boost\x12\x06boosts\x1a\x03bst \x01\"\x93\x01\n" +
+	"\x05Boost\x12\x06boosts\x1a\x03bst \x01\"\xc4\x01\n" +
 	"\tBoostSpec\x12\x18\n" +
 	"\x03box\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x03box\x12L\n" +
 	"\tresources\x18\x02 \x01(\v2&.tower.environments.v1alpha1.ResourcesB\x06\xca\xf3\x18\x02\b\x01R\tresources\x12\x1e\n" +
-	"\x06target\x18\x03 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x06target\"\xa2\x04\n" +
+	"\x06target\x18\x03 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x06target\x12/\n" +
+	"\x0fmemory_reserved\x18\x04 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x0ememoryReserved\"\xa2\x04\n" +
 	"\vBoostStatus\x12/\n" +
 	"\x13observed_generation\x18\x01 \x01(\x03R\x12observedGeneration\x128\n" +
 	"\n" +

@@ -422,7 +422,7 @@ type TargetSettings struct {
 	// The largest boost a process may ask for; unset, 8 vCPU and 16Gi.
 	BoostMax *BoostSize `protobuf:"bytes,17,opt,name=boost_max,json=boostMax,proto3" json:"boost_max,omitempty"`
 	// What all of the target's boosts together may hold, within its Plan's
-	// quota left; unset, 16 vCPU and 16Gi. A boosted start that does not fit
+	// quota left; unset, 32 vCPU and 16Gi. A boosted start that does not fit
 	// waits its turn, first come first served, workstream by workstream.
 	BoostBudget *BoostSize `protobuf:"bytes,18,opt,name=boost_budget,json=boostBudget,proto3" json:"boost_budget,omitempty"`
 	// A boost nothing has run on for this long is deleted, freeing its cpu,
@@ -453,13 +453,23 @@ type TargetSettings struct {
 	// its memory. hangar refuses a reservation below memory unless the
 	// tenant's plan has a memory_limit_percent above 100 and its billing
 	// account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so.
-	// A box takes it as it is made or starts again from stopped; a boost and
-	// a warm golden's builder always reserve all of theirs. A machine shares
-	// the CPUs by what it reserves, so a box that reserves less runs slower
-	// when the CPUs are busy. On a hostd target it does not apply.
+	// A box takes it as it is made or starts again from stopped; a boost
+	// takes boost_memory_reserved_percent, and a warm golden's builder always
+	// reserves all of its memory. A machine shares the CPUs by what it
+	// reserves, so a box that reserves less runs slower when the host's CPUs
+	// are all busy. On a hostd target it does not apply.
 	BoxMemoryReservedPercent int32 `protobuf:"varint,23,opt,name=box_memory_reserved_percent,json=boxMemoryReservedPercent,proto3" json:"box_memory_reserved_percent,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
+	// The same for a boost: on a hangar target, the share of a boost's
+	// memory its container reserves, a whole percentage from 1 to 100, in
+	// whole 256Mi and 512Mi at least; unset or 100, a boost reserves all of
+	// its memory. A boost takes it as it is made, and holds boost_budget
+	// and the Plan's memory by what it reserves, and the Plan's memory
+	// ceiling (memory_limit_percent of its memory) by all of its memory
+	// (docs/decisions/boost.md). hangar refuses it as it does a box's, and a
+	// boost it refuses fails, saying so. On a hostd target it does not apply.
+	BoostMemoryReservedPercent int32 `protobuf:"varint,24,opt,name=boost_memory_reserved_percent,json=boostMemoryReservedPercent,proto3" json:"boost_memory_reserved_percent,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *TargetSettings) Reset() {
@@ -649,6 +659,13 @@ func (x *TargetSettings) GetGoldenBudgetLow() string {
 func (x *TargetSettings) GetBoxMemoryReservedPercent() int32 {
 	if x != nil {
 		return x.BoxMemoryReservedPercent
+	}
+	return 0
+}
+
+func (x *TargetSettings) GetBoostMemoryReservedPercent() int32 {
+	if x != nil {
+		return x.BoostMemoryReservedPercent
 	}
 	return 0
 }
@@ -922,6 +939,7 @@ type BoostUsage struct {
 	// The cpu and memory of every boost that holds room, as admission counts
 	// it: each not FAILED, whether being made, READY, or being deleted until
 	// it is gone.
+	// A boost's memory counts as what it reserves (BoostSpec.memory_reserved).
 	Held *BoostSize `protobuf:"bytes,1,opt,name=held,proto3" json:"held,omitempty"`
 	// settings.boost_budget, or tower's default when it is unset.
 	Budget *BoostSize `protobuf:"bytes,2,opt,name=budget,proto3" json:"budget,omitempty"`
@@ -930,7 +948,10 @@ type BoostUsage struct {
 	// deleted, FAILED, or smaller than asked) is not one. tower holds them
 	// in memory, so a restarted apiserver counts none until their callers
 	// ask again.
-	Queued        int32 `protobuf:"varint,3,opt,name=queued,proto3" json:"queued,omitempty"`
+	Queued int32 `protobuf:"varint,3,opt,name=queued,proto3" json:"queued,omitempty"`
+	// The memory of the same boosts in full, what they may grow to: held's
+	// memory when every boost reserves all of its own.
+	MemoryInFull  string `protobuf:"bytes,4,opt,name=memory_in_full,json=memoryInFull,proto3" json:"memory_in_full,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -986,6 +1007,13 @@ func (x *BoostUsage) GetQueued() int32 {
 	return 0
 }
 
+func (x *BoostUsage) GetMemoryInFull() string {
+	if x != nil {
+		return x.MemoryInFull
+	}
+	return ""
+}
+
 // Capacity is the target's room, as quantities.
 type Capacity struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -997,9 +1025,20 @@ type Capacity struct {
 	// The vCPUs left, as a quantity such as "6500m": on a hangar target,
 	// its Plan's limit less what its running machines count. Empty is not
 	// known.
-	CpuFree       string `protobuf:"bytes,6,opt,name=cpu_free,json=cpuFree,proto3" json:"cpu_free,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CpuFree string `protobuf:"bytes,6,opt,name=cpu_free,json=cpuFree,proto3" json:"cpu_free,omitempty"`
+	// On a hangar target whose tenant's machines share its memory as a pool
+	// (a Plan memory_limit_percent above 100), memory_total and memory_free
+	// count what machines reserve; these count their memory in full, which
+	// may come to memory_limit_percent of memory_total (hangar:
+	// docs/decisions/memory-pool.md). Reported when the Plan's
+	// memory_limit_percent is above 100, empty otherwise. A tenant paying as
+	// it goes has no pool whatever its percent, which the project tower reads
+	// does not say: its machines then count all their memory in both, and
+	// this room is never less than memory_free.
+	MemoryCeilingTotal string `protobuf:"bytes,7,opt,name=memory_ceiling_total,json=memoryCeilingTotal,proto3" json:"memory_ceiling_total,omitempty"`
+	MemoryCeilingFree  string `protobuf:"bytes,8,opt,name=memory_ceiling_free,json=memoryCeilingFree,proto3" json:"memory_ceiling_free,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Capacity) Reset() {
@@ -1070,6 +1109,20 @@ func (x *Capacity) GetCpus() int32 {
 func (x *Capacity) GetCpuFree() string {
 	if x != nil {
 		return x.CpuFree
+	}
+	return ""
+}
+
+func (x *Capacity) GetMemoryCeilingTotal() string {
+	if x != nil {
+		return x.MemoryCeilingTotal
+	}
+	return ""
+}
+
+func (x *Capacity) GetMemoryCeilingFree() string {
+	if x != nil {
+		return x.MemoryCeilingFree
 	}
 	return ""
 }
@@ -1936,8 +1989,7 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x0fBaseImagesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\r\n" +
-	"\vHostdTarget\"\xc1\n" +
-	"\n" +
+	"\vHostdTarget\"\x84\v\n" +
 	"\x0eTargetSettings\x12A\n" +
 	"\x0fidle_stop_after\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\ridleStopAfter\x12\x1f\n" +
 	"\vwarm_budget\x18\x02 \x01(\tR\n" +
@@ -1967,7 +2019,8 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x13boost_start_timeout\x18\x14 \x01(\v2\x19.google.protobuf.DurationR\x11boostStartTimeout\x12#\n" +
 	"\rgolden_budget\x18\x15 \x01(\tR\fgoldenBudget\x12*\n" +
 	"\x11golden_budget_low\x18\x16 \x01(\tR\x0fgoldenBudgetLow\x12=\n" +
-	"\x1bbox_memory_reserved_percent\x18\x17 \x01(\x05R\x18boxMemoryReservedPercent\"5\n" +
+	"\x1bbox_memory_reserved_percent\x18\x17 \x01(\x05R\x18boxMemoryReservedPercent\x12A\n" +
+	"\x1dboost_memory_reserved_percent\x18\x18 \x01(\x05R\x1aboostMemoryReservedPercent\"5\n" +
 	"\tBoostSize\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\tR\x03cpu\x12\x16\n" +
 	"\x06memory\x18\x02 \x01(\tR\x06memory\"Q\n" +
@@ -1991,12 +2044,13 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\tremaining\x18\t \x03(\tR\tremaining\x12'\n" +
 	"\x0fremaining_known\x18\n" +
 	" \x01(\bR\x0eremainingKnown\x12:\n" +
-	"\x06boosts\x18\v \x01(\v2\".tower.targets.v1alpha1.BoostUsageR\x06boosts\"\x96\x01\n" +
+	"\x06boosts\x18\v \x01(\v2\".tower.targets.v1alpha1.BoostUsageR\x06boosts\"\xbc\x01\n" +
 	"\n" +
 	"BoostUsage\x125\n" +
 	"\x04held\x18\x01 \x01(\v2!.tower.targets.v1alpha1.BoostSizeR\x04held\x129\n" +
 	"\x06budget\x18\x02 \x01(\v2!.tower.targets.v1alpha1.BoostSizeR\x06budget\x12\x16\n" +
-	"\x06queued\x18\x03 \x01(\x05R\x06queued\"\xb9\x01\n" +
+	"\x06queued\x18\x03 \x01(\x05R\x06queued\x12$\n" +
+	"\x0ememory_in_full\x18\x04 \x01(\tR\fmemoryInFull\"\x9b\x02\n" +
 	"\bCapacity\x12\x1d\n" +
 	"\n" +
 	"disk_total\x18\x01 \x01(\tR\tdiskTotal\x12\x1b\n" +
@@ -2005,7 +2059,9 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\vmemory_free\x18\x04 \x01(\tR\n" +
 	"memoryFree\x12\x12\n" +
 	"\x04cpus\x18\x05 \x01(\x05R\x04cpus\x12\x19\n" +
-	"\bcpu_free\x18\x06 \x01(\tR\acpuFree\"\x9f\x01\n" +
+	"\bcpu_free\x18\x06 \x01(\tR\acpuFree\x120\n" +
+	"\x14memory_ceiling_total\x18\a \x01(\tR\x12memoryCeilingTotal\x12.\n" +
+	"\x13memory_ceiling_free\x18\b \x01(\tR\x11memoryCeilingFree\"\x9f\x01\n" +
 	"\x05Usage\x12\x18\n" +
 	"\agoldens\x18\x01 \x01(\tR\agoldens\x12\x1c\n" +
 	"\tinstances\x18\x02 \x01(\tR\tinstances\x12\x18\n" +

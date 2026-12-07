@@ -103,6 +103,7 @@ func (s *Server) boostUsage(ctx context.Context, t *targetsv1alpha1.Target) (*ta
 	}
 	return &targetsv1alpha1.BoostUsage{
 		Held: size(room.held), Budget: size(room.budget), Queued: int32(s.boosts.queued(t.GetMetadata().GetName(), v.boosts)),
+		MemoryInFull: quantity.FormatMemory(room.heldInFull),
 	}, nil
 }
 
