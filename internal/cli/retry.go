@@ -62,6 +62,47 @@ tower get or tower wait.`,
 
 type retrier = environmentsv1alpha1connect.RetryServiceClient
 
+// rebuildCmd is "rebuild golden NAME": a machine golden's blueprint built
+// again now.
+func (a *app) rebuildCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "rebuild golden NAME",
+		Short: "Build a machine golden's blueprint again now",
+		Long: `Build the golden of a machine golden's blueprint again now, of its
+repository's default branch as it is, even when nothing it is made of
+changed: once something its playbook installs moved outside tower. Until
+the new golden is ready, a machine of the blueprint is made from the
+newest ready one, saying so in its GoldenStale condition. A golden of a
+machine's ref, one not a machine's, and a blueprint with no ready golden
+are refused, saying why; a FAILED golden is built again with tower retry
+golden. rebuild does not wait: follow the goldens with tower get.`,
+		Example: "  tower rebuild golden mc-0123456789abcdef -p web",
+	}
+	cmd.AddCommand(&cobra.Command{
+		Use:   "golden NAME",
+		Short: "Build a machine golden's blueprint again now",
+		Args:  args(1, 1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			project, err := a.projectFor(registry.Golden)
+			if err != nil {
+				return err
+			}
+			hc, base, err := a.endpoint()
+			if err != nil {
+				return err
+			}
+			res, err := environmentsv1alpha1connect.NewRetryServiceClient(hc, base).RebuildGolden(cmd.Context(),
+				connect.NewRequest(&envv1alpha1.RebuildGoldenRequest{Project: project, Name: args[0]}))
+			if err != nil {
+				return err
+			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%s: its blueprint's golden is built again now\n", objectName(registry.Golden, res.Msg.GetGolden()))
+			return nil
+		},
+	})
+	return cmd
+}
+
 // retryKindCmd is "retry KIND NAME", calling call.
 func (a *app) retryKindCmd(r registry.Resource, call func(ctx context.Context, c retrier, project, name string) (proto.Message, bool, error)) *cobra.Command {
 	kind := strings.ToLower(r.Kind)

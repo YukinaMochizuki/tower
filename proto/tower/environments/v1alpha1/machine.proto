@@ -52,6 +52,15 @@ message MachineSpec {
   // applied to it, as a box's is, without a restart. Whether it joined is
   // its TailnetJoined condition (docs/decisions/tailnet.md).
   Tailnet tailnet = 7;
+  // The commit, branch or tag of the blueprint's repository (its source or
+  // inputs) the machine's golden is built of, which nothing rebuilds and
+  // no other machine is made from unless it names the same. Empty follows
+  // the repository's default branch: the machine is made from the golden
+  // of its head, or, while that one is being built, from the blueprint's
+  // newest ready golden, as its GoldenStale condition says
+  // (docs/decisions/machine-blueprints.md). Only for a blueprint with a
+  // source or inputs.
+  string ref = 8 [(tower.meta.v1.field).immutable = true];
 }
 
 // Blueprint is what a machine is: workstream's blueprint, carried whole, as
@@ -61,7 +70,7 @@ message Blueprint {
   // The converge body (an ansible playbook). tower hashes it. Its golden
   // phase is every task but those tagged configure; its configure phase,
   // run in each machine with its own vars and secrets, is those tagged
-  // configure (docs/decisions/machine-blueprints.md).
+  // configure (docs/decisions/machine-blueprints.md). Empty with source.
   string content = 2;
   // The image the golden is converged from, such as "ubuntu-24.04".
   string base_image = 3;
@@ -90,6 +99,41 @@ message Blueprint {
   // unset (docs/decisions/machine-blueprints.md). Not part of what the golden
   // is.
   bool shared_memory = 9;
+  // A playbook kept in a project Repository instead of content, which is
+  // then empty. Its directory is copied into the golden's builder, and
+  // what it holds is part of what the golden is. Not with inputs.
+  BlueprintSource source = 10;
+  // Files of a project Repository the playbook in content reads, copied
+  // into the golden's builder; what they hold is part of what the golden
+  // is. Not with source.
+  BlueprintInputs inputs = 11;
+  // How old the blueprint's golden may grow before tower builds it again,
+  // in its target's warm_off_peak, for what the playbook installs that
+  // floats (package upgrades, a latest release); unset is 7 days, zero
+  // never. It is not part of what the golden is.
+  google.protobuf.Duration max_age = 12;
+}
+
+// BlueprintSource is a blueprint's playbook in a repository: the file at
+// path, run from its directory, which the golden's builder has at
+// /opt/tower/repo/<directory> as the repository's work tree has it.
+message BlueprintSource {
+  // A Repository of the machine's project.
+  string repository = 1;
+  // The playbook's path in the repository's work tree, such as
+  // "deploy/testbed/site.yml".
+  string path = 2;
+}
+
+// BlueprintInputs are files of a repository a blueprint's playbook reads:
+// the golden's builder has each path at /opt/tower/repo/<path>, and every
+// clone of the golden keeps them.
+message BlueprintInputs {
+  // A Repository of the machine's project.
+  string repository = 1;
+  // Paths in its work tree, each a file or a directory; one the commit
+  // does not have is not copied.
+  repeated string paths = 2;
 }
 
 // RunAs is the user a blueprint's playbook runs as, as a playbook written
@@ -143,7 +187,12 @@ enum MachinePhase {
 // MachineStatus is what tower reports about the machine.
 message MachineStatus {
   int64 observed_generation = 1;
-  // Ready, with GoldenBuilt, Configured and Resized; and TailnetJoined,
+  // Ready, with GoldenBuilt, Configured and Resized; GoldenStale, for a
+  // machine without spec.ref, which says whether, as it was made, its
+  // golden was its blueprint's current one, or an older one while that
+  // was being built, had FAILED (reason NewerGoldenFailed, its message
+  // leading with the failure) or the head could not be built at all
+  // (HeadUnusable); and TailnetJoined,
   // for a machine with spec.tailnet, as a box's (BoxStatus.conditions),
   // which never holds the machine back from READY and goes with
   // spec.tailnet.

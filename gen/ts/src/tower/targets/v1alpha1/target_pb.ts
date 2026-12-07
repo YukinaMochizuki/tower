@@ -377,7 +377,11 @@ export type TargetSettings = Message<"tower.targets.v1alpha1.TargetSettings"> & 
    * Over it, the least recently used that nothing references are deleted
    * until they hold golden_budget_low at most. Below the free disk
    * DiskPressure needs and a 10Gi cushion, they are deleted the same way
-   * until it is free again. A golden is never deleted for its age alone.
+   * until it is free again. A golden is never deleted for its age alone:
+   * a machine's golden older than its blueprint's max_age is built again,
+   * within warm_off_peak, while its blueprint is used within warm_window,
+   * and the old one is then one more golden to prune
+   * (docs/decisions/machine-blueprints.md).
    *
    * @generated from field: string golden_budget = 21;
    */

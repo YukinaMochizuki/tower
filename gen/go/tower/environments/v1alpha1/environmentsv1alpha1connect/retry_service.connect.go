@@ -41,6 +41,9 @@ const (
 	// RetryServiceRetryMachineProcedure is the fully-qualified name of the RetryService's RetryMachine
 	// RPC.
 	RetryServiceRetryMachineProcedure = "/tower.environments.v1alpha1.RetryService/RetryMachine"
+	// RetryServiceRebuildGoldenProcedure is the fully-qualified name of the RetryService's
+	// RebuildGolden RPC.
+	RetryServiceRebuildGoldenProcedure = "/tower.environments.v1alpha1.RetryService/RebuildGolden"
 )
 
 // RetryServiceClient is a client for the tower.environments.v1alpha1.RetryService service.
@@ -62,6 +65,18 @@ type RetryServiceClient interface {
 	// that failed is retried as RetryGolden does, and its failed instance
 	// steps (configure phase, ready check) run again.
 	RetryMachine(context.Context, *connect.Request[v1alpha1.RetryMachineRequest]) (*connect.Response[v1alpha1.RetryMachineResponse], error)
+	// RebuildGolden builds the golden of a machine golden's blueprint again
+	// now, of its repository's default branch as it is, even when nothing it
+	// is made of changed: what is asked for when something the playbook
+	// installs moved outside tower. Until the new golden is ready, a machine
+	// made of the blueprint is made from the newest ready one, as while a
+	// golden is rebuilt for a change at the head
+	// (docs/decisions/machine-blueprints.md). A golden of a machine's
+	// explicit ref, one not a machine's, one whose blueprint has no READY
+	// golden on its target (a FAILED one is built again with RetryGolden),
+	// and one whose repository's head cannot be read are refused with
+	// FAILED_PRECONDITION, saying why.
+	RebuildGolden(context.Context, *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error)
 }
 
 // NewRetryServiceClient constructs a client for the tower.environments.v1alpha1.RetryService
@@ -93,14 +108,21 @@ func NewRetryServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(retryServiceMethods.ByName("RetryMachine")),
 			connect.WithClientOptions(opts...),
 		),
+		rebuildGolden: connect.NewClient[v1alpha1.RebuildGoldenRequest, v1alpha1.RebuildGoldenResponse](
+			httpClient,
+			baseURL+RetryServiceRebuildGoldenProcedure,
+			connect.WithSchema(retryServiceMethods.ByName("RebuildGolden")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // retryServiceClient implements RetryServiceClient.
 type retryServiceClient struct {
-	retryGolden  *connect.Client[v1alpha1.RetryGoldenRequest, v1alpha1.RetryGoldenResponse]
-	retryBox     *connect.Client[v1alpha1.RetryBoxRequest, v1alpha1.RetryBoxResponse]
-	retryMachine *connect.Client[v1alpha1.RetryMachineRequest, v1alpha1.RetryMachineResponse]
+	retryGolden   *connect.Client[v1alpha1.RetryGoldenRequest, v1alpha1.RetryGoldenResponse]
+	retryBox      *connect.Client[v1alpha1.RetryBoxRequest, v1alpha1.RetryBoxResponse]
+	retryMachine  *connect.Client[v1alpha1.RetryMachineRequest, v1alpha1.RetryMachineResponse]
+	rebuildGolden *connect.Client[v1alpha1.RebuildGoldenRequest, v1alpha1.RebuildGoldenResponse]
 }
 
 // RetryGolden calls tower.environments.v1alpha1.RetryService.RetryGolden.
@@ -116,6 +138,11 @@ func (c *retryServiceClient) RetryBox(ctx context.Context, req *connect.Request[
 // RetryMachine calls tower.environments.v1alpha1.RetryService.RetryMachine.
 func (c *retryServiceClient) RetryMachine(ctx context.Context, req *connect.Request[v1alpha1.RetryMachineRequest]) (*connect.Response[v1alpha1.RetryMachineResponse], error) {
 	return c.retryMachine.CallUnary(ctx, req)
+}
+
+// RebuildGolden calls tower.environments.v1alpha1.RetryService.RebuildGolden.
+func (c *retryServiceClient) RebuildGolden(ctx context.Context, req *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error) {
+	return c.rebuildGolden.CallUnary(ctx, req)
 }
 
 // RetryServiceHandler is an implementation of the tower.environments.v1alpha1.RetryService service.
@@ -137,6 +164,18 @@ type RetryServiceHandler interface {
 	// that failed is retried as RetryGolden does, and its failed instance
 	// steps (configure phase, ready check) run again.
 	RetryMachine(context.Context, *connect.Request[v1alpha1.RetryMachineRequest]) (*connect.Response[v1alpha1.RetryMachineResponse], error)
+	// RebuildGolden builds the golden of a machine golden's blueprint again
+	// now, of its repository's default branch as it is, even when nothing it
+	// is made of changed: what is asked for when something the playbook
+	// installs moved outside tower. Until the new golden is ready, a machine
+	// made of the blueprint is made from the newest ready one, as while a
+	// golden is rebuilt for a change at the head
+	// (docs/decisions/machine-blueprints.md). A golden of a machine's
+	// explicit ref, one not a machine's, one whose blueprint has no READY
+	// golden on its target (a FAILED one is built again with RetryGolden),
+	// and one whose repository's head cannot be read are refused with
+	// FAILED_PRECONDITION, saying why.
+	RebuildGolden(context.Context, *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error)
 }
 
 // NewRetryServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -164,6 +203,12 @@ func NewRetryServiceHandler(svc RetryServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(retryServiceMethods.ByName("RetryMachine")),
 		connect.WithHandlerOptions(opts...),
 	)
+	retryServiceRebuildGoldenHandler := connect.NewUnaryHandler(
+		RetryServiceRebuildGoldenProcedure,
+		svc.RebuildGolden,
+		connect.WithSchema(retryServiceMethods.ByName("RebuildGolden")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tower.environments.v1alpha1.RetryService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RetryServiceRetryGoldenProcedure:
@@ -172,6 +217,8 @@ func NewRetryServiceHandler(svc RetryServiceHandler, opts ...connect.HandlerOpti
 			retryServiceRetryBoxHandler.ServeHTTP(w, r)
 		case RetryServiceRetryMachineProcedure:
 			retryServiceRetryMachineHandler.ServeHTTP(w, r)
+		case RetryServiceRebuildGoldenProcedure:
+			retryServiceRebuildGoldenHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -191,4 +238,8 @@ func (UnimplementedRetryServiceHandler) RetryBox(context.Context, *connect.Reque
 
 func (UnimplementedRetryServiceHandler) RetryMachine(context.Context, *connect.Request[v1alpha1.RetryMachineRequest]) (*connect.Response[v1alpha1.RetryMachineResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.environments.v1alpha1.RetryService.RetryMachine is not implemented"))
+}
+
+func (UnimplementedRetryServiceHandler) RebuildGolden(context.Context, *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.environments.v1alpha1.RetryService.RebuildGolden is not implemented"))
 }

@@ -17,7 +17,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file tower/environments/v1alpha1/machine.proto.
  */
 export const file_tower_environments_v1alpha1_machine: GenFile = /*@__PURE__*/
-  fileDesc("Cil0b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvbWFjaGluZS5wcm90bxIbdG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExIuwBCgdNYWNoaW5lEhMKC2FwaV92ZXJzaW9uGAEgASgJEgwKBGtpbmQYAiABKAkSKwoIbWV0YWRhdGEYAyABKAsyGS50b3dlci5tZXRhLnYxLk9iamVjdE1ldGESNgoEc3BlYxgEIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lU3BlYxI6CgZzdGF0dXMYBSABKAsyKi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTWFjaGluZVN0YXR1czodyvMYGQoHTWFjaGluZRIIbWFjaGluZXMaAm1jIAEiiAMKC01hY2hpbmVTcGVjEhoKCndvcmtzdHJlYW0YASABKAlCBsrzGAIIARJBCglibHVlcHJpbnQYAiABKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQmx1ZXByaW50QgbK8xgCCAESLQoEdmFycxgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RCBsrzGAIIARI5CglyZXNvdXJjZXMYBCABKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmVzb3VyY2VzEj8KB3NlY3JldHMYBSADKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU2VjcmV0UmVmQgbK8xgCCAESOAoJcnVuX3N0YXRlGAYgASgOMiUudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJ1blN0YXRlEjUKB3RhaWxuZXQYByABKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuVGFpbG5ldCKeAgoJQmx1ZXByaW50EgwKBG5hbWUYASABKAkSDwoHY29udGVudBgCIAEoCRISCgpiYXNlX2ltYWdlGAMgASgJEiwKC2dvbGRlbl92YXJzGAQgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIUCgxleHBvc2VfcG9ydHMYBSADKAUSEQoJbmV0X2FsaWFzGAYgASgJEjwKC3JlYWR5X2NoZWNrGAcgASgLMicudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlYWR5Q2hlY2sSMgoGcnVuX2FzGAggASgLMiIudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJ1bkFzEhUKDXNoYXJlZF9tZW1vcnkYCSABKAgiFQoFUnVuQXMSDAoEdXNlchgBIAEoCSJJCgpSZWFkeUNoZWNrEg8KB2NvbW1hbmQYASABKAkSKgoHdGltZW91dBgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiI0CglTZWNyZXRSZWYSDgoGc2VjcmV0GAEgASgJEgsKA2tleRgCIAEoCRIKCgJhcxgDIAEoCSLRAgoNTWFjaGluZVN0YXR1cxIbChNvYnNlcnZlZF9nZW5lcmF0aW9uGAEgASgDEiwKCmNvbmRpdGlvbnMYAiADKAsyGC50b3dlci5tZXRhLnYxLkNvbmRpdGlvbhI4CgVwaGFzZRgDIAEoDjIpLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lUGhhc2USDgoGdGFyZ2V0GAQgASgJEg4KBmdvbGRlbhgFIAEoCRIQCghpbnN0YW5jZRgGIAEoCRINCgVhbGlhcxgHIAEoCRIPCgdhZGRyZXNzGAggASgJEjkKCXJlc291cmNlcxgJIAEoCzImLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXNvdXJjZXMSLgoKc3RhcnRfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiMgoRR2V0TWFjaGluZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIksKEkdldE1hY2hpbmVSZXNwb25zZRI1CgdtYWNoaW5lGAEgASgLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmUiZQoTTGlzdE1hY2hpbmVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEhYKDmxhYmVsX3NlbGVjdG9yGAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBRISCgpwYWdlX3Rva2VuGAQgASgJInYKFExpc3RNYWNoaW5lc1Jlc3BvbnNlEjMKBWl0ZW1zGAEgAygLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmUSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhAKCHJldmlzaW9uGAMgASgDIlcKFFdhdGNoTWFjaGluZXNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSFgoObGFiZWxfc2VsZWN0b3IYAiABKAkSFgoOc2luY2VfcmV2aXNpb24YAyABKAMiiAEKFVdhdGNoTWFjaGluZXNSZXNwb25zZRImCgR0eXBlGAEgASgOMhgudG93ZXIubWV0YS52MS5FdmVudFR5cGUSNQoHbWFjaGluZRgCIAEoCzIkLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lEhAKCHJldmlzaW9uGAMgASgDImEKE0FwcGx5TWFjaGluZVJlcXVlc3QSNQoHbWFjaGluZRgBIAEoCzIkLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lEhMKC2NyZWF0ZV9vbmx5GAIgASgIInAKFEFwcGx5TWFjaGluZVJlc3BvbnNlEjUKB21hY2hpbmUYASABKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTWFjaGluZRIQCgh3YXJuaW5ncxgCIAMoCRIPCgdjcmVhdGVkGAMgASgIInsKFERlbGV0ZU1hY2hpbmVSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEbmFtZRgCIAEoCRImChlleHBlY3RlZF9yZXNvdXJjZV92ZXJzaW9uGAMgASgDSACIAQFCHAoaX2V4cGVjdGVkX3Jlc291cmNlX3ZlcnNpb24iTgoVRGVsZXRlTWFjaGluZVJlc3BvbnNlEjUKB21hY2hpbmUYASABKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTWFjaGluZSK9AQoaVXBkYXRlTWFjaGluZVN0YXR1c1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEjoKBnN0YXR1cxgDIAEoCzIqLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lU3RhdHVzEiYKGWV4cGVjdGVkX3Jlc291cmNlX3ZlcnNpb24YBCABKANIAIgBAUIcChpfZXhwZWN0ZWRfcmVzb3VyY2VfdmVyc2lvbiJUChtVcGRhdGVNYWNoaW5lU3RhdHVzUmVzcG9uc2USNQoHbWFjaGluZRgBIAEoCzIkLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lKu0BCgxNYWNoaW5lUGhhc2USHQoZTUFDSElORV9QSEFTRV9VTlNQRUNJRklFRBAAEhkKFU1BQ0hJTkVfUEhBU0VfUEVORElORxABEhoKFk1BQ0hJTkVfUEhBU0VfVU5QTEFDRUQQAhIaChZNQUNISU5FX1BIQVNFX0JVSUxESU5HEAMSHQoZTUFDSElORV9QSEFTRV9DT05GSUdVUklORxAEEhcKE01BQ0hJTkVfUEhBU0VfUkVBRFkQBRIZChVNQUNISU5FX1BIQVNFX1NUT1BQRUQQBhIYChRNQUNISU5FX1BIQVNFX0ZBSUxFRBAHMuYFCg5NYWNoaW5lU2VydmljZRJtCgpHZXRNYWNoaW5lEi4udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkdldE1hY2hpbmVSZXF1ZXN0Gi8udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkdldE1hY2hpbmVSZXNwb25zZRJzCgxMaXN0TWFjaGluZXMSMC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTGlzdE1hY2hpbmVzUmVxdWVzdBoxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5MaXN0TWFjaGluZXNSZXNwb25zZRJ4Cg1XYXRjaE1hY2hpbmVzEjEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLldhdGNoTWFjaGluZXNSZXF1ZXN0GjIudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLldhdGNoTWFjaGluZXNSZXNwb25zZTABEnMKDEFwcGx5TWFjaGluZRIwLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5BcHBseU1hY2hpbmVSZXF1ZXN0GjEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkFwcGx5TWFjaGluZVJlc3BvbnNlEnYKDURlbGV0ZU1hY2hpbmUSMS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRGVsZXRlTWFjaGluZVJlcXVlc3QaMi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRGVsZXRlTWFjaGluZVJlc3BvbnNlEogBChNVcGRhdGVNYWNoaW5lU3RhdHVzEjcudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlVwZGF0ZU1hY2hpbmVTdGF0dXNSZXF1ZXN0GjgudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlVwZGF0ZU1hY2hpbmVTdGF0dXNSZXNwb25zZUKXAgofY29tLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMUIMTWFjaGluZVByb3RvUAFaWGdpdGh1Yi5jb20vWXVraW5hTW9jaGl6dWtpL3Rvd2VyL2dlbi9nby90b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTE7ZW52aXJvbm1lbnRzdjFhbHBoYTGiAgNURViqAhtUb3dlci5FbnZpcm9ubWVudHMuVjFhbHBoYTHKAhtUb3dlclxFbnZpcm9ubWVudHNcVjFhbHBoYTHiAidUb3dlclxFbnZpcm9ubWVudHNcVjFhbHBoYTFcR1BCTWV0YWRhdGHqAh1Ub3dlcjo6RW52aXJvbm1lbnRzOjpWMWFscGhhMWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_struct, file_google_protobuf_timestamp, file_tower_environments_v1alpha1_common, file_tower_meta_v1_meta, file_tower_meta_v1_options]);
+  fileDesc("Cil0b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvbWFjaGluZS5wcm90bxIbdG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExIuwBCgdNYWNoaW5lEhMKC2FwaV92ZXJzaW9uGAEgASgJEgwKBGtpbmQYAiABKAkSKwoIbWV0YWRhdGEYAyABKAsyGS50b3dlci5tZXRhLnYxLk9iamVjdE1ldGESNgoEc3BlYxgEIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lU3BlYxI6CgZzdGF0dXMYBSABKAsyKi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTWFjaGluZVN0YXR1czodyvMYGQoHTWFjaGluZRIIbWFjaGluZXMaAm1jIAEinQMKC01hY2hpbmVTcGVjEhoKCndvcmtzdHJlYW0YASABKAlCBsrzGAIIARJBCglibHVlcHJpbnQYAiABKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQmx1ZXByaW50QgbK8xgCCAESLQoEdmFycxgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RCBsrzGAIIARI5CglyZXNvdXJjZXMYBCABKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmVzb3VyY2VzEj8KB3NlY3JldHMYBSADKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU2VjcmV0UmVmQgbK8xgCCAESOAoJcnVuX3N0YXRlGAYgASgOMiUudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJ1blN0YXRlEjUKB3RhaWxuZXQYByABKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuVGFpbG5ldBITCgNyZWYYCCABKAlCBsrzGAIIASLGAwoJQmx1ZXByaW50EgwKBG5hbWUYASABKAkSDwoHY29udGVudBgCIAEoCRISCgpiYXNlX2ltYWdlGAMgASgJEiwKC2dvbGRlbl92YXJzGAQgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIUCgxleHBvc2VfcG9ydHMYBSADKAUSEQoJbmV0X2FsaWFzGAYgASgJEjwKC3JlYWR5X2NoZWNrGAcgASgLMicudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlYWR5Q2hlY2sSMgoGcnVuX2FzGAggASgLMiIudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJ1bkFzEhUKDXNoYXJlZF9tZW1vcnkYCSABKAgSPAoGc291cmNlGAogASgLMiwudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkJsdWVwcmludFNvdXJjZRI8CgZpbnB1dHMYCyABKAsyLC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQmx1ZXByaW50SW5wdXRzEioKB21heF9hZ2UYDCABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24iMwoPQmx1ZXByaW50U291cmNlEhIKCnJlcG9zaXRvcnkYASABKAkSDAoEcGF0aBgCIAEoCSI0Cg9CbHVlcHJpbnRJbnB1dHMSEgoKcmVwb3NpdG9yeRgBIAEoCRINCgVwYXRocxgCIAMoCSIVCgVSdW5BcxIMCgR1c2VyGAEgASgJIkkKClJlYWR5Q2hlY2sSDwoHY29tbWFuZBgBIAEoCRIqCgd0aW1lb3V0GAIgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uIjQKCVNlY3JldFJlZhIOCgZzZWNyZXQYASABKAkSCwoDa2V5GAIgASgJEgoKAmFzGAMgASgJItECCg1NYWNoaW5lU3RhdHVzEhsKE29ic2VydmVkX2dlbmVyYXRpb24YASABKAMSLAoKY29uZGl0aW9ucxgCIAMoCzIYLnRvd2VyLm1ldGEudjEuQ29uZGl0aW9uEjgKBXBoYXNlGAMgASgOMikudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmVQaGFzZRIOCgZ0YXJnZXQYBCABKAkSDgoGZ29sZGVuGAUgASgJEhAKCGluc3RhbmNlGAYgASgJEg0KBWFsaWFzGAcgASgJEg8KB2FkZHJlc3MYCCABKAkSOQoJcmVzb3VyY2VzGAkgASgLMiYudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlc291cmNlcxIuCgpzdGFydF90aW1lGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIyChFHZXRNYWNoaW5lUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiSwoSR2V0TWFjaGluZVJlc3BvbnNlEjUKB21hY2hpbmUYASABKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTWFjaGluZSJlChNMaXN0TWFjaGluZXNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSFgoObGFiZWxfc2VsZWN0b3IYAiABKAkSEQoJcGFnZV9zaXplGAMgASgFEhIKCnBhZ2VfdG9rZW4YBCABKAkidgoUTGlzdE1hY2hpbmVzUmVzcG9uc2USMwoFaXRlbXMYASADKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTWFjaGluZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSEAoIcmV2aXNpb24YAyABKAMiVwoUV2F0Y2hNYWNoaW5lc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIWCg5sYWJlbF9zZWxlY3RvchgCIAEoCRIWCg5zaW5jZV9yZXZpc2lvbhgDIAEoAyKIAQoVV2F0Y2hNYWNoaW5lc1Jlc3BvbnNlEiYKBHR5cGUYASABKA4yGC50b3dlci5tZXRhLnYxLkV2ZW50VHlwZRI1CgdtYWNoaW5lGAIgASgLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmUSEAoIcmV2aXNpb24YAyABKAMiYQoTQXBwbHlNYWNoaW5lUmVxdWVzdBI1CgdtYWNoaW5lGAEgASgLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmUSEwoLY3JlYXRlX29ubHkYAiABKAgicAoUQXBwbHlNYWNoaW5lUmVzcG9uc2USNQoHbWFjaGluZRgBIAEoCzIkLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lEhAKCHdhcm5pbmdzGAIgAygJEg8KB2NyZWF0ZWQYAyABKAgiewoURGVsZXRlTWFjaGluZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEiYKGWV4cGVjdGVkX3Jlc291cmNlX3ZlcnNpb24YAyABKANIAIgBAUIcChpfZXhwZWN0ZWRfcmVzb3VyY2VfdmVyc2lvbiJOChVEZWxldGVNYWNoaW5lUmVzcG9uc2USNQoHbWFjaGluZRgBIAEoCzIkLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5NYWNoaW5lIr0BChpVcGRhdGVNYWNoaW5lU3RhdHVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkSOgoGc3RhdHVzGAMgASgLMioudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmVTdGF0dXMSJgoZZXhwZWN0ZWRfcmVzb3VyY2VfdmVyc2lvbhgEIAEoA0gAiAEBQhwKGl9leHBlY3RlZF9yZXNvdXJjZV92ZXJzaW9uIlQKG1VwZGF0ZU1hY2hpbmVTdGF0dXNSZXNwb25zZRI1CgdtYWNoaW5lGAEgASgLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1hY2hpbmUq7QEKDE1hY2hpbmVQaGFzZRIdChlNQUNISU5FX1BIQVNFX1VOU1BFQ0lGSUVEEAASGQoVTUFDSElORV9QSEFTRV9QRU5ESU5HEAESGgoWTUFDSElORV9QSEFTRV9VTlBMQUNFRBACEhoKFk1BQ0hJTkVfUEhBU0VfQlVJTERJTkcQAxIdChlNQUNISU5FX1BIQVNFX0NPTkZJR1VSSU5HEAQSFwoTTUFDSElORV9QSEFTRV9SRUFEWRAFEhkKFU1BQ0hJTkVfUEhBU0VfU1RPUFBFRBAGEhgKFE1BQ0hJTkVfUEhBU0VfRkFJTEVEEAcy5gUKDk1hY2hpbmVTZXJ2aWNlEm0KCkdldE1hY2hpbmUSLi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuR2V0TWFjaGluZVJlcXVlc3QaLy50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuR2V0TWFjaGluZVJlc3BvbnNlEnMKDExpc3RNYWNoaW5lcxIwLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5MaXN0TWFjaGluZXNSZXF1ZXN0GjEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkxpc3RNYWNoaW5lc1Jlc3BvbnNlEngKDVdhdGNoTWFjaGluZXMSMS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuV2F0Y2hNYWNoaW5lc1JlcXVlc3QaMi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuV2F0Y2hNYWNoaW5lc1Jlc3BvbnNlMAEScwoMQXBwbHlNYWNoaW5lEjAudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkFwcGx5TWFjaGluZVJlcXVlc3QaMS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQXBwbHlNYWNoaW5lUmVzcG9uc2USdgoNRGVsZXRlTWFjaGluZRIxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5EZWxldGVNYWNoaW5lUmVxdWVzdBoyLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5EZWxldGVNYWNoaW5lUmVzcG9uc2USiAEKE1VwZGF0ZU1hY2hpbmVTdGF0dXMSNy50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuVXBkYXRlTWFjaGluZVN0YXR1c1JlcXVlc3QaOC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuVXBkYXRlTWFjaGluZVN0YXR1c1Jlc3BvbnNlQpcCCh9jb20udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExQgxNYWNoaW5lUHJvdG9QAVpYZ2l0aHViLmNvbS9ZdWtpbmFNb2NoaXp1a2kvdG93ZXIvZ2VuL2dvL3Rvd2VyL2Vudmlyb25tZW50cy92MWFscGhhMTtlbnZpcm9ubWVudHN2MWFscGhhMaICA1RFWKoCG1Rvd2VyLkVudmlyb25tZW50cy5WMWFscGhhMcoCG1Rvd2VyXEVudmlyb25tZW50c1xWMWFscGhhMeICJ1Rvd2VyXEVudmlyb25tZW50c1xWMWFscGhhMVxHUEJNZXRhZGF0YeoCHVRvd2VyOjpFbnZpcm9ubWVudHM6OlYxYWxwaGExYgZwcm90bzM", [file_google_protobuf_duration, file_google_protobuf_struct, file_google_protobuf_timestamp, file_tower_environments_v1alpha1_common, file_tower_meta_v1_meta, file_tower_meta_v1_options]);
 
 /**
  * Machine is a VM an agent builds against, such as a k3s cluster: a
@@ -122,6 +122,20 @@ export type MachineSpec = Message<"tower.environments.v1alpha1.MachineSpec"> & {
    * @generated from field: tower.environments.v1alpha1.Tailnet tailnet = 7;
    */
   tailnet?: Tailnet | undefined;
+
+  /**
+   * The commit, branch or tag of the blueprint's repository (its source or
+   * inputs) the machine's golden is built of, which nothing rebuilds and
+   * no other machine is made from unless it names the same. Empty follows
+   * the repository's default branch: the machine is made from the golden
+   * of its head, or, while that one is being built, from the blueprint's
+   * newest ready golden, as its GoldenStale condition says
+   * (docs/decisions/machine-blueprints.md). Only for a blueprint with a
+   * source or inputs.
+   *
+   * @generated from field: string ref = 8;
+   */
+  ref: string;
 };
 
 /**
@@ -147,7 +161,7 @@ export type Blueprint = Message<"tower.environments.v1alpha1.Blueprint"> & {
    * The converge body (an ansible playbook). tower hashes it. Its golden
    * phase is every task but those tagged configure; its configure phase,
    * run in each machine with its own vars and secrets, is those tagged
-   * configure (docs/decisions/machine-blueprints.md).
+   * configure (docs/decisions/machine-blueprints.md). Empty with source.
    *
    * @generated from field: string content = 2;
    */
@@ -214,6 +228,34 @@ export type Blueprint = Message<"tower.environments.v1alpha1.Blueprint"> & {
    * @generated from field: bool shared_memory = 9;
    */
   sharedMemory: boolean;
+
+  /**
+   * A playbook kept in a project Repository instead of content, which is
+   * then empty. Its directory is copied into the golden's builder, and
+   * what it holds is part of what the golden is. Not with inputs.
+   *
+   * @generated from field: tower.environments.v1alpha1.BlueprintSource source = 10;
+   */
+  source?: BlueprintSource | undefined;
+
+  /**
+   * Files of a project Repository the playbook in content reads, copied
+   * into the golden's builder; what they hold is part of what the golden
+   * is. Not with source.
+   *
+   * @generated from field: tower.environments.v1alpha1.BlueprintInputs inputs = 11;
+   */
+  inputs?: BlueprintInputs | undefined;
+
+  /**
+   * How old the blueprint's golden may grow before tower builds it again,
+   * in its target's warm_off_peak, for what the playbook installs that
+   * floats (package upgrades, a latest release); unset is 7 days, zero
+   * never. It is not part of what the golden is.
+   *
+   * @generated from field: google.protobuf.Duration max_age = 12;
+   */
+  maxAge?: Duration | undefined;
 };
 
 /**
@@ -222,6 +264,68 @@ export type Blueprint = Message<"tower.environments.v1alpha1.Blueprint"> & {
  */
 export const BlueprintSchema: GenMessage<Blueprint> = /*@__PURE__*/
   messageDesc(file_tower_environments_v1alpha1_machine, 2);
+
+/**
+ * BlueprintSource is a blueprint's playbook in a repository: the file at
+ * path, run from its directory, which the golden's builder has at
+ * /opt/tower/repo/<directory> as the repository's work tree has it.
+ *
+ * @generated from message tower.environments.v1alpha1.BlueprintSource
+ */
+export type BlueprintSource = Message<"tower.environments.v1alpha1.BlueprintSource"> & {
+  /**
+   * A Repository of the machine's project.
+   *
+   * @generated from field: string repository = 1;
+   */
+  repository: string;
+
+  /**
+   * The playbook's path in the repository's work tree, such as
+   * "deploy/testbed/site.yml".
+   *
+   * @generated from field: string path = 2;
+   */
+  path: string;
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.BlueprintSource.
+ * Use `create(BlueprintSourceSchema)` to create a new message.
+ */
+export const BlueprintSourceSchema: GenMessage<BlueprintSource> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_machine, 3);
+
+/**
+ * BlueprintInputs are files of a repository a blueprint's playbook reads:
+ * the golden's builder has each path at /opt/tower/repo/<path>, and every
+ * clone of the golden keeps them.
+ *
+ * @generated from message tower.environments.v1alpha1.BlueprintInputs
+ */
+export type BlueprintInputs = Message<"tower.environments.v1alpha1.BlueprintInputs"> & {
+  /**
+   * A Repository of the machine's project.
+   *
+   * @generated from field: string repository = 1;
+   */
+  repository: string;
+
+  /**
+   * Paths in its work tree, each a file or a directory; one the commit
+   * does not have is not copied.
+   *
+   * @generated from field: repeated string paths = 2;
+   */
+  paths: string[];
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.BlueprintInputs.
+ * Use `create(BlueprintInputsSchema)` to create a new message.
+ */
+export const BlueprintInputsSchema: GenMessage<BlueprintInputs> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_machine, 4);
 
 /**
  * RunAs is the user a blueprint's playbook runs as, as a playbook written
@@ -249,7 +353,7 @@ export type RunAs = Message<"tower.environments.v1alpha1.RunAs"> & {
  * Use `create(RunAsSchema)` to create a new message.
  */
 export const RunAsSchema: GenMessage<RunAs> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 3);
+  messageDesc(file_tower_environments_v1alpha1_machine, 5);
 
 /**
  * ReadyCheck is a shell command run in the machine after its configure
@@ -281,7 +385,7 @@ export type ReadyCheck = Message<"tower.environments.v1alpha1.ReadyCheck"> & {
  * Use `create(ReadyCheckSchema)` to create a new message.
  */
 export const ReadyCheckSchema: GenMessage<ReadyCheck> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 4);
+  messageDesc(file_tower_environments_v1alpha1_machine, 6);
 
 /**
  * SecretRef names one value of a Secret and what to call it.
@@ -314,7 +418,7 @@ export type SecretRef = Message<"tower.environments.v1alpha1.SecretRef"> & {
  * Use `create(SecretRefSchema)` to create a new message.
  */
 export const SecretRefSchema: GenMessage<SecretRef> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 5);
+  messageDesc(file_tower_environments_v1alpha1_machine, 7);
 
 /**
  * MachineStatus is what tower reports about the machine.
@@ -328,7 +432,12 @@ export type MachineStatus = Message<"tower.environments.v1alpha1.MachineStatus">
   observedGeneration: bigint;
 
   /**
-   * Ready, with GoldenBuilt, Configured and Resized; and TailnetJoined,
+   * Ready, with GoldenBuilt, Configured and Resized; GoldenStale, for a
+   * machine without spec.ref, which says whether, as it was made, its
+   * golden was its blueprint's current one, or an older one while that
+   * was being built, had FAILED (reason NewerGoldenFailed, its message
+   * leading with the failure) or the head could not be built at all
+   * (HeadUnusable); and TailnetJoined,
    * for a machine with spec.tailnet, as a box's (BoxStatus.conditions),
    * which never holds the machine back from READY and goes with
    * spec.tailnet.
@@ -395,7 +504,7 @@ export type MachineStatus = Message<"tower.environments.v1alpha1.MachineStatus">
  * Use `create(MachineStatusSchema)` to create a new message.
  */
 export const MachineStatusSchema: GenMessage<MachineStatus> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 6);
+  messageDesc(file_tower_environments_v1alpha1_machine, 8);
 
 /**
  * @generated from message tower.environments.v1alpha1.GetMachineRequest
@@ -417,7 +526,7 @@ export type GetMachineRequest = Message<"tower.environments.v1alpha1.GetMachineR
  * Use `create(GetMachineRequestSchema)` to create a new message.
  */
 export const GetMachineRequestSchema: GenMessage<GetMachineRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 7);
+  messageDesc(file_tower_environments_v1alpha1_machine, 9);
 
 /**
  * @generated from message tower.environments.v1alpha1.GetMachineResponse
@@ -434,7 +543,7 @@ export type GetMachineResponse = Message<"tower.environments.v1alpha1.GetMachine
  * Use `create(GetMachineResponseSchema)` to create a new message.
  */
 export const GetMachineResponseSchema: GenMessage<GetMachineResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 8);
+  messageDesc(file_tower_environments_v1alpha1_machine, 10);
 
 /**
  * @generated from message tower.environments.v1alpha1.ListMachinesRequest
@@ -468,7 +577,7 @@ export type ListMachinesRequest = Message<"tower.environments.v1alpha1.ListMachi
  * Use `create(ListMachinesRequestSchema)` to create a new message.
  */
 export const ListMachinesRequestSchema: GenMessage<ListMachinesRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 9);
+  messageDesc(file_tower_environments_v1alpha1_machine, 11);
 
 /**
  * @generated from message tower.environments.v1alpha1.ListMachinesResponse
@@ -495,7 +604,7 @@ export type ListMachinesResponse = Message<"tower.environments.v1alpha1.ListMach
  * Use `create(ListMachinesResponseSchema)` to create a new message.
  */
 export const ListMachinesResponseSchema: GenMessage<ListMachinesResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 10);
+  messageDesc(file_tower_environments_v1alpha1_machine, 12);
 
 /**
  * @generated from message tower.environments.v1alpha1.WatchMachinesRequest
@@ -524,7 +633,7 @@ export type WatchMachinesRequest = Message<"tower.environments.v1alpha1.WatchMac
  * Use `create(WatchMachinesRequestSchema)` to create a new message.
  */
 export const WatchMachinesRequestSchema: GenMessage<WatchMachinesRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 11);
+  messageDesc(file_tower_environments_v1alpha1_machine, 13);
 
 /**
  * @generated from message tower.environments.v1alpha1.WatchMachinesResponse
@@ -551,7 +660,7 @@ export type WatchMachinesResponse = Message<"tower.environments.v1alpha1.WatchMa
  * Use `create(WatchMachinesResponseSchema)` to create a new message.
  */
 export const WatchMachinesResponseSchema: GenMessage<WatchMachinesResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 12);
+  messageDesc(file_tower_environments_v1alpha1_machine, 14);
 
 /**
  * @generated from message tower.environments.v1alpha1.ApplyMachineRequest
@@ -575,7 +684,7 @@ export type ApplyMachineRequest = Message<"tower.environments.v1alpha1.ApplyMach
  * Use `create(ApplyMachineRequestSchema)` to create a new message.
  */
 export const ApplyMachineRequestSchema: GenMessage<ApplyMachineRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 13);
+  messageDesc(file_tower_environments_v1alpha1_machine, 15);
 
 /**
  * @generated from message tower.environments.v1alpha1.ApplyMachineResponse
@@ -602,7 +711,7 @@ export type ApplyMachineResponse = Message<"tower.environments.v1alpha1.ApplyMac
  * Use `create(ApplyMachineResponseSchema)` to create a new message.
  */
 export const ApplyMachineResponseSchema: GenMessage<ApplyMachineResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 14);
+  messageDesc(file_tower_environments_v1alpha1_machine, 16);
 
 /**
  * @generated from message tower.environments.v1alpha1.DeleteMachineRequest
@@ -629,7 +738,7 @@ export type DeleteMachineRequest = Message<"tower.environments.v1alpha1.DeleteMa
  * Use `create(DeleteMachineRequestSchema)` to create a new message.
  */
 export const DeleteMachineRequestSchema: GenMessage<DeleteMachineRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 15);
+  messageDesc(file_tower_environments_v1alpha1_machine, 17);
 
 /**
  * @generated from message tower.environments.v1alpha1.DeleteMachineResponse
@@ -646,7 +755,7 @@ export type DeleteMachineResponse = Message<"tower.environments.v1alpha1.DeleteM
  * Use `create(DeleteMachineResponseSchema)` to create a new message.
  */
 export const DeleteMachineResponseSchema: GenMessage<DeleteMachineResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 16);
+  messageDesc(file_tower_environments_v1alpha1_machine, 18);
 
 /**
  * @generated from message tower.environments.v1alpha1.UpdateMachineStatusRequest
@@ -678,7 +787,7 @@ export type UpdateMachineStatusRequest = Message<"tower.environments.v1alpha1.Up
  * Use `create(UpdateMachineStatusRequestSchema)` to create a new message.
  */
 export const UpdateMachineStatusRequestSchema: GenMessage<UpdateMachineStatusRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 17);
+  messageDesc(file_tower_environments_v1alpha1_machine, 19);
 
 /**
  * @generated from message tower.environments.v1alpha1.UpdateMachineStatusResponse
@@ -695,7 +804,7 @@ export type UpdateMachineStatusResponse = Message<"tower.environments.v1alpha1.U
  * Use `create(UpdateMachineStatusResponseSchema)` to create a new message.
  */
 export const UpdateMachineStatusResponseSchema: GenMessage<UpdateMachineStatusResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_machine, 18);
+  messageDesc(file_tower_environments_v1alpha1_machine, 20);
 
 /**
  * MachinePhase is where a machine is in its life.

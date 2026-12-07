@@ -218,6 +218,7 @@ func (s *Server) flushUses(ctx context.Context) error {
 		}
 	}
 	errs = append(errs, s.pruneUseRecords(ctx))
+	errs = append(errs, s.pruneMachineUses(ctx))
 	errs = append(errs, s.pruneTaskUses(ctx))
 	errs = append(errs, s.pruneStepBackoffs(ctx))
 	errs = append(errs, s.recheckTimed(ctx))

@@ -191,6 +191,9 @@ type Server struct {
 	// warmInputs are the pre-build inputs of each mirror's last head read,
 	// which its commit alone decides.
 	warmInputs warmInputsCache
+	// trackedFiles are what machine blueprints' tracked paths held at the
+	// last commit read of each.
+	trackedFiles trackedFilesCache
 	// addonImages are the heads the add-on images of each repository's
 	// add-on sets were last made of (prebuildAddonImages).
 	addonImages addonImageCache

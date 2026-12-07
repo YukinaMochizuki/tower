@@ -133,7 +133,27 @@
           "type": "string"
         },
         "blueprintHash": {
-          "description": "A hash of the blueprint's content and its golden_vars.",
+          "description": "A hash of the blueprint's content and its golden_vars, and of its source's path or its inputs' paths.",
+          "type": "string"
+        },
+        "commit": {
+          "description": "The commit of it the golden was built of. It is not part of the input hash: a commit that changes none of the paths the golden tracks makes the same golden.",
+          "type": "string"
+        },
+        "epoch": {
+          "description": "When a rebuild of otherwise unchanged inputs was asked for, for the age of the golden before it or on request (RetryService.RebuildGolden); empty for a golden of the blueprint's first, or of a change of what it tracks.",
+          "type": "string"
+        },
+        "filesHash": {
+          "description": "A hash of what the paths the golden tracks (its source's directory, or its inputs) hold at commit.",
+          "type": "string"
+        },
+        "ref": {
+          "description": "The ref a machine named (MachineSpec.ref), empty for a golden that follows the repository's default branch.",
+          "type": "string"
+        },
+        "repository": {
+          "description": "The Repository of the blueprint's source or inputs, empty for none.",
           "type": "string"
         },
         "runAs": {

@@ -617,10 +617,13 @@ func validateMachine(ctx context.Context, s *Server, _ authz.Caller, old, obj pr
 	switch {
 	case bp.GetName() == "":
 		return invalid("spec.blueprint.name is required")
-	case bp.GetContent() == "":
-		return invalid("spec.blueprint.content is required")
+	case bp.GetContent() == "" && bp.GetSource() == nil:
+		return invalid("spec.blueprint.content is required, unless spec.blueprint.source names the playbook")
 	case bp.GetBaseImage() == "":
 		return invalid("spec.blueprint.base_image is required")
+	}
+	if err := s.validateBlueprintRepository(ctx, project, spec, old == nil); err != nil {
+		return err
 	}
 	if a := bp.GetNetAlias(); a != "" {
 		if err := ValidName(a); err != nil {

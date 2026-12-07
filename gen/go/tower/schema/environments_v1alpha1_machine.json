@@ -9,7 +9,7 @@
           "type": "string"
         },
         "content": {
-          "description": "The converge body (an ansible playbook). tower hashes it. Its golden phase is every task but those tagged configure; its configure phase, run in each machine with its own vars and secrets, is those tagged configure (docs/decisions/machine-blueprints.md).",
+          "description": "The converge body (an ansible playbook). tower hashes it. Its golden phase is every task but those tagged configure; its configure phase, run in each machine with its own vars and secrets, is those tagged configure (docs/decisions/machine-blueprints.md). Empty with source.",
           "type": "string"
         },
         "exposePorts": {
@@ -24,6 +24,19 @@
           "additionalProperties": true,
           "description": "Variables of the golden phase, which are part of what the golden is.",
           "type": "object"
+        },
+        "inputs": {
+          "$ref": "#/$defs/tower.environments.v1alpha1.BlueprintInputs",
+          "description": "Files of a project Repository the playbook in content reads, copied into the golden's builder; what they hold is part of what the golden is. Not with source."
+        },
+        "maxAge": {
+          "description": "How old the blueprint's golden may grow before tower builds it again, in its target's warm_off_peak, for what the playbook installs that floats (package upgrades, a latest release); unset is 7 days, zero never. It is not part of what the golden is.",
+          "examples": [
+            "30s",
+            "1.5s"
+          ],
+          "pattern": "^-?[0-9]+(\\.[0-9]{1,9})?s$",
+          "type": "string"
         },
         "name": {
           "type": "string"
@@ -43,6 +56,43 @@
         "sharedMemory": {
           "description": "What it runs takes its memory changing as it runs: on a hangar target with machine_memory_reserved_percent, the machine reserves that share of its memory and is lent the rest as its tenant's pool has room, by a balloon that may take it back. k3s does not (its kubelet holds to the memory it saw as it started), so a blueprint running it leaves this unset (docs/decisions/machine-blueprints.md). Not part of what the golden is.",
           "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/tower.environments.v1alpha1.BlueprintSource",
+          "description": "A playbook kept in a project Repository instead of content, which is then empty. Its directory is copied into the golden's builder, and what it holds is part of what the golden is. Not with inputs."
+        }
+      },
+      "type": "object"
+    },
+    "tower.environments.v1alpha1.BlueprintInputs": {
+      "additionalProperties": false,
+      "description": "BlueprintInputs are files of a repository a blueprint's playbook reads: the golden's builder has each path at /opt/tower/repo/<path>, and every clone of the golden keeps them.",
+      "properties": {
+        "paths": {
+          "description": "Paths in its work tree, each a file or a directory; one the commit does not have is not copied.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "repository": {
+          "description": "A Repository of the machine's project.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.environments.v1alpha1.BlueprintSource": {
+      "additionalProperties": false,
+      "description": "BlueprintSource is a blueprint's playbook in a repository: the file at path, run from its directory, which the golden's builder has at /opt/tower/repo/<directory> as the repository's work tree has it.",
+      "properties": {
+        "path": {
+          "description": "The playbook's path in the repository's work tree, such as \"deploy/testbed/site.yml\".",
+          "type": "string"
+        },
+        "repository": {
+          "description": "A Repository of the machine's project.",
+          "type": "string"
         }
       },
       "type": "object"
@@ -53,6 +103,10 @@
       "properties": {
         "blueprint": {
           "$ref": "#/$defs/tower.environments.v1alpha1.Blueprint"
+        },
+        "ref": {
+          "description": "The commit, branch or tag of the blueprint's repository (its source or inputs) the machine's golden is built of, which nothing rebuilds and no other machine is made from unless it names the same. Empty follows the repository's default branch: the machine is made from the golden of its head, or, while that one is being built, from the blueprint's newest ready golden, as its GoldenStale condition says (docs/decisions/machine-blueprints.md). Only for a blueprint with a source or inputs.",
+          "type": "string"
         },
         "resources": {
           "$ref": "#/$defs/tower.environments.v1alpha1.Resources",
@@ -101,7 +155,7 @@
           "type": "string"
         },
         "conditions": {
-          "description": "Ready, with GoldenBuilt, Configured and Resized; and TailnetJoined, for a machine with spec.tailnet, as a box's (BoxStatus.conditions), which never holds the machine back from READY and goes with spec.tailnet.",
+          "description": "Ready, with GoldenBuilt, Configured and Resized; GoldenStale, for a machine without spec.ref, which says whether, as it was made, its golden was its blueprint's current one, or an older one while that was being built, had FAILED (reason NewerGoldenFailed, its message leading with the failure) or the head could not be built at all (HeadUnusable); and TailnetJoined, for a machine with spec.tailnet, as a box's (BoxStatus.conditions), which never holds the machine back from READY and goes with spec.tailnet.",
           "items": {
             "$ref": "#/$defs/tower.meta.v1.Condition"
           },

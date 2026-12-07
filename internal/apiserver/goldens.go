@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -82,7 +83,8 @@ type buildSpec struct {
 	// environment a box of it is given: its devcontainer's containerEnv.
 	Image *devcontainer.Request `json:"image,omitempty"`
 	Env   map[string]string     `json:"env,omitempty"`
-	// Mirror is a warm checkout's, Branch the branch it follows.
+	// Mirror is a warm checkout's, or a machine blueprint's repository's;
+	// Branch the branch a warm checkout follows.
 	Mirror string `json:"mirror,omitempty"`
 	Branch string `json:"branch,omitempty"`
 	// Blueprint and GoldenVars are a machine's golden phase, and RunAs
@@ -90,6 +92,15 @@ type buildSpec struct {
 	Blueprint  string          `json:"blueprint,omitempty"`
 	GoldenVars json.RawMessage `json:"goldenVars,omitempty"`
 	RunAs      string          `json:"runAs,omitempty"`
+	// RepoPaths are the paths of Mirror a machine's golden tracks, and
+	// Playbook its source's file among them, empty for a blueprint whose
+	// content is its playbook.
+	RepoPaths []string `json:"repoPaths,omitempty"`
+	Playbook  string   `json:"playbook,omitempty"`
+	// Name and MaxAge are a machine blueprint's, which a rebuild asked
+	// for reads; MaxAge nil for a blueprint that names none.
+	Name   string         `json:"name,omitempty"`
+	MaxAge *time.Duration `json:"maxAge,omitempty"`
 }
 
 func inputHash(parts ...string) string {
@@ -515,7 +526,7 @@ func (s *Server) convergeGolden(ctx context.Context, p provider.Provider, g *env
 			if warm != nil {
 				err = s.convergeWarm(ctx, p, ref, build, warm)
 			} else {
-				err = s.convergeMachine(ctx, p, ref, build)
+				err = s.convergeMachine(ctx, p, ref, build, g.GetSpec().GetMachine())
 			}
 			if err != nil {
 				return err
@@ -736,13 +747,22 @@ func prebuiltCondition(builder *envv1alpha1.Instance, generation int64) *metav1.
 // secrets is tagged configure (workstream: src/machine/drivers/
 // ansible-qemu.ts). A blueprint with a run_as user runs as it, made here
 // first (prepareUser), so every clone of the golden has it. A base image
-// without ansible is given it first (installAnsible).
-func (s *Server) convergeMachine(ctx context.Context, p provider.Provider, ref provider.Instance, build buildSpec) error {
+// without ansible is given it first (installAnsible). The paths of its
+// repository it tracks are checked out at the golden's commit into
+// repoDir, which every clone keeps.
+func (s *Server) convergeMachine(ctx context.Context, p provider.Provider, ref provider.Instance, build buildSpec, in *envv1alpha1.MachineInputs) error {
 	if err := s.mustRun(ctx, p, ref, nil, "/", "sh", "-c", installAnsible); err != nil {
 		return fmt.Errorf("installing ansible-core: %w", err)
 	}
-	if err := p.WriteFile(ctx, ref, "/opt/tower/blueprint.yml", 0o600, 0, strings.NewReader(build.Blueprint)); err != nil {
-		return err
+	playbook := "blueprint.yml"
+	files := []string{"/opt/tower/golden-vars.json"}
+	if build.Playbook == "" {
+		if err := p.WriteFile(ctx, ref, "/opt/tower/blueprint.yml", 0o600, 0, strings.NewReader(build.Blueprint)); err != nil {
+			return err
+		}
+		files = append([]string{"/opt/tower/blueprint.yml"}, files...)
+	} else {
+		playbook = path.Join(path.Base(repoDir), build.Playbook)
 	}
 	vars := build.GoldenVars
 	if len(vars) == 0 {
@@ -751,11 +771,21 @@ func (s *Server) convergeMachine(ctx context.Context, p provider.Provider, ref p
 	if err := p.WriteFile(ctx, ref, "/opt/tower/golden-vars.json", 0o600, 0, bytes.NewReader(vars)); err != nil {
 		return err
 	}
-	if err := s.prepareUser(ctx, p, ref, build.RunAs, "/opt/tower/blueprint.yml", "/opt/tower/golden-vars.json"); err != nil {
+	if in.GetRepository() != "" {
+		if _, err := p.Checkout(ctx, ref, build.Mirror, in.GetCommit(), repoCheckoutDir); err != nil {
+			return fmt.Errorf("checking out %s of repository %q: %w", in.GetCommit(), in.GetRepository(), err)
+		}
+	}
+	if err := s.prepareUser(ctx, p, ref, build.RunAs, files...); err != nil {
 		return err
 	}
+	if in.GetRepository() != "" {
+		if err := s.mustRun(ctx, p, ref, nil, "/", append([]string{"sh", "-c", placeRepoScript, "sh", build.RunAs, repoCheckoutDir, repoDir}, build.RepoPaths...)...); err != nil {
+			return err
+		}
+	}
 	if err := s.mustRun(ctx, p, ref, nil, "/opt/tower", asUser(build.RunAs,
-		"ansible-playbook", "--connection=local", "--inventory=localhost,", "--skip-tags=configure", "--extra-vars=@golden-vars.json", "blueprint.yml")...); err != nil {
+		"ansible-playbook", "--connection=local", "--inventory=localhost,", "--skip-tags=configure", "--extra-vars=@golden-vars.json", playbook)...); err != nil {
 		return err
 	}
 	return s.mustRun(ctx, p, ref, nil, "/", "sh", "-c", scrubGoldenTailnet, "tower-tailnet", vmTailnetState)

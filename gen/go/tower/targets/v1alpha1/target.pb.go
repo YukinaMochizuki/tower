@@ -439,7 +439,11 @@ type TargetSettings struct {
 	// Over it, the least recently used that nothing references are deleted
 	// until they hold golden_budget_low at most. Below the free disk
 	// DiskPressure needs and a 10Gi cushion, they are deleted the same way
-	// until it is free again. A golden is never deleted for its age alone.
+	// until it is free again. A golden is never deleted for its age alone:
+	// a machine's golden older than its blueprint's max_age is built again,
+	// within warm_off_peak, while its blueprint is used within warm_window,
+	// and the old one is then one more golden to prune
+	// (docs/decisions/machine-blueprints.md).
 	GoldenBudget string `protobuf:"bytes,21,opt,name=golden_budget,json=goldenBudget,proto3" json:"golden_budget,omitempty"`
 	// What goldens over golden_budget are brought down to, at most
 	// golden_budget; unset, 150Gi, or three quarters of a golden_budget set
