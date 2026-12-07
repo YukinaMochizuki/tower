@@ -12,7 +12,9 @@
 // Without Docker (Config.NoDocker), as in a hangar target's system
 // container (internal/system), the driver builds and resolves alone, and
 // nothing is held: BuildKit pushes each build to the registry as it
-// exports it, through its own proxy, and Build answers once it has.
+// exports it, through its own proxy, and Build answers once it has. There
+// the registry may have another name (Config.RegistryAlias), which a
+// Dockerfile's images are read under Registry by.
 package images
 
 import (
@@ -27,6 +29,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/containerd/containerd/v2/core/content"
 	contentlocal "github.com/containerd/containerd/v2/plugins/content/local"
@@ -76,6 +79,11 @@ type Config struct {
 	// pulls by its own configuration (deploy/system-image/init.sh writes
 	// it). With Docker, Docker's configuration says it.
 	PlainHTTP bool
+	// RegistryAlias, without Docker, is another name of Registry, host[:port],
+	// such as the one hangar pulls it by, for which BuildKit has no login: an
+	// image a Dockerfile names by it is read by Registry, with Registry's
+	// login (aliasedFrom).
+	RegistryAlias string
 }
 
 // ErrNoDocker is what needs Docker asked of a driver without it.
@@ -104,6 +112,9 @@ func New(cfg Config) (*Driver, error) {
 		if cfg.Docker != nil || cfg.UnpushedDir != "" {
 			return nil, errors.New("a driver without Docker has no Docker client and holds no images")
 		}
+		if strings.ContainsAny(cfg.RegistryAlias, "/@ ") {
+			return nil, fmt.Errorf("%q is no registry", cfg.RegistryAlias)
+		}
 		if err := os.MkdirAll(cfg.ScratchDir, 0o700); err != nil {
 			return nil, err
 		}
@@ -111,6 +122,9 @@ func New(cfg Config) (*Driver, error) {
 	}
 	if cfg.Docker == nil {
 		return nil, errors.New("no Docker client: a driver without Docker says so (NoDocker)")
+	}
+	if cfg.RegistryAlias != "" {
+		return nil, errors.New("a driver with Docker names the registry one way")
 	}
 	if cfg.UnpushedDir == "" {
 		return nil, errors.New("no directory to hold images until they are pushed")
@@ -343,7 +357,8 @@ func within(root, rel string) (string, error) {
 // digest in Registry/repository. With Docker, it builds into an OCI layout
 // it holds to be pushed (Push) and loads that into Docker; without it,
 // BuildKit pushes the image as it exports it, tagged with a tag of its
-// own (pushExports), and Build answers once it has. Timestamps are the epoch
+// own (pushExports), and Build answers once it has, an image the
+// Dockerfile names by RegistryAlias read by Registry. Timestamps are the epoch
 // (SOURCE_DATE_EPOCH=0, rewritten in the layers), so the same context
 // builds the same digest. The context is the tar's Dir; the Dockerfile,
 // anywhere in the tar, is given to BuildKit apart from it, as docker build
@@ -408,6 +423,7 @@ func (d *Driver) Build(ctx context.Context, spec driver.BuildSpec) (string, erro
 		if err != nil {
 			return "", err
 		}
+		d.aliasedFrom(regularFile(filepath.Join(dockerfileDir, path.Base(dockerfile))), attrs)
 		dgst, err := d.solveQuoting(ctx, c, client.SolveOpt{
 			Frontend:      "dockerfile.v0",
 			FrontendAttrs: attrs,
@@ -497,6 +513,62 @@ func (d *Driver) heldFrom(dockerfile string, attrs map[string]string) (map[strin
 		return nil, none, nil
 	}
 	return stores, release, nil
+}
+
+// aliasedFrom gives a build each image of tower's registry its Dockerfile,
+// text, names by RegistryAlias as the named context of that reference
+// (attrs), the same image by Registry: BuildKit reads it there, with the
+// one login it has, where by the alias it would have none. A reference is
+// a word of the text, words being split at blanks, quotes and what no
+// reference holds (= , \ and `), so it is found wherever it is written: a
+// FROM, a COPY --from, a RUN --mount's from=, an ARG's default, before a
+// line's continuation. In a word, $NAME and ${NAME} are the default of
+// the Dockerfile's ARG NAME, so an ARG's default with a tag after it, or a
+// tag that is one, is found too. What is not is a build argument given
+// apart from the Dockerfile, or a ${NAME:-word} or ${NAME:+word}, which
+// BuildKit expands and this does not; tower gives no build arguments, and
+// writes neither. Such an image is read by the alias, and fails as before.
+func (d *Driver) aliasedFrom(text string, attrs map[string]string) {
+	alias := d.cfg.RegistryAlias
+	if alias == "" || alias == d.cfg.Registry {
+		return
+	}
+	words := strings.FieldsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune("=\"',\\`", r) })
+	args := argDefaults(text)
+	for _, w := range words {
+		if strings.Contains(w, "$") {
+			w = os.Expand(w, func(name string) string { return args[name] })
+		}
+		rest, ok := strings.CutPrefix(w, alias+"/")
+		if !ok {
+			continue
+		}
+		named, err := reference.ParseNormalizedNamed(w)
+		if err != nil {
+			continue
+		}
+		// The name BuildKit's Dockerfile frontend looks a FROM up by.
+		key := strings.TrimSuffix(reference.FamiliarString(named), ":latest")
+		attrs["context:"+key] = "docker-image://" + d.cfg.Registry + "/" + rest
+	}
+}
+
+// argDefaults is the default of each ARG of a Dockerfile, text, by its
+// name, unquoted; one declared twice has its last.
+func argDefaults(text string) map[string]string {
+	args := map[string]string{}
+	for _, line := range strings.Split(text, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 2 || !strings.EqualFold(f[0], "ARG") {
+			continue
+		}
+		for _, kv := range f[1:] {
+			if name, value, ok := strings.Cut(kv, "="); ok {
+				args[name] = strings.Trim(value, `"'`)
+			}
+		}
+	}
+	return args
 }
 
 // regularFile is what the regular file at p holds, "" for anything else

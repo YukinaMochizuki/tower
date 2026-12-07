@@ -574,7 +574,9 @@ func (t *Target) Push(ctx context.Context, req provider.PushRequest) error {
 
 // BuildImage builds in the system container, a mirror's work tree there
 // or a context tower sends, and returns the image as hangar pulls it: by
-// RegistryHost.
+// RegistryHost. The container reads an image a Dockerfile names so, as a
+// box's add-on layer names the image built before it, by Registry, the
+// one name it has a login for.
 func (t *Target) BuildImage(ctx context.Context, req provider.BuildRequest) (string, error) {
 	o, err := t.sysOps()
 	if err != nil {
@@ -585,7 +587,11 @@ func (t *Target) BuildImage(ctx context.Context, req provider.BuildRequest) (str
 	if req.Mirror != nil {
 		mirror, ref = req.Mirror.Mirror, req.Mirror.Ref
 	}
-	image, err := o.Build(ctx, spec, mirror, ref, t.cfg.PushLogin)
+	var alias string
+	if t.cfg.RegistryHost != t.cfg.Registry {
+		alias = t.cfg.RegistryHost
+	}
+	image, err := o.Build(ctx, spec, mirror, ref, alias, t.cfg.PushLogin)
 	if err != nil {
 		if errors.Is(err, driver.ErrNotFound) || errors.Is(err, driver.ErrNoSpace) || errors.Is(err, provider.ErrUnavailable) || errors.Is(err, context.Canceled) {
 			return "", driverError(err)
