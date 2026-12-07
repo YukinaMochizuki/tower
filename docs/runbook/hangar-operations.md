@@ -323,6 +323,19 @@ another that fails the same way until the setting is unset. The
 trade-off is a box's (above), and why it is worth it for a boost is in
 `docs/decisions/boost.md`.
 
+A machine (a VM) reserves by `machine_memory_reserved_percent` the same
+way, such as 50 (2048Mi of the default 4Gi machine), but only one whose
+blueprint has `shared_memory`; any other reserves all of its memory
+whatever the setting. A machine takes the setting as it is made, starts
+again from stopped or is resized, so after it is set the machines running
+keep what they reserve until then. A blueprint running k3s must not set
+`shared_memory`: k3s does not take its memory changing
+(`docs/decisions/machine-blueprints.md`). On a tenant that has no pool,
+leave the setting unset: hangar refuses the reservation. A machine made
+under it fails saying so; one started again or resized under it runs on
+at the reservation and size it had, its `Resized` condition False with
+hangar's refusal.
+
 The other limits a Plan sets, per target: a network per workstream
 plus the system container's; a network endpoint per workstream network;
 `machine_calls` above the most execs, port forwards and VM connections

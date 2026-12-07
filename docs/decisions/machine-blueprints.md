@@ -100,6 +100,27 @@ hostname the same from its golden to every clone of it.
   as its image's user), are unchanged. There is no per-call user: the
   machine's own is the only one a client has asked for.
 
+- **A blueprint says whether its machine may share its memory
+  (`Blueprint.shared_memory`)** (decided with the human, 2026-12-07). On a
+  hangar target with `machine_memory_reserved_percent`, a machine whose
+  blueprint has it reserves that share of its memory and is lent the rest
+  from its tenant's pool by a balloon, which may take it back (hangar:
+  `docs/decisions/memory-pool.md`); one whose blueprint has not reserves
+  all of it, whatever the setting. It is the blueprint's to say because it
+  is what runs in the machine that must take its memory changing, and it
+  is no part of the golden: it changes nothing converged. A machine takes
+  the setting as it is made, starts again from stopped or is resized,
+  never while it runs. k3s does not take it, measured 2026-12-07 on Cloud
+  Hypervisor booted as hangar boots a Shared VM (its balloon at the
+  reservation, `free_page_reporting`, no `deflate_on_oom`), k3s v1.37:
+  kubelet holds the node's capacity and the pods' cgroup limit to the
+  memory the guest had as k3s started, so memory lent later is never the
+  pods', and memory taken back after a restart of k3s kills pods by the
+  guest's OOM killer, with no eviction and no MemoryPressure.
+  `deflate_on_oom` is worse: the guest hung for minutes as the balloon
+  inflated against it. A blueprint running k3s, or anything that sizes
+  itself to its memory as it starts, leaves `shared_memory` unset.
+
 Not a hostname per blueprint: a golden is shared by every machine of its
 blueprint, golden vars and base image, whatever their aliases, and nothing
 else names it to hostd.

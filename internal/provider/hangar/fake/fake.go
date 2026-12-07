@@ -472,7 +472,7 @@ func (f *Fake) SetLimits(l *hangartenancy.Limits) {
 }
 
 // NoMemoryPool makes the project's tenant one whose machines share no
-// memory pool: a container reserving less than its memory is refused, as
+// memory pool: a container or VM reserving less than its memory is refused, as
 // hangar refuses it (hangar: internal/apiserver/memorypool.go,
 // checkReserved).
 func (f *Fake) NoMemoryPool() {
@@ -481,7 +481,8 @@ func (f *Fake) NoMemoryPool() {
 	f.noPool = true
 }
 
-// checkReserved holds a container's memory_reserved to hangar's rules.
+// checkReserved holds a container's or a VM's memory_reserved to hangar's
+// rules.
 // f.mu is held.
 func (f *Fake) checkReserved(r *hangarcompute.Resources) error {
 	g := r.GetMemoryReserved()

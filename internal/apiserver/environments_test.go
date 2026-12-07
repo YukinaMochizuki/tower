@@ -139,6 +139,12 @@ func TestTargetsAreChecked(t *testing.T) {
 		"a share of a boost's memory reserved over 100%": func(t *targetsv1alpha1.Target) {
 			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoostMemoryReservedPercent: 101}
 		},
+		"a negative share of a machine's memory reserved": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{MachineMemoryReservedPercent: -1}
+		},
+		"a share of a machine's memory reserved over 100%": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{MachineMemoryReservedPercent: 101}
+		},
 	}
 	for what, mutate := range bad {
 		tg := hangarTarget("new")
@@ -396,6 +402,31 @@ func TestAnInstancesEnvironment(t *testing.T) {
 		_, err := sys.generic.Apply(t.Context(), registry.Instance, in)
 		if (tc.code == 0 && err != nil) || (tc.code != 0 && connect.CodeOf(err) != tc.code) {
 			t.Errorf("an instance of %s: %v, want %v", what, err, tc.code)
+		}
+	}
+}
+
+// TestAnInstancesReservation: an instance of either kind may reserve less
+// than its memory, a quantity below it.
+func TestAnInstancesReservation(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.fixtures()
+	sys := e.asSystem()
+	for _, kind := range []envv1alpha1.InstanceKind{envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER, envv1alpha1.InstanceKind_INSTANCE_KIND_VM} {
+		for reserved, code := range map[string]connect.Code{
+			"2048Mi": 0, "4Gi": connect.CodeInvalidArgument, "5Gi": connect.CodeInvalidArgument, "lots": connect.CodeInvalidArgument,
+		} {
+			name := strings.ToLower("r-" + strings.TrimPrefix(kind.String(), "INSTANCE_KIND_") + "-" + reserved)
+			in := &envv1alpha1.Instance{
+				Metadata: &metav1.ObjectMeta{Project: "web", Name: name},
+				Spec: &envv1alpha1.InstanceSpec{Target: "t1", Kind: kind, Image: "img",
+					Resources: &envv1alpha1.Resources{Cpu: "2", Memory: "4Gi", Disk: "20Gi"}, MemoryReserved: reserved},
+			}
+			_, err := sys.generic.Apply(t.Context(), registry.Instance, in)
+			if (code == 0 && err != nil) || (code != 0 && connect.CodeOf(err) != code) {
+				t.Errorf("a %v of 4Gi reserving %s: %v, want %v", kind, reserved, err, code)
+			}
 		}
 	}
 }

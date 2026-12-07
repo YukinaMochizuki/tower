@@ -297,6 +297,10 @@ func (f *Fake) vmApplied(vm *hangarcompute.VirtualMachine, isNew bool) error {
 	if err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
+	r := spec.GetResources()
+	if err := f.checkReserved(&hangarcompute.Resources{Memory: r.GetMemory(), MemoryReserved: r.GetMemoryReserved()}); err != nil {
+		return err
+	}
 	if err := f.memoryFitsLocked(vm.GetMetadata().GetName(), size); err != nil {
 		return err
 	}

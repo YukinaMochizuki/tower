@@ -106,8 +106,7 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 	if st.Phase == envv1alpha1.MachinePhase_MACHINE_PHASE_UNSPECIFIED {
 		st.Phase = envv1alpha1.MachinePhase_MACHINE_PHASE_PENDING
 	}
-	// The target as read, nil for one placed in this reconcile, which has no
-	// instance to resize yet.
+	// The target as read, or as placed in this reconcile.
 	var target *targetsv1alpha1.Target
 	if st.Target == "" {
 		t, reason, err := s.placedTarget(ctx, key.Project, spec.GetWorkstream())
@@ -118,7 +117,7 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 			not(envv1alpha1.MachinePhase_MACHINE_PHASE_UNPLACED, "Unplaced", reason)
 			return nil
 		}
-		st.Target = t.GetMetadata().GetName()
+		st.Target, target = t.GetMetadata().GetName(), t
 	} else if t, live, err := s.liveTarget(ctx, st.Target); err != nil {
 		return err
 	} else if !live {
@@ -192,12 +191,13 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 		if err := s.goldenUsed(ctx, key.Project, st.Golden); err != nil {
 			return err
 		}
+		res := withDefaults(envv1alpha1.InstanceKind_INSTANCE_KIND_VM, spec.GetResources())
 		_, err := s.backend(registry.Instance).Create(s.system(ctx), &envv1alpha1.Instance{
 			Metadata: &metav1.ObjectMeta{Project: key.Project, Name: name, OwnerReferences: []*metav1.OwnerReference{ownedBy(registry.Machine, m)}},
 			Spec: &envv1alpha1.InstanceSpec{
 				Target: st.Target, Kind: envv1alpha1.InstanceKind_INSTANCE_KIND_VM, Image: inputs.GetBaseImage(), DiskGolden: st.Golden,
 				Network: spec.GetWorkstream(), Alias: alias, ExposePorts: spec.GetBlueprint().GetExposePorts(),
-				Resources: withDefaults(envv1alpha1.InstanceKind_INSTANCE_KIND_VM, spec.GetResources()), RunState: desired,
+				Resources: res, RunState: desired, MemoryReserved: machineMemoryReserved(target, m, res.GetMemory()),
 			},
 		})
 		if err != nil && connect.CodeOf(err) != connect.CodeAlreadyExists {
@@ -228,6 +228,14 @@ func (s *Server) machineSteps(ctx context.Context, key controller.Key, m *envv1a
 		updated.Spec.RunState = desired
 		if resize {
 			updated.Spec.Resources = want
+		}
+		// What it reserves as the target's settings say now, taken as it starts
+		// again from stopped or restarts at a new size, whose memory its old
+		// reservation may be above. A running VM is written to only for one of
+		// those, or to stop it, so its reservation never changes on its own,
+		// which would restart it.
+		if in.GetSpec().GetRunState() == envv1alpha1.RunState_RUN_STATE_STOPPED || resize {
+			updated.Spec.MemoryReserved = machineMemoryReserved(target, m, updated.GetSpec().GetResources().GetMemory())
 		}
 		res, err := s.backend(registry.Instance).Apply(s.system(ctx), updated)
 		if err != nil {

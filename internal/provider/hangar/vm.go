@@ -341,8 +341,8 @@ func (t *Target) vmSpec(in *envv1alpha1.Instance, name, network string) *hangarc
 	if spec.GetRunState() == envv1alpha1.RunState_RUN_STATE_STOPPED {
 		s.RunState = hangarcompute.VirtualMachineRunState_VIRTUAL_MACHINE_RUN_STATE_STOPPED
 	}
-	if r := spec.GetResources(); r.GetCpu() != "" || r.GetMemory() != "" {
-		s.Resources = &hangarcompute.VirtualMachineResources{Cpu: r.GetCpu(), Memory: r.GetMemory()}
+	if r := spec.GetResources(); r.GetCpu() != "" || r.GetMemory() != "" || spec.GetMemoryReserved() != "" {
+		s.Resources = &hangarcompute.VirtualMachineResources{Cpu: r.GetCpu(), Memory: r.GetMemory(), MemoryReserved: spec.GetMemoryReserved()}
 	}
 	s.Interfaces = interfaces(network, spec.GetAlias())
 	return s

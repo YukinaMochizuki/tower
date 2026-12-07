@@ -121,6 +121,16 @@ func boostMemoryReserved(t *targetsv1alpha1.Target, memory string) string {
 	return memoryReservedShare(t, memory, settingsOf(t).boostMemoryReservedPercent)
 }
 
+// machineMemoryReserved is the memory_reserved of machine m's VM of memory
+// on target t: by its machine_memory_reserved_percent when m's blueprint
+// has shared_memory, else empty (memoryReservedShare).
+func machineMemoryReserved(t *targetsv1alpha1.Target, m *envv1alpha1.Machine, memory string) string {
+	if !m.GetSpec().GetBlueprint().GetSharedMemory() {
+		return ""
+	}
+	return memoryReservedShare(t, memory, settingsOf(t).machineMemoryReservedPercent)
+}
+
 // memoryReservedShare is percent of memory on target t, rounded up to a
 // whole step and at least minMemoryReserved; empty when that is all of
 // its memory, on a target that is not hangar's, or for a memory that is no
@@ -189,9 +199,9 @@ type settings struct {
 	// may hold, and how long one nothing runs on is kept.
 	boostResources, boostMax, boostBudget boostSize
 	boostIdle, boostStartTimeout          time.Duration
-	// The share of a box's and of a boost's memory each reserves, in
-	// percent: 100 is all of it (memoryReservedShare).
-	boxMemoryReservedPercent, boostMemoryReservedPercent int32
+	// The share of a box's, a boost's and a shared machine's memory each
+	// reserves, in percent: 100 is all of it (memoryReservedShare).
+	boxMemoryReservedPercent, boostMemoryReservedPercent, machineMemoryReservedPercent int32
 }
 
 func settingsOf(t *targetsv1alpha1.Target) settings {
@@ -206,13 +216,16 @@ func settingsOf(t *targetsv1alpha1.Target) settings {
 		rootGrowThreshold: DefaultBoxRootDiskGrowThreshold, rootGrowStep: DefaultBoxRootDiskGrowStep,
 		boostResources: defaultBoostResources, boostMax: defaultBoostMax, boostBudget: defaultBoostBudget,
 		boostIdle: DefaultBoostIdle, boostStartTimeout: DefaultBoostStartTimeout,
-		boxMemoryReservedPercent: 100, boostMemoryReservedPercent: 100,
+		boxMemoryReservedPercent: 100, boostMemoryReservedPercent: 100, machineMemoryReservedPercent: 100,
 	}
 	if p := set.GetBoxMemoryReservedPercent(); p >= 1 && p <= 100 {
 		s.boxMemoryReservedPercent = p
 	}
 	if p := set.GetBoostMemoryReservedPercent(); p >= 1 && p <= 100 {
 		s.boostMemoryReservedPercent = p
+	}
+	if p := set.GetMachineMemoryReservedPercent(); p >= 1 && p <= 100 {
+		s.machineMemoryReservedPercent = p
 	}
 	// Read as a whole, as validateTarget checks them: one setting that
 	// does not hold with the others leaves all of them tower's.
