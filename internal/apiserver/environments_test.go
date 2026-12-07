@@ -133,6 +133,12 @@ func TestTargetsAreChecked(t *testing.T) {
 		"a share of memory reserved over 100%": func(t *targetsv1alpha1.Target) {
 			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 101}
 		},
+		"a negative share of a boost's memory reserved": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoostMemoryReservedPercent: -1}
+		},
+		"a share of a boost's memory reserved over 100%": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoostMemoryReservedPercent: 101}
+		},
 	}
 	for what, mutate := range bad {
 		tg := hangarTarget("new")

@@ -2,9 +2,11 @@ package apiserver_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
@@ -35,7 +37,8 @@ func (w *world) setReservedPercent(percent int32) {
 
 // TestABoxReservesTheTargetsShareOfItsMemory: on a hangar target with
 // box_memory_reserved_percent a box's instance reserves that share of its
-// memory, and its boost all of its own.
+// memory, and its boost, with boost_memory_reserved_percent unset, all of
+// its own.
 func TestABoxReservesTheTargetsShareOfItsMemory(t *testing.T) {
 	t.Parallel()
 	w := boostWorld(t, &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 25})
@@ -46,8 +49,91 @@ func TestABoxReservesTheTargetsShareOfItsMemory(t *testing.T) {
 	w.start(boostOn("dev", "sleep"))
 	b := w.waitBoost("dev", envv1alpha1.BoostPhase_BOOST_PHASE_READY)
 	in, _ := w.instance(b.GetStatus().GetInstance())
-	if g := in.GetSpec().GetMemoryReserved(); g != "" {
-		t.Errorf("the boost's instance reserves %q of %s, want all of it", g, in.GetSpec().GetResources().GetMemory())
+	if g := in.GetSpec().GetMemoryReserved(); g != "" || b.GetSpec().GetMemoryReserved() != "" {
+		t.Errorf("the boost reserves %q, its instance %q of %s, want all of it", b.GetSpec().GetMemoryReserved(), g, in.GetSpec().GetResources().GetMemory())
+	}
+	w.wantBoostUsage("a boost reserving all of its memory", "8", "8192Mi", "16384Mi", 0)
+}
+
+// TestABoostReservesTheTargetsShareOfItsMemory: on a hangar target with
+// boost_memory_reserved_percent, a boost and its instance reserve that
+// share of its memory, and the target's status counts it so against the
+// budget, with its memory in full beside it.
+func TestABoostReservesTheTargetsShareOfItsMemory(t *testing.T) {
+	t.Parallel()
+	w := boostWorld(t, &targetsv1alpha1.TargetSettings{BoostMemoryReservedPercent: 50})
+	box := w.readyBox("dev")
+	if g := w.reservedOf(box); g != "" {
+		t.Errorf("the box reserves %q, want all of its memory: box_memory_reserved_percent is unset", g)
+	}
+	w.start(boostOn("dev", "sleep"))
+	b := w.waitBoost("dev", envv1alpha1.BoostPhase_BOOST_PHASE_READY)
+	in, _ := w.instance(b.GetStatus().GetInstance())
+	if b.GetSpec().GetMemoryReserved() != "4096Mi" || in.GetSpec().GetMemoryReserved() != "4096Mi" || in.GetSpec().GetResources().GetMemory() != "8192Mi" {
+		t.Errorf("the boost reserves %q, its instance %q of %s; want 4096Mi of 8192Mi",
+			b.GetSpec().GetMemoryReserved(), in.GetSpec().GetMemoryReserved(), in.GetSpec().GetResources().GetMemory())
+	}
+	w.wantBoostUsage("a boost reserving half of its memory", "8", "4096Mi", "16384Mi", 0)
+	testutil.Eventually(t, "its memory in full in the target's status", func() (bool, string) {
+		o, err := w.get(registry.Target, "", "t1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		u := o.(*targetsv1alpha1.Target).GetStatus().GetBoosts()
+		return u.GetMemoryInFull() == "8192Mi", u.String()
+	})
+}
+
+// sharedBoostWorld is a hangar target whose boosts reserve half their
+// memory, with a budget no boost here is bounded by, and boxes a and b
+// ready.
+func sharedBoostWorld(t *testing.T) *world {
+	t.Helper()
+	w := boostWorld(t, &targetsv1alpha1.TargetSettings{
+		BoostMemoryReservedPercent: 50, BoostBudget: &targetsv1alpha1.BoostSize{Cpu: "32", Memory: "64Gi"},
+	})
+	w.readyBox("a")
+	w.readyBox("b")
+	return w
+}
+
+// TestASharedBoostFitsThePlanByWhatItReserves: a Plan with 5Gi left to
+// reserve takes a boost of 8Gi that reserves 4Gi, which it could not take
+// were all of its memory counted.
+func TestASharedBoostFitsThePlanByWhatItReserves(t *testing.T) {
+	t.Parallel()
+	w := sharedBoostWorld(t)
+	w.setCapacity(&targetsv1alpha1.Capacity{CpuFree: "24", Cpus: 24, MemoryFree: "5Gi", MemoryTotal: "64Gi", MemoryCeilingFree: "40Gi", MemoryCeilingTotal: "128Gi"})
+	res, err := w.ask(boostOf(boostOn("a", "true"), "8", "8Gi"))
+	if err != nil || res.GetPending().GetReason() != envv1alpha1.PendingReason_PENDING_REASON_BOOST_STARTING {
+		t.Fatalf("a boost reserving 4Gi of 8Gi on a Plan with 5Gi to reserve: %v, %v; want its boost made", res, err)
+	}
+}
+
+// TestASharedBoostIsHeldToThePlansMemoryCeiling: a boost's memory in full
+// is held to the Plan's memory ceiling left: one the ceiling cannot take
+// even with no boost held is refused, and one it can once another boost
+// goes waits, each saying so in the ceiling's words.
+func TestASharedBoostIsHeldToThePlansMemoryCeiling(t *testing.T) {
+	t.Parallel()
+	w := sharedBoostWorld(t)
+	w.setCapacity(&targetsv1alpha1.Capacity{CpuFree: "24", Cpus: 24, MemoryFree: "20Gi", MemoryTotal: "64Gi", MemoryCeilingFree: "6Gi", MemoryCeilingTotal: "6Gi"})
+	_, err := w.ask(boostOf(boostOn("a", "true"), "8", "8Gi"))
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), "under its memory ceiling") {
+		t.Errorf("a boost of 8Gi under a memory ceiling of 6Gi: %v, want refused, naming the ceiling", err)
+	}
+
+	// 12Gi left in full: a's boost, 8Gi, fits, and b's, beside it, waits.
+	w.setCapacity(&targetsv1alpha1.Capacity{CpuFree: "24", Cpus: 24, MemoryFree: "20Gi", MemoryTotal: "64Gi", MemoryCeilingFree: "12Gi", MemoryCeilingTotal: "16Gi"})
+	res, err := w.ask(boostOf(boostOn("a", "true"), "8", "8Gi"))
+	if err != nil || res.GetPending().GetReason() != envv1alpha1.PendingReason_PENDING_REASON_BOOST_STARTING {
+		t.Fatalf("a's boost with 12Gi left in full: %v, %v; want it made", res, err)
+	}
+	w.waitBoost("a", envv1alpha1.BoostPhase_BOOST_PHASE_READY)
+	res, err = w.ask(boostOf(boostOn("b", "true"), "8", "8Gi"))
+	if err != nil || res.GetPending().GetReason() != envv1alpha1.PendingReason_PENDING_REASON_QUEUED_BUDGET ||
+		!strings.Contains(res.GetPending().GetMessage(), "under its memory ceiling") {
+		t.Errorf("b's boost beside a's, 4Gi left in full: %v, %v; want queued, naming the ceiling", res, err)
 	}
 }
 

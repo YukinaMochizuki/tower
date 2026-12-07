@@ -329,9 +329,10 @@ What is accepted and built, in the API's terms:
   that does not look at `lost` takes it as failed.
 - **Settings** on the Target: `boost_resources` (default 8 vCPU, 8Gi),
   `boost_max` (8 vCPU, 16Gi), `boost_budget` (16 vCPU, 16Gi),
-  `boost_idle` (10 minutes) and `boost_start_timeout` (15 minutes: four
+  `boost_idle` (10 minutes), `boost_start_timeout` (15 minutes: four
   devcontainer setup steps at their 3-minute bound, and 3 minutes for the
-  instance's start and the checkouts). A boost fits when the target's
+  instance's start and the checkouts) and `boost_memory_reserved_percent`
+  (unset, all of a boost's memory; below). A boost fits when the target's
   boosts with it stay within `boost_budget`, or the target holds none
   (so a budget below one boost lets one at a time), and when it fits the
   Plan's quota left as the target reports it (`Capacity.memory_free`,
@@ -343,6 +344,37 @@ What is accepted and built, in the API's terms:
   until the first report after it booted (its image pulled): a start
   queued meanwhile may wait that long for room it could have had, and
   never takes room the Plan does not have.
+- **A boost may share its memory** (decided with the human,
+  2026-12-07). With the Target's `boost_memory_reserved_percent`, a
+  boost on a hangar target reserves that share of its memory, by the
+  rule a box's reservation follows (`box_memory_reserved_percent`:
+  whole 256Mi, 512Mi at least), and shares the rest with the tenant's
+  other machines as a pool (hangar: `docs/decisions/memory-pool.md`).
+  Unset or 100, it reserves all of it, as before. The share is taken as
+  the boost is made and kept in its spec (`BoostSpec.memory_reserved`),
+  since a boost is never resized; a setting changed applies to the next
+  boost made. A boost counts against `boost_budget` and the Plan's
+  memory (`Capacity.memory_free`, which in a pool counts what machines
+  reserve) by what it reserves, so the memory a boost would leave unused
+  lets more boosts run at once where memory, not vCPUs, held them back
+  (its vCPUs still count in full: the default budget's 16 vCPU take two
+  default boosts either way); and against the Plan's memory ceiling
+  (`Capacity.memory_ceiling_free`, `memory_limit_percent` of the Plan's
+  memory less the memory of its machines in full, reported for a Plan
+  whose `memory_limit_percent` is above 100) by all of its memory, which
+  hangar would otherwise refuse it for.
+  The target's status says both (`BoostUsage.held`, by reservation, and
+  `memory_in_full`). A boost was first kept Dedicated because a
+  machine's share of the CPUs follows what it reserves; but that share
+  splits the CPUs only under full load, and with CPUs idle a machine
+  uses them up to its vCPUs (hangar: `docs/decisions/node-agent.md`,
+  "CPU shares"), and the host measured was idle nine-tenths of the time
+  ("Context"). What
+  a Shared boost does risk is a job that takes memory faster than its
+  balloon gives it back while the pool is short: it may be killed for
+  memory in the guest, and is then routed, as any OOM, to a boost 1.5
+  times its peak, which reserves the same share. A Shared boost also
+  starts some seconds later, its guest waiting for its reservation.
 - **The queue is in the apiserver's memory**, per target, admitted in
   order and stopping at the first that does not fit, so a large boost is
   not passed forever. An apiserver restarted loses it: a ticket it no

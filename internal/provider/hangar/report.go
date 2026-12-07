@@ -119,6 +119,17 @@ func quota(p *hangartenancy.Project, facts []*targetsv1alpha1.Fact) (*targetsv1a
 			c.MemoryTotal = quantity.FormatMemory(total)
 			c.MemoryFree = quantity.FormatMemory(total - min(used, total))
 		}
+		// A pool: memory counts what machines reserve, and their memory in
+		// full may come to memory_limit_percent of it.
+		if p := lim.GetMemoryLimitPercent(); terr == nil && p > 100 {
+			// As hangar counts it (internal/apiserver/quota.go, memoryCeiling).
+			ceiling := total * uint64(p) / 100
+			inFull, err := quantity.Bytes(or(use.GetMemoryCeiling(), "0"))
+			if err == nil {
+				c.MemoryCeilingTotal = quantity.FormatMemory(ceiling)
+				c.MemoryCeilingFree = quantity.FormatMemory(ceiling - min(inFull, ceiling))
+			}
+		}
 	}
 	if lim.Cpu != nil {
 		if cpus, err := quantity.CPU(lim.GetCpu()); err == nil {

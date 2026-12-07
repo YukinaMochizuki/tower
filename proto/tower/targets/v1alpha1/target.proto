@@ -167,11 +167,21 @@ message TargetSettings {
   // its memory. hangar refuses a reservation below memory unless the
   // tenant's plan has a memory_limit_percent above 100 and its billing
   // account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so.
-  // A box takes it as it is made or starts again from stopped; a boost and
-  // a warm golden's builder always reserve all of theirs. A machine shares
-  // the CPUs by what it reserves, so a box that reserves less runs slower
-  // when the CPUs are busy. On a hostd target it does not apply.
+  // A box takes it as it is made or starts again from stopped; a boost
+  // takes boost_memory_reserved_percent, and a warm golden's builder always
+  // reserves all of its memory. A machine shares the CPUs by what it
+  // reserves, so a box that reserves less runs slower when the host's CPUs
+  // are all busy. On a hostd target it does not apply.
   int32 box_memory_reserved_percent = 23;
+  // The same for a boost: on a hangar target, the share of a boost's
+  // memory its container reserves, a whole percentage from 1 to 100, in
+  // whole 256Mi and 512Mi at least; unset or 100, a boost reserves all of
+  // its memory. A boost takes it as it is made, and holds boost_budget
+  // and the Plan's memory by what it reserves, and the Plan's memory
+  // ceiling (memory_limit_percent of its memory) by all of its memory
+  // (docs/decisions/boost.md). hangar refuses it as it does a box's, and a
+  // boost it refuses fails, saying so. On a hostd target it does not apply.
+  int32 boost_memory_reserved_percent = 24;
 }
 
 // BoostSize is an amount of cpu and memory, as quantities such as "8" and
@@ -231,6 +241,7 @@ message BoostUsage {
   // The cpu and memory of every boost that holds room, as admission counts
   // it: each not FAILED, whether being made, READY, or being deleted until
   // it is gone.
+  // A boost's memory counts as what it reserves (BoostSpec.memory_reserved).
   BoostSize held = 1;
   // settings.boost_budget, or tower's default when it is unset.
   BoostSize budget = 2;
@@ -240,6 +251,9 @@ message BoostUsage {
   // in memory, so a restarted apiserver counts none until their callers
   // ask again.
   int32 queued = 3;
+  // The memory of the same boosts in full, what they may grow to: held's
+  // memory when every boost reserves all of its own.
+  string memory_in_full = 4;
 }
 
 // Capacity is the target's room, as quantities.
@@ -253,6 +267,17 @@ message Capacity {
   // its Plan's limit less what its running machines count. Empty is not
   // known.
   string cpu_free = 6;
+  // On a hangar target whose tenant's machines share its memory as a pool
+  // (a Plan memory_limit_percent above 100), memory_total and memory_free
+  // count what machines reserve; these count their memory in full, which
+  // may come to memory_limit_percent of memory_total (hangar:
+  // docs/decisions/memory-pool.md). Reported when the Plan's
+  // memory_limit_percent is above 100, empty otherwise. A tenant paying as
+  // it goes has no pool whatever its percent, which the project tower reads
+  // does not say: its machines then count all their memory in both, and
+  // this room is never less than memory_free.
+  string memory_ceiling_total = 7;
+  string memory_ceiling_free = 8;
 }
 
 // Usage is what holds the target's disk, by what it is for.

@@ -290,18 +290,37 @@ quota's `memory` counts what running machines reserve, and
 reserves all of its memory. A box takes the setting as it is made or
 starts again from stopped (after `idle_stop_after`, or Wake), never while
 it runs, so after it is set the boxes running reserve in full until they
-next stop. A boost and a warm golden's builder always reserve in full,
-and so does the system container. On a tenant that has no pool, hangar
-refuses a box reserving less, and the box fails saying so. Unset the
-setting there; a box that already failed keeps its refused reservation
-until its `spec.run_state` is set to STOPPED and back to RUNNING, which
-starts it again under the setting, or until it is deleted. What a box
-gives up: it boots 4 to 6 seconds slower (its
-guest waits for its reservation), a process in it may be killed for
-memory when the pool runs short (the whole machine only as hangar's
-backstop, `OOMKilled`), and its share of the CPUs follows its
-reservation, so it runs slower than a box that reserves in full when the
-CPUs are busy.
+next stop. A warm golden's builder always reserves in full, and so does
+the system container. On a tenant that has no pool, hangar refuses a
+box reserving less, and the box fails saying so. Unset the setting
+there; a box that already failed keeps its refused reservation until its
+`spec.run_state` is set to STOPPED and back to RUNNING, which starts it
+again under the setting, or until it is deleted. What a box gives up: it
+boots 4 to 6 seconds slower (its guest waits for its reservation), a
+process in it may be killed for memory when the pool runs short (the
+whole machine only as hangar's backstop, `OOMKilled`), and its share of
+the CPUs follows its reservation, so it runs slower than a box that
+reserves in full when all of the host's CPUs are busy; with CPUs idle, it
+uses them up to its vCPUs (hangar: `docs/decisions/node-agent.md`, "CPU
+shares").
+
+A boost reserves by `boost_memory_reserved_percent` the same way, such
+as 50 (4096Mi of the default 8 vCPU, 8Gi boost), as it is made; unset, it
+reserves in full. It counts what it reserves against `boost_budget`'s
+memory and the quota's `memory`, and its memory in full against `memory`
+times `memory_limit_percent`; its vCPUs count in full, against
+`boost_budget`'s cpu and the quota's `cpu`. So the setting lets more
+boosts run at once only where memory was what held them back: with the
+default budget of 16 vCPU and 16Gi, two default boosts fill its vCPUs
+either way, and four at 50% need `boost_budget` raised to 32 vCPU, and a
+Plan `cpu` with room for them (or a CPU pool, hangar:
+`docs/decisions/cpu-pool.md`). Without that, what the setting saves is the
+node's memory, which the tenant's other machines can then use. On a
+tenant that has no pool, leave it unset as for boxes: hangar refuses the
+boost, which fails saying so, and each boosted start of its box makes
+another that fails the same way until the setting is unset. The
+trade-off is a box's (above), and why it is worth it for a boost is in
+`docs/decisions/boost.md`.
 
 The other limits a Plan sets, per target: a network per workstream
 plus the system container's; a network endpoint per workstream network;

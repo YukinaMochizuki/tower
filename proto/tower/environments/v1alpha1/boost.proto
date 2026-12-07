@@ -41,6 +41,11 @@ message BoostSpec {
   // The Target it runs on, its box's: what its target's boost_budget
   // counts it against.
   string target = 3 [(tower.meta.v1.field).immutable = true];
+  // The memory its instance reserves, below resources.memory, as a
+  // quantity such as "4Gi"; empty, all of it. tower sets it as the boost is
+  // made, from its target's boost_memory_reserved_percent, and counts the
+  // boost against boost_budget and the Plan's memory by it.
+  string memory_reserved = 4 [(tower.meta.v1.field).immutable = true];
 }
 
 // BoostPhase is where a boost is in its life.

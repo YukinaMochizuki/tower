@@ -954,12 +954,19 @@ func TestABoostStepBacksOff(t *testing.T) {
 // the world's now: cpu and memory left of a whole.
 func (w *world) setPlan(cpuFree, memoryFree string, cpus int32, memoryTotal string) {
 	w.t.Helper()
+	w.setCapacity(&targetsv1alpha1.Capacity{CpuFree: cpuFree, MemoryFree: memoryFree, Cpus: cpus, MemoryTotal: memoryTotal})
+}
+
+// setCapacity writes the target's report of its Plan, c, at the world's
+// now.
+func (w *world) setCapacity(c *targetsv1alpha1.Capacity) {
+	w.t.Helper()
 	o, err := w.get(registry.Target, "", "t1")
 	if err != nil {
 		w.t.Fatal(err)
 	}
 	st := proto.Clone(o.(*targetsv1alpha1.Target).GetStatus()).(*targetsv1alpha1.TargetStatus)
-	st.Capacity = &targetsv1alpha1.Capacity{CpuFree: cpuFree, MemoryFree: memoryFree, Cpus: cpus, MemoryTotal: memoryTotal}
+	st.Capacity = c
 	st.LastReportTime = timestamppb.New(w.clock.Now())
 	if _, err := w.asSystem().generic.UpdateStatus(w.t.Context(), registry.Target, client.Key{Name: "t1"}, st, nil); err != nil {
 		w.t.Fatal(err)

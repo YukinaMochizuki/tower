@@ -163,7 +163,11 @@
         },
         "held": {
           "$ref": "#/$defs/tower.targets.v1alpha1.BoostSize",
-          "description": "The cpu and memory of every boost that holds room, as admission counts it: each not FAILED, whether being made, READY, or being deleted until it is gone."
+          "description": "The cpu and memory of every boost that holds room, as admission counts it: each not FAILED, whether being made, READY, or being deleted until it is gone. A boost's memory counts as what it reserves (BoostSpec.memory_reserved)."
+        },
+        "memoryInFull": {
+          "description": "The memory of the same boosts in full, what they may grow to: held's memory when every boost reserves all of its own.",
+          "type": "string"
         },
         "queued": {
           "description": "The boosted starts waiting for room in the budget or the Plan, not yet admitted; a start waiting for its box's own boost to go (being deleted, FAILED, or smaller than asked) is not one. tower holds them in memory, so a restarted apiserver counts none until their callers ask again.",
@@ -189,6 +193,13 @@
           "type": "string"
         },
         "diskTotal": {
+          "type": "string"
+        },
+        "memoryCeilingFree": {
+          "type": "string"
+        },
+        "memoryCeilingTotal": {
+          "description": "On a hangar target whose tenant's machines share its memory as a pool (a Plan memory_limit_percent above 100), memory_total and memory_free count what machines reserve; these count their memory in full, which may come to memory_limit_percent of memory_total (hangar: docs/decisions/memory-pool.md). Reported when the Plan's memory_limit_percent is above 100, empty otherwise. A tenant paying as it goes has no pool whatever its percent, which the project tower reads does not say: its machines then count all their memory in both, and this room is never less than memory_free.",
           "type": "string"
         },
         "memoryFree": {
@@ -301,6 +312,11 @@
           "$ref": "#/$defs/tower.targets.v1alpha1.BoostSize",
           "description": "The largest boost a process may ask for; unset, 8 vCPU and 16Gi."
         },
+        "boostMemoryReservedPercent": {
+          "description": "The same for a boost: on a hangar target, the share of a boost's memory its container reserves, a whole percentage from 1 to 100, in whole 256Mi and 512Mi at least; unset or 100, a boost reserves all of its memory. A boost takes it as it is made, and holds boost_budget and the Plan's memory by what it reserves, and the Plan's memory ceiling (memory_limit_percent of its memory) by all of its memory (docs/decisions/boost.md). hangar refuses it as it does a box's, and a boost it refuses fails, saying so. On a hostd target it does not apply.",
+          "format": "int32",
+          "type": "integer"
+        },
         "boostResources": {
           "$ref": "#/$defs/tower.targets.v1alpha1.BoostSize",
           "description": "A boost's size when a process asks for one without a size (\"on\"), as cpu and memory; unset, 8 vCPU and 8Gi. A boost is a short-lived larger instance of a box's that heavy jobs run on, on a hangar target alone (docs/decisions/boost.md). Each size is within hangar's shapes: 512Mi to 8Gi of memory per vCPU."
@@ -315,7 +331,7 @@
           "type": "string"
         },
         "boxMemoryReservedPercent": {
-          "description": "On a hangar target, the share of a box's memory it is guaranteed, a whole percentage from 1 to 100: its container reserves that much of its memory in whole 256Mi, 512Mi at least, and shares the rest with the tenant's other machines as a pool (hangar: docs/decisions/memory-pool.md); unset or 100, a box reserves all of its memory. hangar refuses a reservation below memory unless the tenant's plan has a memory_limit_percent above 100 and its billing account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so. A box takes it as it is made or starts again from stopped; a boost and a warm golden's builder always reserve all of theirs. A machine shares the CPUs by what it reserves, so a box that reserves less runs slower when the CPUs are busy. On a hostd target it does not apply.",
+          "description": "On a hangar target, the share of a box's memory it is guaranteed, a whole percentage from 1 to 100: its container reserves that much of its memory in whole 256Mi, 512Mi at least, and shares the rest with the tenant's other machines as a pool (hangar: docs/decisions/memory-pool.md); unset or 100, a box reserves all of its memory. hangar refuses a reservation below memory unless the tenant's plan has a memory_limit_percent above 100 and its billing account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so. A box takes it as it is made or starts again from stopped; a boost takes boost_memory_reserved_percent, and a warm golden's builder always reserves all of its memory. A machine shares the CPUs by what it reserves, so a box that reserves less runs slower when the host's CPUs are all busy. On a hostd target it does not apply.",
           "format": "int32",
           "type": "integer"
         },

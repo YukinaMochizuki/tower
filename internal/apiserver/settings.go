@@ -100,31 +100,41 @@ const (
 // defaultResources' container memory.
 const DefaultHangarBoxMemory = "2Gi"
 
-// A box's least memory reserved below its memory, and the step a
-// reservation is a whole number of, as hangar takes one (hangar:
+// A box's or a boost's least memory reserved below its memory, and the
+// step a reservation is a whole number of, as hangar takes one (hangar:
 // internal/apiserver/memorypool.go, checkReserved); the least is above
 // hangar's, so a box that idles keeps what it idles in.
 const (
-	minBoxMemoryReserved  = 512 << 20
-	boxMemoryReservedStep = 256 << 20
+	minMemoryReserved  = 512 << 20
+	memoryReservedStep = 256 << 20
 )
 
-// boxMemoryReserved is the memory_reserved of a box of memory on target t:
-// the target's box_memory_reserved_percent of it, rounded up to a whole
-// step and at least minBoxMemoryReserved; empty when that is all of its
-// memory, on a target that is not hangar's, or for a memory that is no
-// quantity, which reserves all of it.
+// boxMemoryReserved is the memory_reserved of a box of memory on target t,
+// by its box_memory_reserved_percent (memoryReservedShare).
 func boxMemoryReserved(t *targetsv1alpha1.Target, memory string) string {
+	return memoryReservedShare(t, memory, settingsOf(t).boxMemoryReservedPercent)
+}
+
+// boostMemoryReserved is the memory_reserved of a boost of memory on target
+// t, by its boost_memory_reserved_percent (memoryReservedShare).
+func boostMemoryReserved(t *targetsv1alpha1.Target, memory string) string {
+	return memoryReservedShare(t, memory, settingsOf(t).boostMemoryReservedPercent)
+}
+
+// memoryReservedShare is percent of memory on target t, rounded up to a
+// whole step and at least minMemoryReserved; empty when that is all of
+// its memory, on a target that is not hangar's, or for a memory that is no
+// quantity, which reserves all of it.
+func memoryReservedShare(t *targetsv1alpha1.Target, memory string, percent int32) string {
 	if t.GetSpec().GetHangar() == nil {
 		return ""
 	}
-	percent := settingsOf(t).boxMemoryReservedPercent
 	m, err := quantity.Bytes(memory)
 	if err != nil || percent >= 100 {
 		return ""
 	}
-	const per = 100 * boxMemoryReservedStep
-	reserved := max((m*uint64(percent)+per-1)/per*boxMemoryReservedStep, minBoxMemoryReserved)
+	const per = 100 * memoryReservedStep
+	reserved := max((m*uint64(percent)+per-1)/per*memoryReservedStep, minMemoryReserved)
 	if reserved >= m {
 		return ""
 	}
@@ -179,9 +189,9 @@ type settings struct {
 	// may hold, and how long one nothing runs on is kept.
 	boostResources, boostMax, boostBudget boostSize
 	boostIdle, boostStartTimeout          time.Duration
-	// The share of a box's memory it reserves, in percent: 100 is all of
-	// it (boxMemoryReserved).
-	boxMemoryReservedPercent int32
+	// The share of a box's and of a boost's memory each reserves, in
+	// percent: 100 is all of it (memoryReservedShare).
+	boxMemoryReservedPercent, boostMemoryReservedPercent int32
 }
 
 func settingsOf(t *targetsv1alpha1.Target) settings {
@@ -196,10 +206,13 @@ func settingsOf(t *targetsv1alpha1.Target) settings {
 		rootGrowThreshold: DefaultBoxRootDiskGrowThreshold, rootGrowStep: DefaultBoxRootDiskGrowStep,
 		boostResources: defaultBoostResources, boostMax: defaultBoostMax, boostBudget: defaultBoostBudget,
 		boostIdle: DefaultBoostIdle, boostStartTimeout: DefaultBoostStartTimeout,
-		boxMemoryReservedPercent: 100,
+		boxMemoryReservedPercent: 100, boostMemoryReservedPercent: 100,
 	}
 	if p := set.GetBoxMemoryReservedPercent(); p >= 1 && p <= 100 {
 		s.boxMemoryReservedPercent = p
+	}
+	if p := set.GetBoostMemoryReservedPercent(); p >= 1 && p <= 100 {
+		s.boostMemoryReservedPercent = p
 	}
 	// Read as a whole, as validateTarget checks them: one setting that
 	// does not hold with the others leaves all of them tower's.
