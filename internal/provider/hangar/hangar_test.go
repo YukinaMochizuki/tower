@@ -703,6 +703,37 @@ func TestWhatTheTargetBuildsIsNamedAsHangarPullsIt(t *testing.T) {
 	}
 }
 
+// contextOf is a build context of a Dockerfile alone.
+func contextOf(df string) *bytes.Buffer {
+	var b bytes.Buffer
+	tw := tar.NewWriter(&b)
+	_ = tw.WriteHeader(&tar.Header{Name: "Dockerfile", Mode: 0o644, Size: int64(len(df))})
+	_, _ = tw.Write([]byte(df))
+	_ = tw.Close()
+	return &b
+}
+
+// TestABuildFromAnImageTheTargetBuiltReadsIt: a build FROM an image the
+// target built, by the name BuildImage answered (the one hangar pulls by,
+// for which the system container holds no login), reads it from the
+// registry by the name the container pushes to, as an add-on layer over a
+// box's own build is made.
+func TestABuildFromAnImageTheTargetBuiltReadsIt(t *testing.T) {
+	w, _ := newWorld(t, nil)
+	ctx := t.Context()
+	base, err := w.Target.BuildImage(ctx, provider.BuildRequest{Context: contextOf("FROM registry.example.com/base@sha256:00\nENV BASE=1\nUSER 7\n"), Repository: "web/box"})
+	if err != nil || !strings.HasPrefix(base, "registry.example.com/web/box@sha256:") {
+		t.Fatalf("built %q, %v; want it by registry.example.com", base, err)
+	}
+	layer, err := w.Target.BuildImage(ctx, provider.BuildRequest{Context: contextOf("FROM " + base + "\nUSER root\nENV LAYER=1\nUSER 7\n"), Repository: "web/box"})
+	if err != nil {
+		t.Fatalf("a build FROM %s: %v", base, err)
+	}
+	if cfg, err := w.Target.ResolveImage(ctx, layer); err != nil || !slices.Contains(cfg.Env, "BASE=1") || !slices.Contains(cfg.Env, "LAYER=1") {
+		t.Errorf("resolved %s as %+v, %v; want it over the image built first", layer, cfg, err)
+	}
+}
+
 // TestTheSweepKeepsWhatAGoldenNeeds: a golden's image is kept while a
 // Golden names it, or while the instance it is captured from is there,
 // and goes once neither holds.

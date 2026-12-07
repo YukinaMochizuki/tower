@@ -159,9 +159,10 @@ func (l Login) env() map[string]string {
 
 // Build builds a context, a tar, or with mirror set the mirror's work tree
 // at ref, and pushes the image to the registry with login, returning its
-// reference by digest.
-func (o Ops) Build(ctx context.Context, spec driver.BuildSpec, mirror, ref string, login Login) (string, error) {
-	h := Header{Op: OpBuild, Repository: spec.Repository, Dir: spec.Dir, Dockerfile: spec.Dockerfile, Mirror: mirror, Ref: ref, Env: login.env()}
+// reference by digest. An image the Dockerfile names by registryHost, the
+// registry's other name if it has one, is read by the container's.
+func (o Ops) Build(ctx context.Context, spec driver.BuildSpec, mirror, ref, registryHost string, login Login) (string, error) {
+	h := Header{Op: OpBuild, Repository: spec.Repository, Dir: spec.Dir, Dockerfile: spec.Dockerfile, Mirror: mirror, Ref: ref, RegistryHost: registryHost, Env: login.env()}
 	in := spec.Context
 	if mirror != "" {
 		in = nil

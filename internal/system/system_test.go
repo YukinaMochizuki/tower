@@ -150,7 +150,7 @@ func TestABuildNeedsItsBuilder(t *testing.T) {
 	_ = tw.WriteHeader(&tar.Header{Name: "Dockerfile", Mode: 0o644, Size: 13})
 	_, _ = tw.Write([]byte("FROM scratch\n"))
 	_ = tw.Close()
-	if _, err := o.Build(ctx, driver.BuildSpec{Repository: "web/x", Context: &b}, "", "", system.Login{}); err == nil {
+	if _, err := o.Build(ctx, driver.BuildSpec{Repository: "web/x", Context: &b}, "", "", "", system.Login{}); err == nil {
 		t.Error("a build with no buildkitd succeeded")
 	}
 }

@@ -66,6 +66,28 @@ registry's tailnet name (`--registry`), and tower names what it built by
 the name hangar pulls (`HangarTarget.registry_host`): one registry, two
 names.
 
+**The builder reads tower's registry by its tailnet name alone, with its
+push login** (decided 2026-12, after every add-on layer over a box image
+built on hangar-ardge failed with 401 Unauthorized). A build FROM an image
+tower named, as a box's add-on layer is FROM the image built just before
+it, names it by `registry_host`, for which buildkitd has no login. The
+provider tells each build call the registry's other name, and the image
+driver gives BuildKit each reference the Dockerfile names by it as a named
+context of that reference, the same image by the tailnet name: the image
+is read where the builder already reads and writes, as `ResolveImage`
+reads it, and the build's result is the same, a manifest digest being
+the same by either name. Giving buildkitd the pull login for the public
+name too was the other way, and is not taken: it would hand a second
+credential of the target's to the builder, whose one identity on the
+registry is the push login, and have its reads leave by the public side
+while its writes go by the tailnet. A reference is found wherever the
+Dockerfile writes it (a `FROM`, `COPY --from`, `RUN --mount=…,from=…`,
+an `ARG`'s default, before a line's continuation), with `$NAME` and
+`${NAME}` taken as the Dockerfile's own `ARG` defaults; one made of a
+build argument given apart, or of `${NAME:-word}`, is not, and is read
+by the public name and refused. tower gives no build arguments and
+writes neither.
+
 ## Consequences
 
 - Providers need two primitives for images, build-and-push and run-from-the-

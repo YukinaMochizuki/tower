@@ -226,6 +226,17 @@ func (f *Fake) system(ctx context.Context, name, uid string, stdin io.Reader, st
 				return fail(system.ExitFailed, "building: no Dockerfile "+dockerfile)
 			}
 		}
+		lines := strings.Split(string(content), "\n")
+		from, _ := strings.CutPrefix(strings.TrimSpace(lines[0]), "FROM ")
+		from = strings.TrimSpace(from)
+		// The real tower-system reads by its own name what the Dockerfile
+		// names by the registry's other one (images.aliasedFrom).
+		if rest, ok := strings.CutPrefix(from, h.RegistryHost+"/"); ok && h.RegistryHost != "" {
+			from = registry + "/" + rest
+		}
+		if msg := f.unreadable(registry, from); msg != "" {
+			return fail(system.ExitFailed, "building: "+msg)
+		}
 		_, _ = sum.Write([]byte(h.Repository + "\x00" + dockerfile))
 		image := registry + "/" + h.Repository + "@sha256:" + hex.EncodeToString(sum.Sum(nil))
 		user := ""
@@ -242,9 +253,7 @@ func (f *Fake) system(ctx context.Context, name, uid string, stdin io.Reader, st
 		if f.builtEnv == nil {
 			f.builtEnv = map[string][]string{}
 		}
-		lines := strings.Split(string(content), "\n")
-		from, _ := strings.CutPrefix(strings.TrimSpace(lines[0]), "FROM ")
-		f.builtEnv[image] = dockerfileEnv(f.builtEnv[strings.TrimSpace(from)], lines)
+		f.builtEnv[image] = dockerfileEnv(f.builtEnv[from], lines)
 		f.mu.Unlock()
 		return answer(system.Result{Image: image})
 	}
@@ -297,6 +306,25 @@ func (f *Fake) runSystem(ctx context.Context, uid, registry string, h system.Hea
 		return ee.ExitCode(), nil
 	}
 	return 0, err
+}
+
+// unreadable says why BuildKit cannot read the image from, a build's
+// FROM, "" when it can. Its one login is the call's, for registry, the
+// name the container pushes to tower's registry by: an image the fake
+// built, named by any other name of the registry, is refused as the
+// registry's public read side refuses a pull without its own login.
+func (f *Fake) unreadable(registry, from string) string {
+	host, rest, ok := strings.Cut(from, "/")
+	if !ok || host == registry {
+		return ""
+	}
+	f.mu.Lock()
+	_, ours := f.built[registry+"/"+rest]
+	f.mu.Unlock()
+	if ours {
+		return "failed to resolve source metadata for " + from + ": unexpected status from HEAD request to https://" + host + "/v2/" + rest + ": 401 Unauthorized"
+	}
+	return ""
 }
 
 // dockerfileEnv is the environment of an image built from a Dockerfile of

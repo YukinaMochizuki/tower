@@ -149,10 +149,12 @@ func failed(stderr io.Writer, err error) int {
 // builderConfig is the image driver's for the call h: without Docker,
 // which the container has not, so buildkitd pushes each build itself,
 // through its proxy, as it exports it, and nothing is held between calls.
+// It has the login of the registry by the name the container pushes to
+// alone, so it reads by that name what a build names by the other.
 func builderConfig(cfg Config, h Header) images.Config {
 	return images.Config{
 		BuildKit: cfg.BuildKit, Registry: cfg.Registry, ScratchDir: filepath.Join(cfg.Root, "scratch", "build"),
-		NoDocker: true, PlainHTTP: cfg.RegistryPlainHTTP,
+		NoDocker: true, PlainHTTP: cfg.RegistryPlainHTTP, RegistryAlias: h.RegistryHost,
 		Username: h.Env[EnvRegistryUsername], Password: h.Env[EnvRegistryPassword],
 	}
 }

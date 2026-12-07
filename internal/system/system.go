@@ -45,11 +45,15 @@ type Header struct {
 	MaxContent int64    `json:"maxContent,omitempty"`
 	// Build: the repository the image goes to, the context's directory and
 	// the Dockerfile's path, of the context its data is or, with Mirror,
-	// of the mirror's work tree at Ref. Resolve: the image.
-	Repository string `json:"repository,omitempty"`
-	Dir        string `json:"dir,omitempty"`
-	Dockerfile string `json:"dockerfile,omitempty"`
-	Image      string `json:"image,omitempty"`
+	// of the mirror's work tree at Ref, and the registry's other name, the
+	// one hangar pulls it by, which an image the Dockerfile names by it is
+	// read under the container's own name for instead (images.md).
+	// Resolve: the image.
+	Repository   string `json:"repository,omitempty"`
+	Dir          string `json:"dir,omitempty"`
+	Dockerfile   string `json:"dockerfile,omitempty"`
+	RegistryHost string `json:"registryHost,omitempty"`
+	Image        string `json:"image,omitempty"`
 	// Hostname is the name the container joins the tailnet as.
 	Hostname string `json:"hostname,omitempty"`
 	// Grant: the operation granted (GrantCheckout, GrantOrigin or

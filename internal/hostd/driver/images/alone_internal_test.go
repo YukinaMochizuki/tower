@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -82,6 +83,75 @@ func TestWithoutDockerEachBuildIsPushedUnderATagOfItsOwn(t *testing.T) {
 	}
 	if len(solved) != 2 || len(tags) != 2 {
 		t.Errorf("two builds pushed as %v", tags)
+	}
+}
+
+// TestWithoutDockerAnImageByTheRegistrysOtherNameIsReadByItsOwn: a build
+// without Docker gives BuildKit each image the Dockerfile names by
+// RegistryAlias, in each form aliasedFrom finds one, as the named context
+// of that name, the image by Registry, where BuildKit has its login; any
+// other image is left as named. Each form is a Dockerfile of its own, so
+// what one finds cannot stand for another.
+func TestWithoutDockerAnImageByTheRegistrysOtherNameIsReadByItsOwn(t *testing.T) {
+	const (
+		alias = "registry.example.com:5443"
+		reg   = "docker-image://registry.tailnet:5000"
+	)
+	b64, c64 := "sha256:"+strings.Repeat("b", 64), "sha256:"+strings.Repeat("c", 64)
+	for _, tc := range []struct {
+		name, df string
+		want     map[string]string
+	}{
+		{"a FROM by digest", "FROM " + alias + "/p/box@" + b64 + "\n",
+			map[string]string{alias + "/p/box@" + b64: reg + "/p/box@" + b64}},
+		{"an ARG's default", "ARG BASE=" + alias + "/p/base@" + c64 + "\nFROM ${BASE}\n",
+			map[string]string{alias + "/p/base@" + c64: reg + "/p/base@" + c64}},
+		{"an ARG's default, quoted, with a tag after it", "ARG BASE=\"" + alias + "/p/base\"\nFROM $BASE:2\n",
+			map[string]string{alias + "/p/base": reg + "/p/base", alias + "/p/base:2": reg + "/p/base:2"}},
+		{"a tag of an ARG's default", "ARG TAG=3\nFROM " + alias + "/p/base:${TAG}\n",
+			map[string]string{alias + "/p/base:3": reg + "/p/base:3"}},
+		{"a COPY --from by latest", "FROM scratch\nCOPY --from=" + alias + "/p/tools:latest /t /t\n",
+			map[string]string{alias + "/p/tools": reg + "/p/tools:latest"}},
+		{"a RUN --mount from", "FROM scratch\nRUN --mount=type=bind,from=" + alias + "/p/tools@" + c64 + ",target=/t true\n",
+			map[string]string{alias + "/p/tools@" + c64: reg + "/p/tools@" + c64}},
+		{"a line continued right after it", "FROM scratch\nCOPY --from=" + alias + "/p/tools:4\\\n  /t /t\n",
+			map[string]string{alias + "/p/tools:4": reg + "/p/tools:4"}},
+		{"other registries", "FROM golang:1.26\nFROM registry.tailnet:5000/p/x\nFROM " + alias + "x/p/y\n", map[string]string{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			d, err := New(Config{Registry: "registry.tailnet:5000", RegistryAlias: alias, NoDocker: true,
+				ScratchDir: filepath.Join(root, "scratch"), BuildKit: "unix://" + filepath.Join(root, "none.sock")})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var attrs map[string]string
+			d.solve = func(_ context.Context, _ *client.Client, opt client.SolveOpt, status chan *client.SolveStatus) (*client.SolveResponse, error) {
+				close(status)
+				attrs = opt.FrontendAttrs
+				return &client.SolveResponse{ExporterResponse: map[string]string{exptypes.ExporterImageDigestKey: "sha256:" + strings.Repeat("a", 64)}}, nil
+			}
+			var b bytes.Buffer
+			tw := tar.NewWriter(&b)
+			_ = tw.WriteHeader(&tar.Header{Name: "Dockerfile", Mode: 0o644, Size: int64(len(tc.df))})
+			_, _ = tw.Write([]byte(tc.df))
+			_ = tw.Close()
+			if _, err := d.Build(t.Context(), driver.BuildSpec{Repository: "p/box", Context: &b}); err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]string{}
+			for k, v := range attrs {
+				if name, ok := strings.CutPrefix(k, "context:"); ok {
+					got[name] = v
+				}
+			}
+			if !maps.Equal(got, tc.want) {
+				t.Errorf("the named contexts of\n%s are %v, want %v", tc.df, got, tc.want)
+			}
+		})
+	}
+	if _, err := New(Config{Registry: "registry.tailnet:5000", RegistryAlias: "registry.example.com/p", NoDocker: true, ScratchDir: t.TempDir()}); err == nil {
+		t.Error("a driver made with an alias that is no registry")
 	}
 }
 
