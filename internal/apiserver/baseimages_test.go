@@ -158,7 +158,13 @@ func TestAFailedBaseImageIsMadeAgainPastItsBackoff(t *testing.T) {
 
 	w.fake.FailBaseImage("debian-13", "")
 	w.advance(21 * time.Minute)
-	w.offered("debian-13 made", func(m map[string]*targetsv1alpha1.OfferedBaseImage) bool { return m["debian-13"].GetDigest() != "" })
+	// The target offers the image made before all along, its digest
+	// included, and advance may return before the resync the time made due
+	// is taken up: wait for the new pin made, as only the attempt raised
+	// past the backoff makes it.
+	w.offered("debian-13 made of its new pin", func(m map[string]*targetsv1alpha1.OfferedBaseImage) bool {
+		return m["debian-13"].GetMessage() == "" && strings.HasSuffix(m["debian-13"].GetSource(), "#sha256="+strings.Repeat("b", 64))
+	})
 	if b := w.baseImages()["debian-13"]; b.GetStatus().GetPhase() != targetsv1alpha1.BaseImagePhase_BASE_IMAGE_PHASE_READY || b.GetSpec().GetAttempt() != 2 {
 		t.Errorf("debian-13's BaseImage is %v", b)
 	}
