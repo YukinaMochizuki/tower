@@ -72,12 +72,18 @@ func (s *Server) newControllers() []*controller.Controller {
 	s.warmCtrl = c("warm", s.reconcileWarm,
 		controller.Watch{Kind: registry.Target.Kind, Map: controller.Self},
 		controller.Watch{Kind: registry.Repository.Kind, Map: s.targetOfProject, SkipResync: true},
+		controller.Watch{Kind: registry.WarmImage.Kind, Map: s.targetOfProject, SkipResync: true},
 		controller.Watch{Kind: registry.Golden.Kind, Map: goldenTarget, SkipResync: true},
 		controller.Watch{Kind: registry.Placement.Kind, Map: placementTarget, SkipResync: true},
 		// What references a golden let go going lets it be deleted.
 		controller.Watch{Kind: registry.Instance.Kind, Map: instanceTarget, SkipResync: true},
 		controller.Watch{Kind: registry.Box.Kind, Map: boxTarget, SkipResync: true},
 		controller.Watch{Kind: registry.Machine.Kind, Map: machineTarget, SkipResync: true},
+	)
+	s.warmImageCtrl = c("warm-image", s.reconcileWarmImage,
+		controller.Watch{Kind: registry.WarmImage.Kind, Map: controller.Self},
+		controller.Watch{Kind: registry.Golden.Kind, Map: s.inProject(registry.WarmImage), SkipResync: true},
+		controller.Watch{Kind: registry.Placement.Kind, Map: s.inProjectOfPlacement(registry.WarmImage), SkipResync: true},
 	)
 	s.goldenBudgetCtrl = c("golden-budget", s.reconcileGoldenBudget,
 		// Its report is the free disk it reads.
@@ -105,7 +111,7 @@ func (s *Server) newControllers() []*controller.Controller {
 	)
 	// Idleness is time passing: looked at more often than the default.
 	s.boostCtrl.Resync = boostResync
-	return []*controller.Controller{s.placementCtrl, s.repositoryCtrl, s.boxCtrl, s.machineCtrl, s.goldenCtrl, s.warmCtrl, s.goldenBudgetCtrl, s.targetCtrl, s.boostCtrl}
+	return []*controller.Controller{s.placementCtrl, s.repositoryCtrl, s.boxCtrl, s.machineCtrl, s.goldenCtrl, s.warmCtrl, s.warmImageCtrl, s.goldenBudgetCtrl, s.targetCtrl, s.boostCtrl}
 }
 
 // againOnConflict runs a reconcile again at once when a write of it lost a

@@ -1,0 +1,289 @@
+{
+  "$defs": {
+    "tower.environments.v1alpha1.AddonSet": {
+      "additionalProperties": false,
+      "description": "AddonSet is the add-ons of a box, in the order it asks for them.",
+      "properties": {
+        "addons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "tower.environments.v1alpha1.ImageBuild": {
+      "additionalProperties": false,
+      "description": "ImageBuild is a box image's own build: a Dockerfile and the files its context holds beside it, 16 MiB in all at most.",
+      "properties": {
+        "dockerfile": {
+          "type": "string"
+        },
+        "files": {
+          "additionalProperties": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "description": "The context's files by their relative path, such as \"etc/app.conf\"; never \"Dockerfile\".",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "tower.environments.v1alpha1.WarmImageSpec": {
+      "additionalProperties": false,
+      "description": "WarmImageSpec is the image and the add-on sets to keep warm. A box is made of the image kept warm when it names the same image (BoxSpec.image, the same reference) or the same build (BoxSpec.image_build, the same Dockerfile and files), with one of addon_sets as its add-ons, in the same order.",
+      "properties": {
+        "addonSets": {
+          "description": "The add-on sets to keep it warm with, each in the order a box asks for them; an empty set is the image without add-ons. None listed keeps the image without add-ons alone.",
+          "items": {
+            "$ref": "#/$defs/tower.environments.v1alpha1.AddonSet"
+          },
+          "type": "array"
+        },
+        "image": {
+          "description": "An image reference, as BoxSpec.image takes one. Exactly one of image and image_build is set.",
+          "type": "string"
+        },
+        "imageBuild": {
+          "$ref": "#/$defs/tower.environments.v1alpha1.ImageBuild",
+          "description": "A build, as BoxSpec.image_build takes one."
+        }
+      },
+      "type": "object"
+    },
+    "tower.environments.v1alpha1.WarmImageStatus": {
+      "additionalProperties": false,
+      "description": "WarmImageStatus says what is kept warm where.",
+      "properties": {
+        "conditions": {
+          "description": "Ready: every target the project declares holds a built image of every add-on set.",
+          "items": {
+            "$ref": "#/$defs/tower.meta.v1.Condition"
+          },
+          "type": "array"
+        },
+        "observedGeneration": {
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "targets": {
+          "description": "One per declared target and add-on set.",
+          "items": {
+            "$ref": "#/$defs/tower.environments.v1alpha1.WarmImageTarget"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "tower.environments.v1alpha1.WarmImageTarget": {
+      "additionalProperties": false,
+      "description": "WarmImageTarget is the image of one add-on set on one target.",
+      "properties": {
+        "addons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "builtTime": {
+          "description": "When that golden was made.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "golden": {
+          "description": "The Golden a box of the image is made of now; empty until the first is built.",
+          "type": "string"
+        },
+        "message": {
+          "description": "Why there is no golden, or why next failed.",
+          "type": "string"
+        },
+        "next": {
+          "description": "A Golden being built to take its place: the tag moved, or it aged.",
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.meta.v1.Condition": {
+      "additionalProperties": false,
+      "description": "Condition is one observed aspect of an object's state, such as \"Ready\".",
+      "properties": {
+        "lastTransitionTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "message": {
+          "description": "Human-readable detail.",
+          "type": "string"
+        },
+        "observedGeneration": {
+          "description": "The generation this condition was computed from.",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "reason": {
+          "description": "CamelCase machine-readable cause of the last transition.",
+          "type": "string"
+        },
+        "status": {
+          "description": "ConditionStatus is the state of a condition.",
+          "enum": [
+            "CONDITION_STATUS_TRUE",
+            "CONDITION_STATUS_FALSE",
+            "CONDITION_STATUS_UNKNOWN"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "description": "CamelCase, such as \"Ready\".",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.meta.v1.ObjectMeta": {
+      "additionalProperties": false,
+      "description": "ObjectMeta is the metadata every resource carries. Users set name, project, labels and annotations; everything else is owned by the system. See docs/decisions/apply-semantics.md.",
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Keys under a *.tower.hangarlab.cloud/ prefix are reserved for the system.",
+          "type": "object"
+        },
+        "createTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "deleteTime": {
+          "description": "Set when deletion was requested and finalizers are still pending.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "finalizers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "generation": {
+          "description": "Incremented on every change to spec.",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Keys under a *.tower.hangarlab.cloud/ prefix are reserved for the system.",
+          "type": "object"
+        },
+        "name": {
+          "description": "DNS-1123 label, unique within the project (or the platform, for global kinds). An Invitation's is an email instead.",
+          "type": "string"
+        },
+        "ownerReferences": {
+          "items": {
+            "$ref": "#/$defs/tower.meta.v1.OwnerReference"
+          },
+          "type": "array"
+        },
+        "project": {
+          "description": "Empty for global kinds.",
+          "type": "string"
+        },
+        "resourceVersion": {
+          "description": "Store revision of the last write to this object.",
+          "format": "int64",
+          "pattern": "^-?[0-9]+$",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "uid": {
+          "description": "UUIDv7, assigned at creation.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.meta.v1.OwnerReference": {
+      "additionalProperties": false,
+      "description": "OwnerReference points at the object that owns this one. An owner is in the same project, a global object, or, for a global object, one in the project the reference names; when it is deleted, its dependents are garbage collected.",
+      "properties": {
+        "apiVersion": {
+          "type": "string"
+        },
+        "controller": {
+          "description": "The owner is the controller responsible for this object.",
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "project": {
+          "description": "The owner's project, when the owner is project-scoped and this object is global, as a RoleBinding owned by the ServiceToken it names. Empty otherwise.",
+          "type": "string"
+        },
+        "uid": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "WarmImage is a box image a project asks tower to keep built on every target its Placement declares, with the add-on sets its boxes are opened with, so a box of it starts without a build. workstream applies one per image of its catalogue and deletes it to take the image out. tower builds each image ahead of any box, builds it again when the tag it names, or a FROM of its Dockerfile, moves, or past the target's warm_max_age, and keeps the image it has serving boxes until the new one is built; one taken out is let go once no box is made of it. See docs/decisions/warm-images.md.",
+  "properties": {
+    "apiVersion": {
+      "const": "environments.tower.hangarlab.cloud/v1alpha1",
+      "type": "string"
+    },
+    "kind": {
+      "const": "WarmImage",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/tower.meta.v1.ObjectMeta"
+    },
+    "spec": {
+      "$ref": "#/$defs/tower.environments.v1alpha1.WarmImageSpec"
+    },
+    "status": {
+      "$ref": "#/$defs/tower.environments.v1alpha1.WarmImageStatus",
+      "readOnly": true
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata"
+  ],
+  "title": "WarmImage",
+  "type": "object"
+}

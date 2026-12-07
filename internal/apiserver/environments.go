@@ -44,6 +44,8 @@ func environmentHooks(r registry.Resource) (kindHooks, bool) {
 		return kindHooks{owner: ownedByProject, validate: validateRepository}, true
 	case registry.Box.Kind:
 		return kindHooks{owner: ownedByProject, validate: validateBox, serialize: workstreamAliases}, true
+	case registry.WarmImage.Kind:
+		return kindHooks{owner: ownedByProject, validate: validateWarmImage}, true
 	case registry.Machine.Kind:
 		return kindHooks{owner: ownedByProject, validate: validateMachine, serialize: workstreamAliases}, true
 	case registry.Golden.Kind:
@@ -367,12 +369,15 @@ func validateBox(ctx context.Context, s *Server, _ authz.Caller, old, obj proto.
 			return invalid("spec.checkouts[%d].repository: %v", i, err)
 		}
 	}
-	for i, a := range spec.GetAddons() {
-		if !slices.Contains(devcontainer.Addons(), a) {
-			return invalid("spec.addons: tower has no add-on %q; it has %s", a, strings.Join(devcontainer.Addons(), ", "))
+	if err := validAddons("spec.addons", spec.GetAddons()); err != nil {
+		return err
+	}
+	for i, c := range spec.GetRequireCommands() {
+		if !commandName.MatchString(c) {
+			return invalid("spec.require_commands[%d]: %q is no command name", i, c)
 		}
-		if slices.Contains(spec.GetAddons()[:i], a) {
-			return invalid("spec.addons: %q is asked for twice", a)
+		if slices.Contains(spec.GetRequireCommands()[:i], c) {
+			return invalid("spec.require_commands: %q is given twice", c)
 		}
 	}
 	var names []string
@@ -414,6 +419,51 @@ func validateBox(ctx context.Context, s *Server, _ authz.Caller, old, obj proto.
 		return err
 	}
 	return validResources("spec.resources", spec.GetResources())
+}
+
+// validAddons checks the add-ons asked for at at: tower's, each once.
+func validAddons(at string, addons []string) error {
+	for i, a := range addons {
+		if !slices.Contains(devcontainer.Addons(), a) {
+			return invalid("%s: tower has no add-on %q; it has %s", at, a, strings.Join(devcontainer.Addons(), ", "))
+		}
+		if slices.Contains(addons[:i], a) {
+			return invalid("%s: %q is asked for twice", at, a)
+		}
+	}
+	return nil
+}
+
+// commandName is what BoxSpec.require_commands may name: a command looked
+// up on the PATH, never a path or anything a shell reads.
+var commandName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.+-]*$`)
+
+// validateWarmImage checks a warm image: one image or build, and add-on
+// sets of tower's add-ons, none twice.
+func validateWarmImage(_ context.Context, _ *Server, _ authz.Caller, _, obj proto.Message) error {
+	spec := obj.(*envv1alpha1.WarmImage).GetSpec()
+	switch {
+	case spec.GetImage() == "" && spec.GetImageBuild() == nil:
+		return invalid("spec.image or spec.image_build is required")
+	case spec.GetImage() != "" && spec.GetImageBuild() != nil:
+		return invalid("spec.image and spec.image_build are exclusive")
+	case spec.GetImageBuild() != nil:
+		if err := validImageBuild(spec.GetImageBuild()); err != nil {
+			return err
+		}
+	}
+	var seen []string
+	for i, set := range spec.GetAddonSets() {
+		if err := validAddons(fmt.Sprintf("spec.addon_sets[%d].addons", i), set.GetAddons()); err != nil {
+			return err
+		}
+		k := addonSetKey(set.GetAddons())
+		if slices.Contains(seen, k) {
+			return invalid("spec.addon_sets[%d]: the set [%s] is listed twice", i, k)
+		}
+		seen = append(seen, k)
+	}
+	return nil
 }
 
 // validTailnet checks a box's or machine's tailnet: a Secret named, which

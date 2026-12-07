@@ -24,6 +24,9 @@ var environmentsv1alpha1Machine []byte
 //go:embed environments_v1alpha1_repository.json
 var environmentsv1alpha1Repository []byte
 
+//go:embed environments_v1alpha1_warmimage.json
+var environmentsv1alpha1WarmImage []byte
+
 //go:embed iam_v1alpha1_servicetoken.json
 var iamv1alpha1ServiceToken []byte
 
@@ -54,6 +57,8 @@ func Get(group, version, kind string) ([]byte, bool) {
 		return environmentsv1alpha1Machine, true
 	case "environments/v1alpha1/Repository":
 		return environmentsv1alpha1Repository, true
+	case "environments/v1alpha1/WarmImage":
+		return environmentsv1alpha1WarmImage, true
 	case "iam/v1alpha1/ServiceToken":
 		return iamv1alpha1ServiceToken, true
 	case "secrets/v1alpha1/Secret":

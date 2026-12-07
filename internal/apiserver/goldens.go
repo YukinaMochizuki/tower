@@ -109,6 +109,12 @@ func goldenBuildKey(project, name string) store.Key {
 // shared by everything of the same inputs. One being deleted is not
 // there yet: errGoldenGoing.
 func (s *Server) ensureGolden(ctx context.Context, project, name string, spec *envv1alpha1.GoldenSpec, build buildSpec, labels map[string]string) (*envv1alpha1.Golden, error) {
+	return s.ensureGoldenMeta(ctx, project, name, spec, build, labels, nil)
+}
+
+// ensureGoldenMeta is ensureGolden, a golden it makes carrying annotations
+// too.
+func (s *Server) ensureGoldenMeta(ctx context.Context, project, name string, spec *envv1alpha1.GoldenSpec, build buildSpec, labels, annotations map[string]string) (*envv1alpha1.Golden, error) {
 	get := func() (*envv1alpha1.Golden, bool, error) {
 		g, ok, err := getTyped[*envv1alpha1.Golden](ctx, s, registry.Golden, resource.Key{Project: project, Name: name})
 		if err == nil && ok && g.GetMetadata().GetDeleteTime() != nil {
@@ -126,7 +132,7 @@ func (s *Server) ensureGolden(ctx context.Context, project, name string, spec *e
 	}
 	res, err := s.backend(registry.Golden).Create(s.system(ctx), &envv1alpha1.Golden{
 		Metadata: &metav1.ObjectMeta{
-			Project: project, Name: name, Labels: labels,
+			Project: project, Name: name, Labels: labels, Annotations: annotations,
 			Finalizers: []string{GoldenArtifactFinalizer},
 		},
 		Spec: spec,
@@ -265,8 +271,7 @@ func (s *Server) failedGoldenMessage(ctx context.Context, g *envv1alpha1.Golden)
 // whether it was asked for.
 func (s *Server) retryGolden(ctx context.Context, g *envv1alpha1.Golden) (bool, error) {
 	meta := g.GetMetadata()
-	_, warm := meta.GetLabels()[warmLabel]
-	asked := warm && meta.GetAnnotations()[warmDroppedAnnotation] == ""
+	asked := heldWarm(g) && meta.GetAnnotations()[warmDroppedAnnotation] == ""
 	if !asked {
 		var err error
 		if asked, err = s.goldenReferenced(ctx, g); err != nil || !asked {
@@ -864,12 +869,21 @@ func (s *Server) deleteGoldenArtifact(ctx context.Context, key controller.Key, g
 	return nil
 }
 
+// heldWarm reports whether the warm controller holds the golden: a
+// repository's warm golden, or a WarmImage's image.
+func heldWarm(g *envv1alpha1.Golden) bool {
+	labels := g.GetMetadata().GetLabels()
+	_, warm := labels[warmLabel]
+	_, image := labels[warmImageLabel]
+	return warm || image
+}
+
 // pruneFailedGolden deletes a failed golden nothing was made from for
-// FailedGoldenKeptFor and nothing references, but a warm golden the warm
-// controller holds. It holds no disk; a ready golden is deleted only for
-// the disk it holds (goldenbudget.go).
+// FailedGoldenKeptFor and nothing references, but one the warm controller
+// holds. It holds no disk; a ready golden is deleted only for the disk it
+// holds (goldenbudget.go).
 func (s *Server) pruneFailedGolden(ctx context.Context, g *envv1alpha1.Golden) error {
-	if _, held := g.GetMetadata().GetLabels()[warmLabel]; held {
+	if heldWarm(g) {
 		return nil
 	}
 	if s.clock.Since(goldenLastUse(g)) < FailedGoldenKeptFor {

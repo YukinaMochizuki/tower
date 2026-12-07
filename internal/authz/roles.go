@@ -59,8 +59,10 @@ var grants = map[iamv1alpha1.Role]map[string][]Verb{
 		registry.Project.Kind:    userVerbs,
 		registry.Secret.Kind:     userVerbs,
 		registry.Repository.Kind: userVerbs,
-		registry.Box.Kind:        userVerbs,
-		registry.Machine.Kind:    userVerbs,
+		// The images of its catalogue, which it asks tower to keep warm.
+		registry.WarmImage.Kind: userVerbs,
+		registry.Box.Kind:       userVerbs,
+		registry.Machine.Kind:   userVerbs,
 		// workstream shows where a project runs and what it is made of,
 		// and a person there picks a project's target: it applies the
 		// Placement, but never deletes one, which would leave the

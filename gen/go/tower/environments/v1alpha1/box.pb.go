@@ -229,9 +229,27 @@ type BoxSpec struct {
 	// a hostd target, adding or removing it makes the box's container again,
 	// as a restart does, keeping /workspace. Whether it joined is its
 	// TailnetJoined condition (docs/decisions/tailnet.md).
-	Tailnet       *Tailnet `protobuf:"bytes,14,opt,name=tailnet,proto3" json:"tailnet,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Tailnet *Tailnet `protobuf:"bytes,14,opt,name=tailnet,proto3" json:"tailnet,omitempty"`
+	// Commands the box's image must have, such as "python3" and "git", each
+	// looked up on the PATH of a login shell as the image's user (sh -lc
+	// 'command -v'): the PATH a command workstream runs through bash -lc
+	// sees, not the image's ENV PATH alone. Looked up once per image golden,
+	// in the first box of it that asks, before anything is checked out or
+	// written in it; never in a box once it got that far. A box of an image
+	// lacking one is FAILED, its instance stopped, its Ready condition's
+	// reason MissingCommands naming each it lacks and when it is tried again
+	// (docs/decisions/failures.md); a later box of the same image golden
+	// asking for one it lacks fails before its instance is made. Once its
+	// backoff passes, or a retry is asked for (RetryBox), its image is
+	// resolved again: an image that resolves to another golden now (a tag
+	// moved) makes the box again of it, its instance with it, and that image
+	// is looked up; one that resolves to the same golden fails it again at
+	// once, nothing started. CommandsUnchecked when the look-up did not run
+	// or answer, which records nothing: tried again as any failed step.
+	// Empty checks nothing.
+	RequireCommands []string `protobuf:"bytes,15,rep,name=require_commands,json=requireCommands,proto3" json:"require_commands,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *BoxSpec) Reset() {
@@ -344,6 +362,13 @@ func (x *BoxSpec) GetFallbackImage() string {
 func (x *BoxSpec) GetTailnet() *Tailnet {
 	if x != nil {
 		return x.Tailnet
+	}
+	return nil
+}
+
+func (x *BoxSpec) GetRequireCommands() []string {
+	if x != nil {
+		return x.RequireCommands
 	}
 	return nil
 }
@@ -1495,7 +1520,7 @@ const file_tower_environments_v1alpha1_box_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x128\n" +
 	"\x04spec\x18\x04 \x01(\v2$.tower.environments.v1alpha1.BoxSpecR\x04spec\x12>\n" +
 	"\x06status\x18\x05 \x01(\v2&.tower.environments.v1alpha1.BoxStatusR\x06status:\x16\xca\xf3\x18\x12\n" +
-	"\x03Box\x12\x05boxes\x1a\x02bx \x01\"\xfe\x05\n" +
+	"\x03Box\x12\x05boxes\x1a\x02bx \x01\"\xb1\x06\n" +
 	"\aBoxSpec\x12&\n" +
 	"\n" +
 	"workstream\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\n" +
@@ -1512,7 +1537,8 @@ const file_tower_environments_v1alpha1_box_proto_rawDesc = "" +
 	"\vimage_build\x18\f \x01(\v2'.tower.environments.v1alpha1.ImageBuildB\x06\xca\xf3\x18\x02\b\x01R\n" +
 	"imageBuild\x12-\n" +
 	"\x0efallback_image\x18\r \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\rfallbackImage\x12>\n" +
-	"\atailnet\x18\x0e \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnetJ\x04\b\a\x10\bJ\x04\b\x05\x10\x06R\x0fbackground_workR\x11privileged_secret\"^\n" +
+	"\atailnet\x18\x0e \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\x121\n" +
+	"\x10require_commands\x18\x0f \x03(\tB\x06\xca\xf3\x18\x02\b\x01R\x0frequireCommandsJ\x04\b\a\x10\bJ\x04\b\x05\x10\x06R\x0fbackground_workR\x11privileged_secret\"^\n" +
 	"\n" +
 	"SecretFile\x12\x16\n" +
 	"\x06secret\x18\x01 \x01(\tR\x06secret\x12\x10\n" +

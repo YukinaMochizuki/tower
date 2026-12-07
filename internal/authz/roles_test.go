@@ -25,7 +25,7 @@ var reads = []authz.Verb{authz.Get, authz.List, authz.Watch}
 var admin = map[string][]authz.Verb{
 	registry.Project.Kind: writes, registry.Secret.Kind: writes, registry.ServiceToken.Kind: writes,
 	registry.Target.Kind: writes, registry.Placement.Kind: writes,
-	registry.Repository.Kind: writes, registry.Box.Kind: writes, registry.Machine.Kind: writes,
+	registry.Repository.Kind: writes, registry.Box.Kind: writes, registry.Machine.Kind: writes, registry.WarmImage.Kind: writes,
 	registry.Golden.Kind: reads, registry.Instance.Kind: reads, registry.Boost.Kind: reads,
 }
 
@@ -42,7 +42,7 @@ func TestTheRoleTable(t *testing.T) {
 		{"root on the host", local, admin},
 		{"workstream", token(iamv1alpha1.Role_ROLE_WORKSTREAM), map[string][]authz.Verb{
 			registry.Project.Kind: writes, registry.Secret.Kind: writes,
-			registry.Repository.Kind: writes, registry.Box.Kind: writes, registry.Machine.Kind: writes,
+			registry.Repository.Kind: writes, registry.Box.Kind: writes, registry.Machine.Kind: writes, registry.WarmImage.Kind: writes,
 			registry.Target.Kind: reads, registry.Placement.Kind: {authz.Get, authz.List, authz.Watch, authz.Apply},
 			registry.Golden.Kind: reads, registry.Instance.Kind: reads, registry.Boost.Kind: reads,
 		}},

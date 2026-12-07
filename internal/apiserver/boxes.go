@@ -250,6 +250,16 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 		bs.not(envv1alpha1.BoxPhase_BOX_PHASE_BUILDING, "Building", "its image is being built")
 		return nil
 	}
+	// An image found to lack a command the box requires fails it, before
+	// anything is made of it when that was found before. Looked up only on
+	// the way to the box's first materialization: a box that got there
+	// had what it requires.
+	commands := len(spec.GetRequireCommands()) > 0 && !conditions.IsTrue(st.GetConditions(), BoxMaterialized)
+	if commands {
+		if done, err := s.boxCommandsGate(ctx, key, box, img, p, target, bs); done || err != nil {
+			return err
+		}
+	}
 
 	// Its instance.
 	name := childName("box", key.Name)
@@ -260,6 +270,11 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 	if ok && !owns(registry.Box, box, in) {
 		// An earlier box's of the same name, which goes with it.
 		bs.not(envv1alpha1.BoxPhase_BOX_PHASE_STARTING, "Starting", "an earlier box's instance is still going")
+		return nil
+	}
+	if ok && in.GetMetadata().GetDeleteTime() != nil {
+		// Deleted to be made again, of another image (retryBoxImage).
+		bs.not(envv1alpha1.BoxPhase_BOX_PHASE_STARTING, "Starting", "its instance is going, to be made again")
 		return nil
 	}
 	if ok && in.GetStatus().GetPhase() == envv1alpha1.InstancePhase_INSTANCE_PHASE_GONE {
@@ -360,6 +375,12 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 		bs.not(envv1alpha1.BoxPhase_BOX_PHASE_STARTING, "Starting", "its instance is starting")
 		return nil
 	}
+	// The commands it requires, looked up in the first box of its image
+	// that asks for them, before anything runs in it.
+	if unchecked := uncheckedCommands(img, spec.GetRequireCommands()); commands && len(unchecked) > 0 {
+		s.lookUpBoxCommands(key, box, in, img, p, bs, unchecked)
+		return nil
+	}
 	// Its tailnet, which holds nothing back.
 	if err := s.boxTailnet(ctx, key, box, in, p, bs); err != nil {
 		return err
@@ -454,8 +475,18 @@ func waitingForRoom(in *envv1alpha1.Instance) (string, bool) {
 // what it is resolved from is not there yet.
 //
 // useFallback asks for the image to fall back to whatever the
-// devcontainer; why, when set, is why the image is that.
+// devcontainer; why, when set, is why the image is that. A box of an image
+// a WarmImage keeps warm is made of its golden there, as it is.
 func (s *Server) boxImageGolden(ctx context.Context, p provider.Provider, project, target string, spec *envv1alpha1.BoxSpec, useFallback bool) (name, reason, why string, err error) {
+	if warm, err := s.boxWarmImage(ctx, project, target, spec); err != nil || warm != "" {
+		return warm, "", "", err
+	}
+	return s.resolveBoxImageGolden(ctx, p, project, target, spec, useFallback)
+}
+
+// resolveBoxImageGolden is boxImageGolden of the image as it resolves
+// now, whatever a WarmImage keeps of it.
+func (s *Server) resolveBoxImageGolden(ctx context.Context, p provider.Provider, project, target string, spec *envv1alpha1.BoxSpec, useFallback bool) (name, reason, why string, err error) {
 	req := devcontainer.Request{Target: target, Image: spec.GetImage(), FallbackImage: s.fallbackImage(spec), UseFallback: useFallback, Addons: spec.GetAddons()}
 	if b := spec.GetImageBuild(); b != nil {
 		req.Build = &devcontainer.Build{Dockerfile: b.GetDockerfile(), Files: b.GetFiles()}
@@ -487,12 +518,8 @@ func (s *Server) boxImageGolden(ctx context.Context, p provider.Provider, projec
 	if img.Commit != "" {
 		req.Commit = img.Commit
 	}
-	inputs := &envv1alpha1.BoxImageInputs{BaseImageDigest: img.BaseImageDigest, DevcontainerHash: img.DevcontainerHash, BuildHash: img.BuildHash, Addons: img.Addons}
-	hash := inputHash(append([]string{"box-image", target, img.BaseImageDigest, img.DevcontainerHash}, img.Addons...)...)
-	if img.BuildHash != "" {
-		// Its own build, add-ons and all, is the image.
-		hash = inputHash(append([]string{"box-image-build", target, img.BuildHash}, img.Addons...)...)
-	}
+	inputs, parts := boxImageInputs(target, img)
+	hash := inputHash(parts...)
 	name = goldenName("img", hash)
 	_, err = s.ensureGolden(ctx, project, name, &envv1alpha1.GoldenSpec{
 		Target: target, InputHash: hash, Inputs: &envv1alpha1.GoldenSpec_BoxImage{BoxImage: inputs},

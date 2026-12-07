@@ -152,7 +152,7 @@ type Server struct {
 	controllers                                   []*controller.Controller
 	placementCtrl, repositoryCtrl, boxCtrl        *controller.Controller
 	machineCtrl, goldenCtrl, warmCtrl, targetCtrl *controller.Controller
-	boostCtrl, goldenBudgetCtrl                   *controller.Controller
+	boostCtrl, goldenBudgetCtrl, warmImageCtrl    *controller.Controller
 	// goldenShortfalls say which targets' golden budgets last could not
 	// free what they needed (goldenbudget.go).
 	goldenShortfalls goldenShortfalls

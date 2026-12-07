@@ -1,0 +1,157 @@
+syntax = "proto3";
+
+package tower.environments.v1alpha1;
+
+import "google/protobuf/timestamp.proto";
+import "tower/environments/v1alpha1/box.proto";
+import "tower/meta/v1/meta.proto";
+import "tower/meta/v1/options.proto";
+
+// WarmImage is a box image a project asks tower to keep built on every
+// target its Placement declares, with the add-on sets its boxes are opened
+// with, so a box of it starts without a build. workstream applies one per
+// image of its catalogue and deletes it to take the image out. tower builds
+// each image ahead of any box, builds it again when the tag it names, or a
+// FROM of its Dockerfile, moves, or past the target's warm_max_age, and
+// keeps the image it has serving boxes until the new one is built; one
+// taken out is let go once no box is made of it. See
+// docs/decisions/warm-images.md.
+message WarmImage {
+  option (tower.meta.v1.resource) = {
+    kind: "WarmImage"
+    plural: "warmimages"
+    short_names: ["wimg"]
+    scope: SCOPE_PROJECT
+  };
+  string api_version = 1;
+  string kind = 2;
+  tower.meta.v1.ObjectMeta metadata = 3;
+  WarmImageSpec spec = 4;
+  WarmImageStatus status = 5;
+}
+
+// WarmImageSpec is the image and the add-on sets to keep warm. A box is
+// made of the image kept warm when it names the same image (BoxSpec.image,
+// the same reference) or the same build (BoxSpec.image_build, the same
+// Dockerfile and files), with one of addon_sets as its add-ons, in the
+// same order.
+message WarmImageSpec {
+  // An image reference, as BoxSpec.image takes one. Exactly one of image
+  // and image_build is set.
+  string image = 1;
+  // A build, as BoxSpec.image_build takes one.
+  ImageBuild image_build = 2;
+  // The add-on sets to keep it warm with, each in the order a box asks for
+  // them; an empty set is the image without add-ons. None listed keeps the
+  // image without add-ons alone.
+  repeated AddonSet addon_sets = 3;
+}
+
+// AddonSet is the add-ons of a box, in the order it asks for them.
+message AddonSet {
+  repeated string addons = 1;
+}
+
+// WarmImageStatus says what is kept warm where.
+message WarmImageStatus {
+  int64 observed_generation = 1;
+  // Ready: every target the project declares holds a built image of every
+  // add-on set.
+  repeated tower.meta.v1.Condition conditions = 2;
+  // One per declared target and add-on set.
+  repeated WarmImageTarget targets = 3;
+}
+
+// WarmImageTarget is the image of one add-on set on one target.
+message WarmImageTarget {
+  string target = 1;
+  repeated string addons = 2;
+  // The Golden a box of the image is made of now; empty until the first is
+  // built.
+  string golden = 3;
+  // When that golden was made.
+  google.protobuf.Timestamp built_time = 4;
+  // A Golden being built to take its place: the tag moved, or it aged.
+  string next = 5;
+  // Why there is no golden, or why next failed.
+  string message = 6;
+}
+
+// WarmImageService manages warm images.
+service WarmImageService {
+  rpc GetWarmImage(GetWarmImageRequest) returns (GetWarmImageResponse);
+  rpc ListWarmImages(ListWarmImagesRequest) returns (ListWarmImagesResponse);
+  rpc WatchWarmImages(WatchWarmImagesRequest) returns (stream WatchWarmImagesResponse);
+  rpc ApplyWarmImage(ApplyWarmImageRequest) returns (ApplyWarmImageResponse);
+  rpc DeleteWarmImage(DeleteWarmImageRequest) returns (DeleteWarmImageResponse);
+  rpc UpdateWarmImageStatus(UpdateWarmImageStatusRequest) returns (UpdateWarmImageStatusResponse);
+}
+
+message GetWarmImageRequest {
+  string project = 1;
+  string name = 2;
+}
+
+message GetWarmImageResponse {
+  WarmImage warm_image = 1;
+}
+
+message ListWarmImagesRequest {
+  // Empty lists across every project the caller can read.
+  string project = 1;
+  string label_selector = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListWarmImagesResponse {
+  repeated WarmImage items = 1;
+  string next_page_token = 2;
+  int64 revision = 3;
+}
+
+message WatchWarmImagesRequest {
+  // Empty watches every project the caller can read.
+  string project = 1;
+  string label_selector = 2;
+  int64 since_revision = 3;
+}
+
+message WatchWarmImagesResponse {
+  tower.meta.v1.EventType type = 1;
+  WarmImage warm_image = 2;
+  int64 revision = 3;
+}
+
+message ApplyWarmImageRequest {
+  WarmImage warm_image = 1;
+  // Refuses an existing object with ALREADY_EXISTS, changing nothing.
+  bool create_only = 2;
+}
+
+message ApplyWarmImageResponse {
+  WarmImage warm_image = 1;
+  repeated string warnings = 2;
+  bool created = 3;
+}
+
+message DeleteWarmImageRequest {
+  string project = 1;
+  string name = 2;
+  optional int64 expected_resource_version = 3;
+}
+
+message DeleteWarmImageResponse {
+  WarmImage warm_image = 1;
+}
+
+message UpdateWarmImageStatusRequest {
+  string project = 1;
+  string name = 2;
+  WarmImageStatus status = 3;
+  optional int64 expected_resource_version = 4;
+}
+
+message UpdateWarmImageStatusResponse {
+  WarmImage warm_image = 1;
+}

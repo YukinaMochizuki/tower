@@ -17,6 +17,7 @@ the change.
 | `failures.md` | A failed golden or instance step waits out a backoff (10 min doubling to 6 h) kept across restarts, its object FAILED saying why and when it runs again |
 | `devcontainers.md` | A box's devcontainer is read from the target's mirror as workstream reads it, built on the target; each box runs its setup steps; one tower cannot resolve fails the box |
 | `box-addons.md` | A box's add-ons are workstream's Features, copied at a recorded commit and built as a layer on the resolved image as workstream builds it |
+| `warm-images.md` | A project's WarmImages list the box images, with their add-on sets, that tower keeps built on its targets: built ahead, rebuilt when a tag or FROM moves or past warm_max_age, the old one serving until the new is ready, let go once unlisted; a box may require commands of its image, failing with the ones it lacks |
 | `machine-blueprints.md` | A machine's golden is its playbook but the tasks tagged configure, which each machine runs; every VM has the hostname `machine` |
 | `machine-resize.md` | A machine given a new size restarts at it (its ready check runs again, configure does not), a stopped one takes it stopped; a disk only grows; a size the target has no room for keeps the old one, Resized False saying why, and is applied once there is room |
 | `repositories.md` | tower mirrors repositories with its own credentials and pushes branches after workstream's approval; pull requests stay workstream's |

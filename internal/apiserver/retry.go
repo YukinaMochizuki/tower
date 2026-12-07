@@ -166,10 +166,19 @@ func (s *Server) retryFailed(ctx context.Context, by authz.Caller, kind string, 
 		return err
 	}
 	for _, o := range objs {
-		if strings.HasPrefix(o.Name, kind+"/"+key.Name+"/") {
-			if err := s.deleteRecord(ctx, o.Key); err != nil {
+		if !strings.HasPrefix(o.Name, kind+"/"+key.Name+"/") {
+			continue
+		}
+		if kind == "box" && strings.HasSuffix(o.Name, "/commands") {
+			// Kept, due now: a box that failed for its image's commands is
+			// retried by resolving its image again (retryBoxImage).
+			if err := s.stepDueNow(ctx, o.Key); err != nil {
 				return err
 			}
+			continue
+		}
+		if err := s.deleteRecord(ctx, o.Key); err != nil {
+			return err
 		}
 	}
 	s.log.Info("retrying the failed work of a "+kind, "project", key.Project, "name", key.Name, "by", by.String())
