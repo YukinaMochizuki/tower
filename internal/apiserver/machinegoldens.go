@@ -417,12 +417,22 @@ func (s *Server) machineBlueprintUsed(ctx context.Context, project, target strin
 // for one following its repository's default branch while that golden is
 // not ready, its blueprint's newest ready one. Nil while it is made from
 // none yet, its phase saying why.
-func (s *Server) machineGolden(ctx context.Context, key controller.Key, m *envv1alpha1.Machine, st *envv1alpha1.MachineStatus, p provider.Provider, not func(envv1alpha1.MachinePhase, string, string)) (*envv1alpha1.Golden, error) {
+func (s *Server) machineGolden(ctx context.Context, key controller.Key, m *envv1alpha1.Machine, st *envv1alpha1.MachineStatus, p provider.Provider, t *targetsv1alpha1.Target, not func(envv1alpha1.MachinePhase, string, string)) (*envv1alpha1.Golden, error) {
 	spec := m.GetSpec()
 	bp := spec.GetBlueprint()
 	inputs, vars, err := machineInputs(bp)
 	if err != nil {
 		return nil, err
+	}
+	digest, wait, err := s.baseImageInputs(ctx, t, inputs)
+	if err != nil {
+		return nil, err
+	}
+	if wait != "" {
+		// A change of the target's base images looks at it again
+		// (machinesWaitingOnTarget).
+		not(envv1alpha1.MachinePhase_MACHINE_PHASE_PENDING, machineWaitingForBaseImage, wait)
+		return nil, nil
 	}
 	follows := spec.GetRef() == ""
 	if follows {
@@ -461,7 +471,7 @@ func (s *Server) machineGolden(ctx context.Context, key controller.Key, m *envv1
 			return nil, nil
 		}
 	}
-	hash := machineGoldenHash(st.Target, inputs)
+	hash := machineGoldenHash(st.Target, inputs, digest)
 	name := goldenName("mc", hash)
 	var prev *envv1alpha1.Golden
 	if follows {
@@ -493,7 +503,7 @@ func (s *Server) machineGolden(ctx context.Context, key controller.Key, m *envv1
 			return prev, nil
 		}
 		s.machineCond(st, MachineGoldenStale, true, "NewerGoldenBuilding", fmt.Sprintf("the newer golden %s is being built, as %s; %s%s; a machine made once it is ready is made from it",
-			name, rebuildWhy(prev, inputs), madeFrom(prev), headOf(inputs)))
+			name, rebuildWhy(prev, inputs, digest), madeFrom(prev), headOf(inputs)))
 		return prev, nil
 	}
 	st.Golden = name
@@ -544,10 +554,13 @@ func headOf(inputs *envv1alpha1.MachineInputs) string {
 	return ""
 }
 
-// rebuildWhy says why the golden of inputs is another than prev.
-func rebuildWhy(prev *envv1alpha1.Golden, inputs *envv1alpha1.MachineInputs) string {
+// rebuildWhy says why the golden of inputs, its base image hashed at
+// digest (machineGoldenHash), is another than prev.
+func rebuildWhy(prev *envv1alpha1.Golden, inputs *envv1alpha1.MachineInputs, digest string) string {
 	pin := prev.GetSpec().GetMachine()
 	switch {
+	case baseImageChanged(pin, inputs.GetBaseImageDigest(), digest):
+		return "its base image " + inputs.GetBaseImage() + " was made again"
 	case inputs.GetRepository() != "" && inputs.GetFilesHash() != pin.GetFilesHash():
 		return "what the blueprint tracks in repository " + inputs.GetRepository() + " changed at its head"
 	case inputs.GetEpoch() != pin.GetEpoch():
@@ -604,7 +617,7 @@ func (s *Server) keepMachineGoldens(ctx context.Context, t *targetsv1alpha1.Targ
 		if err := protojson.Unmarshal(use.Blueprint, bp); err != nil {
 			return err
 		}
-		if err := s.keepMachineGolden(ctx, p, set, o.Key, target, bp, use); err != nil {
+		if err := s.keepMachineGolden(ctx, p, set, o.Key, t, bp, use); err != nil {
 			if !errors.Is(err, controller.ErrWaiting) && !transient(err) {
 				return err
 			}
@@ -614,15 +627,23 @@ func (s *Server) keepMachineGoldens(ctx context.Context, t *targetsv1alpha1.Targ
 	return errors.Join(waiting...)
 }
 
-// keepMachineGolden keeps the golden of one blueprint on target fresh, as
-// keepMachineGoldens says, use being its record under key.
-func (s *Server) keepMachineGolden(ctx context.Context, p provider.Provider, set settings, key store.Key, target string, bp *envv1alpha1.Blueprint, use machineUse) error {
-	project := key.Project
+// keepMachineGolden keeps the golden of one blueprint on t fresh, as
+// keepMachineGoldens says, use being its record under key; and builds it
+// again once its base image is made again there.
+func (s *Server) keepMachineGolden(ctx context.Context, p provider.Provider, set settings, key store.Key, t *targetsv1alpha1.Target, bp *envv1alpha1.Blueprint, use machineUse) error {
+	project, target := key.Project, t.GetMetadata().GetName()
 	inputs, vars, err := machineInputs(bp)
 	if err != nil {
 		return err
 	}
 	inputs.Epoch = use.Epoch
+	if s.baseImageRefusal(t, inputs.GetBaseImage()) != "" {
+		return nil // the target no longer offers it: nothing to build of it
+	}
+	digest, wait, err := s.baseImageInputs(ctx, t, inputs)
+	if err != nil || wait != "" {
+		return err
+	}
 	if inputs.GetRepository() != "" {
 		wait, failure, err := s.repoInputs(ctx, p, project, target, bp, "", askMachineGolden, inputs)
 		if err != nil || wait != "" || failure != "" {
@@ -632,7 +653,7 @@ func (s *Server) keepMachineGolden(ctx context.Context, p provider.Provider, set
 			return err
 		}
 	}
-	name := goldenName("mc", machineGoldenHash(target, inputs))
+	name := goldenName("mc", machineGoldenHash(target, inputs, digest))
 	current, live, err := s.liveGolden(ctx, project, name)
 	if err != nil {
 		return err
@@ -644,7 +665,7 @@ func (s *Server) keepMachineGolden(ctx context.Context, p provider.Provider, set
 	now := s.clock.Now()
 	used := now.Sub(use.LastUse) < set.warmWindow
 	build := func(why string) error {
-		hash := machineGoldenHash(target, inputs)
+		hash := machineGoldenHash(target, inputs, digest)
 		s.log.Info("building a machine golden again", "project", project, "blueprint", bp.GetName(), "target", target,
 			"golden", goldenName("mc", hash), "commit", inputs.GetCommit(), "why", why)
 		_, err := s.ensureGolden(ctx, project, goldenName("mc", hash), &envv1alpha1.GoldenSpec{
@@ -665,6 +686,15 @@ func (s *Server) keepMachineGolden(ctx context.Context, p provider.Provider, set
 		})
 	}
 	switch {
+	case live && goldenPhase(current) == envv1alpha1.GoldenPhase_GOLDEN_PHASE_READY && baseImageChanged(current.GetSpec().GetMachine(), inputs.GetBaseImageDigest(), digest):
+		// Its hash is the current one's, yet it was built of another image
+		// (its baseline lost, say): told apart by an epoch, as an aged one.
+		epoch := "base-image " + inputs.GetBaseImageDigest()
+		if err := changeRecord(ctx, s, key, func(r *machineUse) bool { r.Epoch = epoch; return true }); err != nil {
+			return err
+		}
+		inputs.Epoch = epoch
+		return build("its golden was built of another base image " + inputs.GetBaseImage())
 	case live:
 		if err := settled(""); err != nil {
 			return err
@@ -692,6 +722,8 @@ func (s *Server) keepMachineGolden(ctx context.Context, p provider.Provider, set
 		return build("asked to be built again")
 	case !used:
 		return nil
+	case baseImageChanged(ready.GetSpec().GetMachine(), inputs.GetBaseImageDigest(), digest):
+		return build("its base image " + inputs.GetBaseImage() + " was made again")
 	}
 	// Only its tracked files differ from the ready golden's: built once the
 	// head has had them for warm_settle, so a burst of merges builds once.

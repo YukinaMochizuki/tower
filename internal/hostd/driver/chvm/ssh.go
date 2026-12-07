@@ -3,6 +3,8 @@ package chvm
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -185,9 +187,11 @@ const blockSize = 1 << 20
 
 // writeBase writes a base image onto a blank disk: one whose first block
 // is zeros. The first block goes last, so a write cut short leaves the disk
-// blank, and is written again at the next start. A disk that is not blank
-// is left alone.
-func writeBase(disk, image string) error {
+// blank, and is written again at the next start. With digest, the image is
+// hashed as it is read, and the first block written only if it is of that
+// digest: an image made again since tower read its digest leaves the disk
+// blank and fails. A disk that is not blank is left alone.
+func writeBase(disk, image, digest string) error {
 	dev, err := os.OpenFile(disk, os.O_RDWR, 0)
 	if err != nil {
 		return err
@@ -216,26 +220,34 @@ func writeBase(disk, image string) error {
 	if ist.Size() > size {
 		return fmt.Errorf("the base image %s holds %d bytes, over the disk's %d", filepath.Base(image), ist.Size(), size)
 	}
+	h := sha256.New()
+	head := make([]byte, blockSize)
+	n, err := img.ReadAt(head, 0)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+	head = head[:n]
+	h.Write(head)
 	buf := make([]byte, blockSize)
 	for off := int64(blockSize); off < ist.Size(); off += blockSize {
 		n, err := img.ReadAt(buf, off)
 		if err != nil && !errors.Is(err, io.EOF) {
 			return err
 		}
+		h.Write(buf[:n])
 		if n > 0 && !allZero(buf[:n]) {
 			if _, err := dev.WriteAt(buf[:n], off); err != nil {
 				return err
 			}
 		}
 	}
-	n, err := img.ReadAt(buf, 0)
-	if err != nil && !errors.Is(err, io.EOF) {
-		return err
+	if got := "sha256:" + hex.EncodeToString(h.Sum(nil)); digest != "" && got != digest {
+		return fmt.Errorf("the base image %s is %s, not %s as tower read it: it was made again since", filepath.Base(image), got, digest)
 	}
 	if err := dev.Sync(); err != nil {
 		return err
 	}
-	if _, err := dev.WriteAt(buf[:n], 0); err != nil {
+	if _, err := dev.WriteAt(head, 0); err != nil {
 		return err
 	}
 	return dev.Sync()

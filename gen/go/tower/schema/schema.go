@@ -33,6 +33,9 @@ var iamv1alpha1ServiceToken []byte
 //go:embed secrets_v1alpha1_secret.json
 var secretsv1alpha1Secret []byte
 
+//go:embed targets_v1alpha1_baseimage.json
+var targetsv1alpha1BaseImage []byte
+
 //go:embed targets_v1alpha1_placement.json
 var targetsv1alpha1Placement []byte
 
@@ -63,6 +66,8 @@ func Get(group, version, kind string) ([]byte, bool) {
 		return iamv1alpha1ServiceToken, true
 	case "secrets/v1alpha1/Secret":
 		return secretsv1alpha1Secret, true
+	case "targets/v1alpha1/BaseImage":
+		return targetsv1alpha1BaseImage, true
 	case "targets/v1alpha1/Placement":
 		return targetsv1alpha1Placement, true
 	case "targets/v1alpha1/Target":

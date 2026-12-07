@@ -490,6 +490,8 @@ func (s *Server) convergeGolden(ctx context.Context, p provider.Provider, g *env
 			}
 		} else {
 			spec.Kind, spec.Image = envv1alpha1.InstanceKind_INSTANCE_KIND_VM, g.GetSpec().GetMachine().GetBaseImage()
+			// Its blank disk is of the image tower hashed, or none.
+			spec.BaseImageDigest = g.GetSpec().GetMachine().GetBaseImageDigest()
 			spec.Resources = withDefaults(spec.Kind, nil)
 		}
 		_, err := s.backend(registry.Instance).Create(s.system(ctx), &envv1alpha1.Instance{
@@ -793,7 +795,7 @@ func (s *Server) convergeMachine(ctx context.Context, p provider.Provider, ref p
 
 // installAnsible installs ansible-core in a golden's builder where
 // ansible-playbook is not there: hostd's base images carry it
-// (deploy/hostd/base-image.sh), a hangar target's catalogue images do not
+// (docs/decisions/base-images.md), a hangar target's catalogue images do not
 // (docs/runbook/deploy.md). It waits for cloud-init's first boot to end,
 // whose package runs hold the package manager's lock, and for that lock.
 const installAnsible = `command -v ansible-playbook >/dev/null 2>&1 && exit 0

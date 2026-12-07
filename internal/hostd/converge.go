@@ -180,7 +180,7 @@ func (h *Host) converge(ctx context.Context, in *envv1alpha1.Instance) (observed
 		memory, _ := quantity.Bytes(spec.GetResources().GetMemory())
 		gs := driver.GuestSpec{Name: name, Disk: d.Path, Network: network, Alias: spec.GetAlias(), CPUs: int(cpus), Memory: memory, Labels: labels}
 		if vm {
-			err = h.d.VMs.Create(ctx, driver.VMSpec{GuestSpec: gs, BaseImage: spec.GetImage()})
+			err = h.d.VMs.Create(ctx, driver.VMSpec{GuestSpec: gs, BaseImage: spec.GetImage(), BaseImageDigest: spec.GetBaseImageDigest()})
 		} else {
 			var image string
 			image, err = h.image(ctx, spec.GetImage(), controller.Key{Project: ref.GetProject(), Name: ref.GetName()})

@@ -1,6 +1,7 @@
 package apiserver
 
 import (
+	"cmp"
 	"encoding/json"
 	"io/fs"
 	"os"
@@ -18,9 +19,9 @@ import (
 )
 
 // TestAMachineGoldenOfNoRepositoryHashesAsBefore: a blueprint without
-// source or inputs, and a golden of no epoch, hash as they did before
-// either was, so the goldens built before stay the ones machines are
-// made from.
+// source or inputs, and a golden of no epoch, of a base image at its
+// baseline digest, hash as they did before each was, so the goldens built
+// before stay the ones machines are made from.
 func TestAMachineGoldenOfNoRepositoryHashesAsBefore(t *testing.T) {
 	t.Parallel()
 	vars, err := structpb.NewStruct(map[string]any{"k3s_version": "v1.30"})
@@ -36,12 +37,14 @@ func TestAMachineGoldenOfNoRepositoryHashesAsBefore(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Its digest is carried, but at its baseline not hashed.
+		in.BaseImageDigest = "sha256:baseline"
 		// What machineInputs and machineGoldenHash were before.
 		parts := []string{"machine", "t1", inputHash("- hosts: all\n", `{"k3s_version":"v1.30"}`), "ubuntu-24.04"}
 		if user != "" {
 			parts = append(parts, "run-as", user)
 		}
-		if got, want := machineGoldenHash("t1", in), inputHash(parts...); got != want {
+		if got, want := machineGoldenHash("t1", in, hashedBaseImageDigest(in.GetBaseImageDigest(), "sha256:baseline")), inputHash(parts...); got != want {
 			t.Errorf("run_as %q: hash %s, was %s", user, got, want)
 		}
 		if in.GetRepository() != "" {
@@ -51,10 +54,12 @@ func TestAMachineGoldenOfNoRepositoryHashesAsBefore(t *testing.T) {
 }
 
 // TestAMachineGoldenOfARepositoryHashesWhatItTracks: the golden of a
-// blueprint with inputs is another for another path, files hash, ref or
-// epoch, but not for another commit of the same files.
+// blueprint with inputs is another for another path, files hash, ref,
+// epoch or base image digest past its baseline, but not for another
+// commit of the same files.
 func TestAMachineGoldenOfARepositoryHashesWhatItTracks(t *testing.T) {
 	t.Parallel()
+	const baseline = "sha256:baseline"
 	hash := func(change func(*envv1alpha1.Blueprint, *envv1alpha1.MachineInputs)) string {
 		b := &envv1alpha1.Blueprint{Content: "- hosts: all\n", BaseImage: "ubuntu-24.04",
 			Inputs: &envv1alpha1.BlueprintInputs{Repository: "infra", Paths: []string{"versions"}}}
@@ -65,13 +70,14 @@ func TestAMachineGoldenOfARepositoryHashesWhatItTracks(t *testing.T) {
 			t.Fatal(err)
 		}
 		got.Commit, got.FilesHash, got.Ref, got.Epoch = in.GetCommit(), in.GetFilesHash(), in.GetRef(), in.GetEpoch()
+		got.BaseImageDigest = cmp.Or(in.GetBaseImageDigest(), baseline)
 		if got.GetFilesHash() == "" {
 			got.FilesHash = "f1"
 		}
 		if got.GetCommit() == "" {
 			got.Commit = "c1"
 		}
-		return machineGoldenHash("t1", got)
+		return machineGoldenHash("t1", got, hashedBaseImageDigest(got.GetBaseImageDigest(), baseline))
 	}
 	base := hash(func(*envv1alpha1.Blueprint, *envv1alpha1.MachineInputs) {})
 	if got := hash(func(_ *envv1alpha1.Blueprint, in *envv1alpha1.MachineInputs) { in.Commit = "c2" }); got != base {
@@ -81,6 +87,10 @@ func TestAMachineGoldenOfARepositoryHashesWhatItTracks(t *testing.T) {
 		"files": func(_ *envv1alpha1.Blueprint, in *envv1alpha1.MachineInputs) { in.FilesHash = "f2" },
 		"ref":   func(_ *envv1alpha1.Blueprint, in *envv1alpha1.MachineInputs) { in.Ref = "c1" },
 		"epoch": func(_ *envv1alpha1.Blueprint, in *envv1alpha1.MachineInputs) { in.Epoch = "2026-12-07T00:00:00Z" },
+		"base image made again": func(_ *envv1alpha1.Blueprint, in *envv1alpha1.MachineInputs) {
+			in.BaseImageDigest = "sha256:remade"
+		},
+		"base image": func(b *envv1alpha1.Blueprint, _ *envv1alpha1.MachineInputs) { b.BaseImage = "debian-13" },
 		"paths": func(b *envv1alpha1.Blueprint, _ *envv1alpha1.MachineInputs) {
 			b.Inputs.Paths = []string{"versions", "roles"}
 		},
@@ -106,7 +116,7 @@ func TestInputsInAnotherOrderAreTheSameGolden(t *testing.T) {
 			t.Fatal(err)
 		}
 		in.FilesHash = "f1"
-		return machineGoldenHash("t1", in)
+		return machineGoldenHash("t1", in, "")
 	}
 	if hash("versions", "roles") != hash("roles", "versions") {
 		t.Error("the same inputs in another order are another golden")
@@ -216,5 +226,29 @@ func TestTheBuilderKeepsOnlyWhatItsHashCovers(t *testing.T) {
 				t.Errorf("a file outside the checkout was moved: %v", err)
 			}
 		})
+	}
+}
+
+// TestAGoldenOfAnotherBaseImageIsStale: a golden that carries its base
+// image's digest is stale once the image's digest is another, whatever
+// the golden's hash; one that carries none, once the image is hashed (its
+// digest past its baseline).
+func TestAGoldenOfAnotherBaseImageIsStale(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		golden, digest, hashed string
+		stale                  bool
+	}{
+		{golden: "sha256:a", digest: "sha256:a", hashed: "", stale: false},
+		{golden: "sha256:a", digest: "sha256:b", hashed: "", stale: true},
+		{golden: "sha256:a", digest: "sha256:b", hashed: "sha256:b", stale: true},
+		{golden: "sha256:a", digest: "", hashed: "", stale: false},
+		{golden: "", digest: "sha256:a", hashed: "", stale: false},
+		{golden: "", digest: "sha256:b", hashed: "sha256:b", stale: true},
+	} {
+		in := &envv1alpha1.MachineInputs{BaseImageDigest: c.golden}
+		if got := baseImageChanged(in, c.digest, c.hashed); got != c.stale {
+			t.Errorf("a golden of %q, the image at %q hashed %q: stale %v, want %v", c.golden, c.digest, c.hashed, got, c.stale)
+		}
 	}
 }

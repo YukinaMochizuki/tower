@@ -68,7 +68,7 @@ func TestManifestErrorsSayWhatIsRight(t *testing.T) {
 		{
 			"no kind",
 			"apiVersion: environments.tower.hangarlab.cloud/v1alpha1\nmetadata: {name: x}\n",
-			[]string{"apiVersion and kind are required", "targets.tower.hangarlab.cloud/v1alpha1: Placement, Target"},
+			[]string{"apiVersion and kind are required", "targets.tower.hangarlab.cloud/v1alpha1: BaseImage, Placement, Target"},
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

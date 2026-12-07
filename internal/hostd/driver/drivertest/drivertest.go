@@ -32,7 +32,13 @@ type Harness struct {
 	Image, MissingImage string
 	// BaseImage is what a VM boots, whose guest does the same.
 	BaseImage string
-	EchoPort  int32
+	// BaseImageSpec is a base image the base images suite makes, of a name
+	// of its own; LoseBaseImageRecord loses what the host knows it was
+	// made of, as a lost record. The suite, or that case, is skipped
+	// without.
+	BaseImageSpec       driver.BaseImageSpec
+	LoseBaseImageRecord func(t *testing.T, name string)
+	EchoPort            int32
 	// Remote is a repository the git driver may fetch and push to, on
 	// Branch; RemoteHead, if set, is the commit Branch is at.
 	Remote, Branch, RemoteHead string
@@ -62,6 +68,7 @@ func Run(t *testing.T, h Harness) {
 	t.Run("VMProcesses", func(t *testing.T) { RunVMProcesses(t, h) })
 	t.Run("Images", func(t *testing.T) { RunImages(t, h) })
 	t.Run("Git", func(t *testing.T) { RunGit(t, h) })
+	t.Run("BaseImages", func(t *testing.T) { RunBaseImages(t, h) })
 }
 
 // labels are the suites' own, on everything they make.

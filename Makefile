@@ -80,9 +80,11 @@ stress:
 # the storage driver on the host, and the demo and a k3s machine end to end
 # (docs/runbook/testbed.md). The tests are built as you and run as root,
 # one package at a time. RUN=regexp picks some; PKG=drivers one package.
+# e2e makes the five base images from nothing at each run, some ten
+# minutes; a passing run takes about an hour.
 TESTBED_PKGS = $(if $(PKG),./test/testbed/$(PKG),./test/testbed/...)
 e2e-host:
-	go test -exec 'sudo -E' -tags testbed -p 1 -count=1 -timeout 120m -v $(if $(RUN),-run '$(RUN)') $(TESTBED_PKGS)
+	go test -exec 'sudo -E' -tags testbed -p 1 -count=1 -timeout 240m -v $(if $(RUN),-run '$(RUN)') $(TESTBED_PKGS)
 
 # The provider contract against the hangar provider over a real hangar,
 # whose endpoint, project, token and image TOWER_HANGAR_* name

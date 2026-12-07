@@ -12,6 +12,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/netip"
@@ -22,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/baseimages"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/chvm"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/docker"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/gitmirror"
@@ -165,7 +167,11 @@ func (e Env) Drivers(ctx context.Context) (driver.Drivers, error) {
 	if err != nil {
 		return driver.Drivers{}, err
 	}
-	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, Host: hostinfo.Host{}}, nil
+	base, err := baseimages.New(baseimages.Config{Dir: BaseImages})
+	if err != nil {
+		return driver.Drivers{}, err
+	}
+	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, BaseImages: base, Host: hostinfo.Host{}}, nil
 }
 
 // Remote makes, once, a repository with a commit on main in the place,
@@ -227,6 +233,30 @@ const (
 	Firmware        = "/usr/local/share/tower/CLOUDHV.fd"
 	BaseImages      = "/var/lib/tower-hostd/base-images"
 )
+
+// AlpinePin is the small Alpine cloud image deploy/hostd/versions.env
+// pins (TOWER_ALPINE_URL, TOWER_ALPINE_SHA256), which setup.sh makes the
+// drivertest base image of.
+func AlpinePin() (url, sha256 string, err error) {
+	b, err := os.ReadFile(filepath.Join(Repo(), "deploy/hostd/versions.env"))
+	if err != nil {
+		return "", "", err
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		k, v, ok := strings.Cut(line, "=")
+		v = strings.Trim(v, `"`)
+		switch {
+		case ok && k == "TOWER_ALPINE_URL":
+			url = v
+		case ok && k == "TOWER_ALPINE_SHA256":
+			sha256 = v
+		}
+	}
+	if url == "" || sha256 == "" {
+		return "", "", errors.New("deploy/hostd/versions.env pins no TOWER_ALPINE_URL and TOWER_ALPINE_SHA256")
+	}
+	return url, sha256, nil
+}
 
 // DrivertestImage builds the image drivertest's guests run, with
 // test/testbed/guestbin on its PATH and an echo on EchoPort, pushes it to

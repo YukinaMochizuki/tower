@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/baseimages"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/chvm"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/docker"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/gitmirror"
@@ -37,7 +38,7 @@ func driverFlags() {
 	flag.StringVar(&df.guestBinary, "guest-binary", "/usr/local/lib/tower/tower-guest", "tower-guest, statically linked, which runs in every guest")
 	flag.StringVar(&df.cloudHypervisor, "cloud-hypervisor", "/usr/local/bin/cloud-hypervisor", "Cloud Hypervisor, statically linked")
 	flag.StringVar(&df.firmware, "vm-firmware", "/usr/local/share/tower/CLOUDHV.fd", "the EDK2 firmware VMs boot through")
-	flag.StringVar(&df.baseImages, "base-images", "/var/lib/tower-hostd/base-images", "the base images VMs boot, NAME.raw each (deploy/hostd/base-image.sh)")
+	flag.StringVar(&df.baseImages, "base-images", "/var/lib/tower-hostd/base-images", "the base images VMs boot, NAME.raw each, which hostd makes as tower's BaseImages say (docs/decisions/base-images.md)")
 	flag.StringVar(&df.buildkit, "buildkit", "unix:///run/buildkit/buildkitd.sock", "buildkitd's address")
 	flag.StringVar(&df.registry, "registry", "", "tower's registry, host[:port], which images are pulled from and pushed to")
 	flag.StringVar(&df.registryUser, "registry-user", "", "the registry user hostd signs in as; empty is anonymous")
@@ -65,7 +66,7 @@ func parseDNS(s string) ([]netip.Addr, error) {
 }
 
 // drivers are the host's: ZFS, Docker, Cloud Hypervisor, BuildKit and the
-// registry, git.
+// registry, git, the base images.
 func drivers(f flags, log *slog.Logger) (driver.Drivers, error) {
 	ctx := context.Background()
 	if df.registry == "" {
@@ -124,7 +125,11 @@ func drivers(f flags, log *slog.Logger) (driver.Drivers, error) {
 	if err != nil {
 		return driver.Drivers{}, fmt.Errorf("git: %w", err)
 	}
-	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, Host: hostinfo.Host{}}, nil
+	base, err := baseimages.New(baseimages.Config{Dir: df.baseImages})
+	if err != nil {
+		return driver.Drivers{}, fmt.Errorf("base images: %w", err)
+	}
+	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, BaseImages: base, Host: hostinfo.Host{}}, nil
 }
 
 // exists reports whether a file is there.

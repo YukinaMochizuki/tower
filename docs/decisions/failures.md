@@ -27,8 +27,10 @@ was deleting tower's records by hand.
   ("failed at") and when it runs again ("built again at", "tried again
   at"): a failure read later is seen to be the old one, not a new one.
 - **A retry a person asks for runs the work at once.** An administrator
-  (`tower retry golden|box|machine NAME -p PROJECT`), or workstream for
-  the person it acts for, calls RetryService
+  (`tower retry golden|box|machine NAME -p PROJECT`, or `tower retry
+  baseimage NAME` for a base image whose making failed on a hostd target,
+  `base-images.md`), or workstream for the person it acts for (but a base
+  image, which workstream does not read), calls RetryService
   (`proto/tower/environments/v1alpha1/retry_service.proto`): the failures
   counted against the work are forgotten, so it runs now, and a failure
   again waits out the first backoff. Of a box or a machine, its golden

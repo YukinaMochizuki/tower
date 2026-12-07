@@ -35,7 +35,8 @@ func (h *Host) getTarget(ctx context.Context) (*targetsv1alpha1.Target, error) {
 // Report writes what hostd says of its host into the Target's status:
 // capacity, facts, the disk its images hold (usage.images),
 // last_report_time, Reporting and ImagesPushed, leaving what tower owns
-// there as it is (internal/apiserver/targetstatus.go).
+// there as it is, its base images among it (internal/apiserver/
+// targetstatus.go).
 func (h *Host) Report(ctx context.Context) error {
 	pool, err := h.d.Storage.Pool(ctx)
 	if err != nil {

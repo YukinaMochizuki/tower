@@ -205,13 +205,15 @@ type world struct {
 	envs                 environmentsv1alpha1connect.EnvironmentServiceClient
 	runHostd             func() *proc
 	host                 *proc
+	// baseImages is hostd's --base-images, the testbed's.
+	baseImages string
 }
 
 // newWorld starts tower-apiserver, makes the tokens, and readies hostd
 // with its real drivers over the package's dataset, which runHostd starts
 // once its Target is there.
 func newWorld(t *testing.T) *world {
-	w := &world{t: t, bin: t.TempDir()}
+	w := &world{t: t, bin: t.TempDir(), baseImages: testbed.BaseImages}
 	binaries(t, w.bin)
 	w.dir = filepath.Join(env.Dir, "world-"+strings.ToLower(t.Name()))
 	if err := os.MkdirAll(w.dir, 0o700); err != nil {
@@ -262,7 +264,7 @@ func newWorld(t *testing.T) *world {
 			"--state-dir", w.state, "--direct-listen", "127.0.0.1:0",
 			"--report-every", "2s", "--sweep-every", "2s", "--sweep-grace", "30s",
 			"--zfs-dataset", env.Dataset, "--guest-binary", env.GuestBinary(),
-			"--cloud-hypervisor", testbed.CloudHypervisor, "--vm-firmware", testbed.Firmware, "--base-images", testbed.BaseImages,
+			"--cloud-hypervisor", testbed.CloudHypervisor, "--vm-firmware", testbed.Firmware, "--base-images", w.baseImages,
 			"--registry", reg.Addr, "--registry-user", reg.User, "--registry-password-file", pw)
 		h.find(`(serving direct streams)`)
 		return h

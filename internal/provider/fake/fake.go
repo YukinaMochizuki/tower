@@ -133,6 +133,12 @@ type Fake struct {
 	writeHold *writeHold
 	diskTotal uint64
 	diskFree  *uint64
+	// baseImages are what Report says the target offers, as a hangar
+	// target's provider does (SetBaseImages), once baseReported.
+	baseImages   []*targetsv1alpha1.OfferedBaseImage
+	baseReported bool
+	// base are its BaseImages' faults and digests (baseimages.go).
+	base baseFaults
 	// memoryFree is the memory Report says the host has free (SetMemoryFree).
 	memoryFree  string
 	captureSize func(provider.Instance) uint64
@@ -424,6 +430,9 @@ func (f *Fake) Run(ctx context.Context, c *client.Client) error {
 			{Kind: registry.Instance.Kind, Map: controller.Self},
 			// A golden made ready lets an instance cloned from it boot.
 			{Kind: registry.Golden.Kind, Map: f.instancesOf, SkipResync: true},
+			// The target's base images, as a hostd makes them; global, so
+			// keyed with no project (reconcileBaseImage).
+			{Kind: registry.BaseImage.Kind, Map: controller.Self},
 		},
 	}
 	f.ctrl.Store(ctrl)
@@ -465,6 +474,9 @@ func (f *Fake) reconcile(ctx context.Context, key controller.Key) error {
 	if down {
 		// A target that does not answer reports nothing.
 		return nil
+	}
+	if key.Project == "" {
+		return f.reconcileBaseImage(ctx, c, key)
 	}
 	o, err := c.Get(ctx, registry.Instance, client.Key{Project: key.Project, Name: key.Name})
 	if connect.CodeOf(err) == connect.CodeNotFound || connect.CodeOf(err) == connect.CodePermissionDenied {
@@ -655,12 +667,13 @@ func (f *Fake) report(ctx context.Context, c *client.Client, in *envv1alpha1.Ins
 }
 
 // Report writes what the fake says about its target into the Target's
-// status: its capacity, its facts and Reporting, leaving what tower counts
-// there as it is. A target that does not answer reports nothing.
+// status: its capacity, its facts, its base images and Reporting, leaving
+// what tower counts there as it is. A target that does not answer reports nothing.
 func (f *Fake) Report(ctx context.Context) error {
 	f.mu.Lock()
 	down, c := f.unavailable, f.c
 	total, free, memoryFree := f.diskTotal, f.free(), f.memoryFree
+	base, baseReported := f.baseImages, f.baseReported
 	f.mu.Unlock()
 	if down || c == nil {
 		return nil
@@ -680,6 +693,9 @@ func (f *Fake) Report(ctx context.Context) error {
 			MemoryTotal: "64Gi", MemoryFree: memoryFree, Cpus: 16,
 		}
 		st.Facts = []*targetsv1alpha1.Fact{{Name: "provider", Value: "fake"}, {Name: "zfs", Value: "ONLINE"}}
+		if baseReported {
+			st.BaseImages, st.BaseImagesKnown = base, true
+		}
 		st.LastReportTime = timestamppb.New(f.clock.Now())
 		st.Conditions = conditions.Set(st.GetConditions(), &metav1.Condition{
 			Type: TargetReporting, Status: metav1.ConditionStatus_CONDITION_STATUS_TRUE, Reason: "Reported",
@@ -903,6 +919,16 @@ func (f *Fake) HoldWriteFiles() (held <-chan struct{}, release func()) {
 
 // FailCommands makes every command whose program is one of names exit 1.
 func (f *Fake) FailCommands(names ...string) { f.mu.Lock(); f.failCommands = names; f.mu.Unlock() }
+
+// SetBaseImages sets the base images Report says the target offers, as a
+// hangar target's provider reports them, an empty list being none; nil
+// writes nothing, as a hostd target's provider, whose tower writes them
+// from its BaseImages.
+func (f *Fake) SetBaseImages(images []*targetsv1alpha1.OfferedBaseImage) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.baseImages, f.baseReported = images, images != nil
+}
 
 // SetMemoryFree sets the memory Report says the host has free.
 func (f *Fake) SetMemoryFree(free string) { f.mu.Lock(); f.memoryFree = free; f.mu.Unlock() }

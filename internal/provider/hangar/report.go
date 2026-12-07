@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 	"slices"
 	"strconv"
+	"strings"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
@@ -34,8 +36,8 @@ const (
 // Report writes what the provider says of its hangar project into the
 // Target's status: whether hangar answers, the project's room as its
 // quota gives it (capacity: a project holds what its limits let it, not
-// what a host has free), facts, last_report_time and Reporting, leaving
-// what tower owns there as it is.
+// what a host has free), facts, its base images (baseImages),
+// last_report_time and Reporting, leaving what tower owns there as it is.
 func (t *Target) Report(ctx context.Context) error {
 	project, perr := t.api.Project(ctx)
 	reach := &metav1.Condition{Type: TargetReachable, Status: metav1.ConditionStatus_CONDITION_STATUS_TRUE, Reason: "Answered",
@@ -66,6 +68,21 @@ func (t *Target) Report(ctx context.Context) error {
 		facts = append(facts, &targetsv1alpha1.Fact{Name: "mirror transport", Value: t.transportFact()},
 			&targetsv1alpha1.Fact{Name: "mirror transfers", Value: t.transfersFact()})
 	}
+	// The base images as last read, while hangar does not answer.
+	var base []*targetsv1alpha1.OfferedBaseImage
+	baseRead := false
+	if reach.Status == metav1.ConditionStatus_CONDITION_STATUS_TRUE {
+		var missing string
+		var err error
+		if base, missing, err = t.baseImages(ctx); err != nil {
+			facts = append(facts, &targetsv1alpha1.Fact{Name: "base images", Value: "unknown: " + err.Error()})
+		} else {
+			baseRead = true
+			if missing != "" {
+				facts = append(facts, &targetsv1alpha1.Fact{Name: "base images not in hangar", Value: missing})
+			}
+		}
+	}
 	for range 10 {
 		o, err := t.c.Get(ctx, registry.Target, client.Key{Name: t.cfg.Target})
 		if err != nil {
@@ -80,6 +97,9 @@ func (t *Target) Report(ctx context.Context) error {
 			st.Capacity = capacity
 		}
 		st.Facts, st.LastReportTime = facts, timestamppb.New(t.clock.Now())
+		if baseRead {
+			st.BaseImages, st.BaseImagesKnown = base, true
+		}
 		now := t.clock.Now()
 		st.Conditions = conditions.Set(slices.Clone(st.GetConditions()), reach, now)
 		st.Conditions = conditions.Set(st.Conditions, &metav1.Condition{
@@ -94,6 +114,30 @@ func (t *Target) Report(ctx context.Context) error {
 		return err
 	}
 	return errors.New("the target's status kept changing under its report")
+}
+
+// baseImages are the base images the target offers: each of its
+// base_images map whose hangar Image hangar has, its digest the sha256 of
+// the Image's file; and those whose Image hangar lacks, as "name (Image
+// x)".
+func (t *Target) baseImages(ctx context.Context) ([]*targetsv1alpha1.OfferedBaseImage, string, error) {
+	var out []*targetsv1alpha1.OfferedBaseImage
+	var missing []string
+	for _, name := range slices.Sorted(maps.Keys(t.cfg.BaseImages)) {
+		image := t.cfg.BaseImages[name]
+		img, err := t.api.Image(ctx, image)
+		if errors.Is(err, ErrNotFound) {
+			missing = append(missing, fmt.Sprintf("%s (Image %s)", name, image))
+			continue
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		out = append(out, &targetsv1alpha1.OfferedBaseImage{
+			Name: name, Digest: "sha256:" + img.GetSpec().GetSha256(), Source: "hangar Image " + image,
+		})
+	}
+	return out, strings.Join(missing, ", "), nil
 }
 
 // quota is the project's room, from its limits and usage, and facts with

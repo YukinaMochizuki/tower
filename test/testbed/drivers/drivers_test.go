@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
@@ -54,6 +55,10 @@ func harness(t *testing.T) drivertest.Harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	alpine, alpineSHA, err := testbed.AlpinePin()
+	if err != nil {
+		t.Fatal(err)
+	}
 	return drivertest.Harness{
 		Drivers: d, Image: image, Remote: remote, Branch: "main", RemoteHead: head,
 		MissingImage: reg.Addr + "/testbed/never-pushed@sha256:0000000000000000000000000000000000000000000000000000000000000000",
@@ -69,10 +74,20 @@ func harness(t *testing.T) drivertest.Harness {
 		// A single-use key of a tailnet the testbed may join, which the
 		// join cases skip without; a bogus key every tailnet refuses.
 		TailnetKey: os.Getenv("TOWER_TESTBED_TAILNET_KEY"), TailnetRejectedKey: "tskey-auth-kDrivertest-Bogus",
+		// The small Alpine setup.sh makes drivertest of, made as it is:
+		// nothing to install keeps the suite from chrooting into it.
+		BaseImageSpec: driver.BaseImageSpec{URL: alpine, SHA256: alpineSHA},
+		LoseBaseImageRecord: func(t *testing.T, name string) {
+			if err := os.Remove(filepath.Join(testbed.BaseImages, name+".json")); err != nil {
+				t.Fatal(err)
+			}
+		},
 	}
 }
 
 func TestStorage(t *testing.T) { drivertest.RunStorage(t, harness(t)) }
+
+func TestBaseImages(t *testing.T) { drivertest.RunBaseImages(t, harness(t)) }
 
 func TestImages(t *testing.T) { drivertest.RunImages(t, harness(t)) }
 

@@ -179,7 +179,7 @@ func envOf(gu *guest, own map[string]string) map[string]string {
 }
 
 func (v vms) Create(_ context.Context, spec driver.VMSpec) error {
-	return v.create("vms.Create", spec.GuestSpec, spec.BaseImage, nil, nil)
+	return v.create("vms.Create", spec.GuestSpec, spec.BaseImage, nil, func(gu *guest) { gu.BaseImageDigest = spec.BaseImageDigest })
 }
 
 func (v vms) Resize(_ context.Context, name string, cpus int, memory uint64) error {
@@ -320,8 +320,17 @@ func (g guests) Start(_ context.Context, name string) error {
 		if why, ok := g.h.startFails[name]; ok {
 			return fmt.Errorf("%s %s: %s: %w", g.kind, name, why, driver.ErrStartFailed)
 		}
-		if g.h.st.Disks[diskName(gu.Spec.Disk)] == nil {
+		d := g.h.st.Disks[diskName(gu.Spec.Disk)]
+		if d == nil {
 			return fmt.Errorf("%s %s: its disk is gone: %w", g.kind, name, driver.ErrStartFailed)
+		}
+		// A VM's blank disk is written from its base image at its first
+		// start, as chvm's is, only from one of the digest it was made for.
+		if g.kind == "vm" && d.Spec.From == "" && !gu.BaseWritten {
+			if have := g.h.baseImageDigest(gu.Image); gu.BaseImageDigest != "" && have != gu.BaseImageDigest {
+				return fmt.Errorf("vm %s: the base image %s is %q, not %s: %w", name, gu.Image, have, gu.BaseImageDigest, driver.ErrStartFailed)
+			}
+			gu.BaseWritten = true
 		}
 		if !gu.Running {
 			g.h.st.Addresses++

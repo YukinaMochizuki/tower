@@ -37,6 +37,10 @@
         "alias": {
           "type": "string"
         },
+        "baseImageDigest": {
+          "description": "A VM's base image's digest, as tower read it from the target (MachineInputs.base_image_digest): its blank disk is written only from an image of this digest, and its start fails otherwise. Empty takes the image the target has.",
+          "type": "string"
+        },
         "diskGolden": {
           "description": "The Golden its disk is cloned from; empty is a blank disk.",
           "type": "string"

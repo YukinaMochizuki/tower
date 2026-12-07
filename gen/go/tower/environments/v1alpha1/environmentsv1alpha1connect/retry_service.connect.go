@@ -44,6 +44,9 @@ const (
 	// RetryServiceRebuildGoldenProcedure is the fully-qualified name of the RetryService's
 	// RebuildGolden RPC.
 	RetryServiceRebuildGoldenProcedure = "/tower.environments.v1alpha1.RetryService/RebuildGolden"
+	// RetryServiceRetryBaseImageProcedure is the fully-qualified name of the RetryService's
+	// RetryBaseImage RPC.
+	RetryServiceRetryBaseImageProcedure = "/tower.environments.v1alpha1.RetryService/RetryBaseImage"
 )
 
 // RetryServiceClient is a client for the tower.environments.v1alpha1.RetryService service.
@@ -77,6 +80,11 @@ type RetryServiceClient interface {
 	// and one whose repository's head cannot be read are refused with
 	// FAILED_PRECONDITION, saying why.
 	RebuildGolden(context.Context, *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error)
+	// RetryBaseImage makes a FAILED BaseImage again now: the failures of its
+	// pin are forgotten and tower asks its target's hostd for another
+	// attempt (BaseImageSpec.attempt) at once. Only whoever may read
+	// BaseImages (ROLE_ADMIN, root on the host) may.
+	RetryBaseImage(context.Context, *connect.Request[v1alpha1.RetryBaseImageRequest]) (*connect.Response[v1alpha1.RetryBaseImageResponse], error)
 }
 
 // NewRetryServiceClient constructs a client for the tower.environments.v1alpha1.RetryService
@@ -114,15 +122,22 @@ func NewRetryServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(retryServiceMethods.ByName("RebuildGolden")),
 			connect.WithClientOptions(opts...),
 		),
+		retryBaseImage: connect.NewClient[v1alpha1.RetryBaseImageRequest, v1alpha1.RetryBaseImageResponse](
+			httpClient,
+			baseURL+RetryServiceRetryBaseImageProcedure,
+			connect.WithSchema(retryServiceMethods.ByName("RetryBaseImage")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // retryServiceClient implements RetryServiceClient.
 type retryServiceClient struct {
-	retryGolden   *connect.Client[v1alpha1.RetryGoldenRequest, v1alpha1.RetryGoldenResponse]
-	retryBox      *connect.Client[v1alpha1.RetryBoxRequest, v1alpha1.RetryBoxResponse]
-	retryMachine  *connect.Client[v1alpha1.RetryMachineRequest, v1alpha1.RetryMachineResponse]
-	rebuildGolden *connect.Client[v1alpha1.RebuildGoldenRequest, v1alpha1.RebuildGoldenResponse]
+	retryGolden    *connect.Client[v1alpha1.RetryGoldenRequest, v1alpha1.RetryGoldenResponse]
+	retryBox       *connect.Client[v1alpha1.RetryBoxRequest, v1alpha1.RetryBoxResponse]
+	retryMachine   *connect.Client[v1alpha1.RetryMachineRequest, v1alpha1.RetryMachineResponse]
+	rebuildGolden  *connect.Client[v1alpha1.RebuildGoldenRequest, v1alpha1.RebuildGoldenResponse]
+	retryBaseImage *connect.Client[v1alpha1.RetryBaseImageRequest, v1alpha1.RetryBaseImageResponse]
 }
 
 // RetryGolden calls tower.environments.v1alpha1.RetryService.RetryGolden.
@@ -143,6 +158,11 @@ func (c *retryServiceClient) RetryMachine(ctx context.Context, req *connect.Requ
 // RebuildGolden calls tower.environments.v1alpha1.RetryService.RebuildGolden.
 func (c *retryServiceClient) RebuildGolden(ctx context.Context, req *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error) {
 	return c.rebuildGolden.CallUnary(ctx, req)
+}
+
+// RetryBaseImage calls tower.environments.v1alpha1.RetryService.RetryBaseImage.
+func (c *retryServiceClient) RetryBaseImage(ctx context.Context, req *connect.Request[v1alpha1.RetryBaseImageRequest]) (*connect.Response[v1alpha1.RetryBaseImageResponse], error) {
+	return c.retryBaseImage.CallUnary(ctx, req)
 }
 
 // RetryServiceHandler is an implementation of the tower.environments.v1alpha1.RetryService service.
@@ -176,6 +196,11 @@ type RetryServiceHandler interface {
 	// and one whose repository's head cannot be read are refused with
 	// FAILED_PRECONDITION, saying why.
 	RebuildGolden(context.Context, *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error)
+	// RetryBaseImage makes a FAILED BaseImage again now: the failures of its
+	// pin are forgotten and tower asks its target's hostd for another
+	// attempt (BaseImageSpec.attempt) at once. Only whoever may read
+	// BaseImages (ROLE_ADMIN, root on the host) may.
+	RetryBaseImage(context.Context, *connect.Request[v1alpha1.RetryBaseImageRequest]) (*connect.Response[v1alpha1.RetryBaseImageResponse], error)
 }
 
 // NewRetryServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -209,6 +234,12 @@ func NewRetryServiceHandler(svc RetryServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(retryServiceMethods.ByName("RebuildGolden")),
 		connect.WithHandlerOptions(opts...),
 	)
+	retryServiceRetryBaseImageHandler := connect.NewUnaryHandler(
+		RetryServiceRetryBaseImageProcedure,
+		svc.RetryBaseImage,
+		connect.WithSchema(retryServiceMethods.ByName("RetryBaseImage")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tower.environments.v1alpha1.RetryService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RetryServiceRetryGoldenProcedure:
@@ -219,6 +250,8 @@ func NewRetryServiceHandler(svc RetryServiceHandler, opts ...connect.HandlerOpti
 			retryServiceRetryMachineHandler.ServeHTTP(w, r)
 		case RetryServiceRebuildGoldenProcedure:
 			retryServiceRebuildGoldenHandler.ServeHTTP(w, r)
+		case RetryServiceRetryBaseImageProcedure:
+			retryServiceRetryBaseImageHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -242,4 +275,8 @@ func (UnimplementedRetryServiceHandler) RetryMachine(context.Context, *connect.R
 
 func (UnimplementedRetryServiceHandler) RebuildGolden(context.Context, *connect.Request[v1alpha1.RebuildGoldenRequest]) (*connect.Response[v1alpha1.RebuildGoldenResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.environments.v1alpha1.RetryService.RebuildGolden is not implemented"))
+}
+
+func (UnimplementedRetryServiceHandler) RetryBaseImage(context.Context, *connect.Request[v1alpha1.RetryBaseImageRequest]) (*connect.Response[v1alpha1.RetryBaseImageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.environments.v1alpha1.RetryService.RetryBaseImage is not implemented"))
 }

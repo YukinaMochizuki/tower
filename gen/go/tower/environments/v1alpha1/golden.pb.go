@@ -468,9 +468,14 @@ type MachineInputs struct {
 	// age of the golden before it or on request (RetryService.RebuildGolden);
 	// empty for a golden of the blueprint's first, or of a change of what it
 	// tracks.
-	Epoch         string `protobuf:"bytes,8,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Epoch string `protobuf:"bytes,8,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// The digest of base_image on the target as the golden was built
+	// (TargetStatus.base_images). It is hashed only once it differs from the
+	// image's baseline on the target, the first digest tower saw of it there
+	// (docs/decisions/base-images.md).
+	BaseImageDigest string `protobuf:"bytes,9,opt,name=base_image_digest,json=baseImageDigest,proto3" json:"base_image_digest,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *MachineInputs) Reset() {
@@ -555,6 +560,13 @@ func (x *MachineInputs) GetRef() string {
 func (x *MachineInputs) GetEpoch() string {
 	if x != nil {
 		return x.Epoch
+	}
+	return ""
+}
+
+func (x *MachineInputs) GetBaseImageDigest() string {
+	if x != nil {
+		return x.BaseImageDigest
 	}
 	return ""
 }
@@ -1359,7 +1371,7 @@ const file_tower_environments_v1alpha1_golden_proto_rawDesc = "" +
 	"\x06commit\x18\x02 \x01(\tR\x06commit\x12%\n" +
 	"\x0etoolchain_hash\x18\x03 \x01(\tR\rtoolchainHash\x12%\n" +
 	"\x0elockfiles_hash\x18\x04 \x01(\tR\rlockfilesHash\x12#\n" +
-	"\rprebuild_hash\x18\x05 \x01(\tR\fprebuildHash\"\xeb\x01\n" +
+	"\rprebuild_hash\x18\x05 \x01(\tR\fprebuildHash\"\x97\x02\n" +
 	"\rMachineInputs\x12%\n" +
 	"\x0eblueprint_hash\x18\x01 \x01(\tR\rblueprintHash\x12\x1d\n" +
 	"\n" +
@@ -1372,7 +1384,8 @@ const file_tower_environments_v1alpha1_golden_proto_rawDesc = "" +
 	"\n" +
 	"files_hash\x18\x06 \x01(\tR\tfilesHash\x12\x10\n" +
 	"\x03ref\x18\a \x01(\tR\x03ref\x12\x14\n" +
-	"\x05epoch\x18\b \x01(\tR\x05epoch\"\xa9\x02\n" +
+	"\x05epoch\x18\b \x01(\tR\x05epoch\x12*\n" +
+	"\x11base_image_digest\x18\t \x01(\tR\x0fbaseImageDigest\"\xa9\x02\n" +
 	"\fGoldenStatus\x12/\n" +
 	"\x13observed_generation\x18\x01 \x01(\x03R\x12observedGeneration\x128\n" +
 	"\n" +

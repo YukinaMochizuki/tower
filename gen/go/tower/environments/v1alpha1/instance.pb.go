@@ -225,6 +225,11 @@ type InstanceSpec struct {
 	Image string `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
 	// The Golden its disk is cloned from; empty is a blank disk.
 	DiskGolden string `protobuf:"bytes,4,opt,name=disk_golden,json=diskGolden,proto3" json:"disk_golden,omitempty"`
+	// A VM's base image's digest, as tower read it from the target
+	// (MachineInputs.base_image_digest): its blank disk is written only from
+	// an image of this digest, and its start fails otherwise. Empty takes
+	// the image the target has.
+	BaseImageDigest string `protobuf:"bytes,14,opt,name=base_image_digest,json=baseImageDigest,proto3" json:"base_image_digest,omitempty"`
 	// The workstream network it joins, and its name there.
 	Network   string     `protobuf:"bytes,5,opt,name=network,proto3" json:"network,omitempty"`
 	Alias     string     `protobuf:"bytes,6,opt,name=alias,proto3" json:"alias,omitempty"`
@@ -319,6 +324,13 @@ func (x *InstanceSpec) GetImage() string {
 func (x *InstanceSpec) GetDiskGolden() string {
 	if x != nil {
 		return x.DiskGolden
+	}
+	return ""
+}
+
+func (x *InstanceSpec) GetBaseImageDigest() string {
+	if x != nil {
+		return x.BaseImageDigest
 	}
 	return ""
 }
@@ -1342,13 +1354,14 @@ const file_tower_environments_v1alpha1_instance_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x12=\n" +
 	"\x04spec\x18\x04 \x01(\v2).tower.environments.v1alpha1.InstanceSpecR\x04spec\x12C\n" +
 	"\x06status\x18\x05 \x01(\v2+.tower.environments.v1alpha1.InstanceStatusR\x06status:!\xca\xf3\x18\x1d\n" +
-	"\bInstance\x12\tinstances\x1a\x04inst \x01\"\xea\x05\n" +
+	"\bInstance\x12\tinstances\x1a\x04inst \x01\"\x9e\x06\n" +
 	"\fInstanceSpec\x12\x1e\n" +
 	"\x06target\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x06target\x12E\n" +
 	"\x04kind\x18\x02 \x01(\x0e2).tower.environments.v1alpha1.InstanceKindB\x06\xca\xf3\x18\x02\b\x01R\x04kind\x12\x1c\n" +
 	"\x05image\x18\x03 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x05image\x12'\n" +
 	"\vdisk_golden\x18\x04 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\n" +
-	"diskGolden\x12 \n" +
+	"diskGolden\x122\n" +
+	"\x11base_image_digest\x18\x0e \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x0fbaseImageDigest\x12 \n" +
 	"\anetwork\x18\x05 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\anetwork\x12\x1c\n" +
 	"\x05alias\x18\x06 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x05alias\x12D\n" +
 	"\tresources\x18\a \x01(\v2&.tower.environments.v1alpha1.ResourcesR\tresources\x12B\n" +

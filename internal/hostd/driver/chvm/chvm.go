@@ -91,8 +91,8 @@ type Config struct {
 	// CloudHypervisor and Firmware are Cloud Hypervisor, statically linked,
 	// and its EDK2 firmware (CLOUDHV.fd).
 	CloudHypervisor, Firmware string
-	// BaseImages holds the base images, each NAME.raw
-	// (deploy/hostd/base-image.sh).
+	// BaseImages holds the base images, each NAME.raw, which the base
+	// images driver makes (internal/hostd/driver/baseimages).
 	BaseImages string
 	// DNS are the servers a VM resolves through: its launcher relays the
 	// VM's queries to Docker's resolver, which forwards to these, public
@@ -232,6 +232,8 @@ type spec struct {
 	CPUs      int    `json:"cpus,omitempty"`
 	Memory    uint64 `json:"memory,omitempty"`
 	BaseImage string `json:"baseImage"`
+	// BaseImageDigest is the digest the base image must have.
+	BaseImageDigest string `json:"baseImageDigest,omitempty"`
 }
 
 func specOf(labels map[string]string) (spec, bool) {
@@ -259,10 +261,10 @@ var baseImageRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 func (d *Driver) Create(ctx context.Context, vs driver.VMSpec) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	want := spec{Disk: vs.Disk, Network: vs.Network, Alias: vs.Alias, CPUs: vs.CPUs, Memory: vs.Memory, BaseImage: vs.BaseImage}
+	want := spec{Disk: vs.Disk, Network: vs.Network, Alias: vs.Alias, CPUs: vs.CPUs, Memory: vs.Memory, BaseImage: vs.BaseImage, BaseImageDigest: vs.BaseImageDigest}
 	if cur, err := d.cli.ContainerInspect(ctx, vs.Name, client.ContainerInspectOptions{}); err == nil {
 		have, ours := specOf(cur.Container.Config.Labels)
-		if !ours || have.BaseImage != want.BaseImage || have.Disk != want.Disk || have.Network != want.Network || have.Alias != want.Alias {
+		if !ours || have.BaseImage != want.BaseImage || have.BaseImageDigest != want.BaseImageDigest || have.Disk != want.Disk || have.Network != want.Network || have.Alias != want.Alias {
 			return fmt.Errorf("VM %s is there, made otherwise: %w", vs.Name, driver.ErrConflict)
 		}
 		return nil
@@ -508,7 +510,7 @@ func (d *Driver) prepareBoot(ctx context.Context, name string, c container.Inspe
 			return err
 		}
 	}
-	if err := writeBase(s.Disk, filepath.Join(d.cfg.BaseImages, s.BaseImage+".raw")); err != nil {
+	if err := writeBase(s.Disk, filepath.Join(d.cfg.BaseImages, s.BaseImage+".raw"), s.BaseImageDigest); err != nil {
 		return fmt.Errorf("VM %s: %w: %w", name, err, driver.ErrStartFailed)
 	}
 	memory := s.Memory

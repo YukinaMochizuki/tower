@@ -1,6 +1,8 @@
 package apiserver_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 	"time"
@@ -22,8 +24,32 @@ func hangarTarget(name string) *targetsv1alpha1.Target {
 		Metadata: hostdTarget(name).GetMetadata(),
 		Spec: &targetsv1alpha1.TargetSpec{Provider: &targetsv1alpha1.TargetSpec_Hangar{Hangar: &targetsv1alpha1.HangarTarget{
 			Endpoint: "https://hangar.example.com", Project: "tower", CredentialSecret: "hangar-token",
+			BaseImages: hangarImages(),
 		}}},
 	}
+}
+
+// hangarImages maps each base image tower declares to a hangar Image, as
+// a hangar target's administrator does: "ubuntu-24.04" to "ubuntu-24-04".
+func hangarImages() map[string]string {
+	m := map[string]string{}
+	for _, d := range apiserver.DeclaredBaseImages() {
+		m[d.Name] = strings.ReplaceAll(d.Name, ".", "-")
+	}
+	return m
+}
+
+// hangarOffered are the base images a hangar target of hangarImages
+// offers, as its provider reports them: each with its Image file's
+// digest.
+func hangarOffered() []*targetsv1alpha1.OfferedBaseImage {
+	var out []*targetsv1alpha1.OfferedBaseImage
+	for _, d := range apiserver.DeclaredBaseImages() {
+		image := strings.ReplaceAll(d.Name, ".", "-")
+		sum := sha256.Sum256([]byte("hangar image " + image))
+		out = append(out, &targetsv1alpha1.OfferedBaseImage{Name: d.Name, Digest: "sha256:" + hex.EncodeToString(sum[:]), Source: "hangar Image " + image})
+	}
+	return out
 }
 
 // applyAs applies obj of kind r with c, and returns the error.

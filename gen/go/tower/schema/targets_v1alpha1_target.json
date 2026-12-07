@@ -251,7 +251,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The hangar Image each of tower's base images is, by tower's name, such as \"ubuntu-24.04\": \"ubuntu-24-04\", one of hangar's catalogue. A VM of a base image not here fails. See docs/runbook/deploy.md.",
+          "description": "The hangar Image each of tower's base images is, by tower's name, such as \"ubuntu-24.04\": \"ubuntu-24-04\", one of hangar's catalogue. The target offers a base image tower declares that is here and whose Image hangar has (TargetStatus.base_images); a machine of another is refused. See docs/runbook/deploy.md.",
           "type": "object"
         },
         "credentialSecret": {
@@ -289,6 +289,29 @@
       "additionalProperties": false,
       "description": "HostdTarget is a host running hostd. The host is whoever holds a ROLE_HOSTD token whose target is this one.",
       "properties": {},
+      "type": "object"
+    },
+    "tower.targets.v1alpha1.OfferedBaseImage": {
+      "additionalProperties": false,
+      "description": "OfferedBaseImage is one base image a target has, or is making.",
+      "properties": {
+        "digest": {
+          "description": "What a VM's disk is made from, as \"sha256:<hex>\": on hostd, of the raw disk image it holds; on hangar, the file its Image names. Empty while it is being made. A machine golden's inputs carry it (MachineInputs.base_image_digest).",
+          "type": "string"
+        },
+        "message": {
+          "description": "While digest is empty, why: it is being made, or how its last making failed.",
+          "type": "string"
+        },
+        "name": {
+          "description": "tower's name of it, such as \"debian-13\", which Blueprint.base_image names.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where it comes from: the cloud image it was made of, or the hangar Image. Empty for one hostd found on its host and did not make.",
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "tower.targets.v1alpha1.TargetSettings": {
@@ -449,6 +472,17 @@
       "additionalProperties": false,
       "description": "TargetStatus is the target's state as its provider last reported it and as tower counts it: enough to see what is wrong without logging in to it.",
       "properties": {
+        "baseImages": {
+          "description": "The base images VMs on the target boot, by name: a hostd target's as tower reads them from its BaseImages, those being made among them; a hangar target's as its provider reports them, those of HangarTarget.base_images whose Image hangar has. See docs/decisions/base-images.md.",
+          "items": {
+            "$ref": "#/$defs/tower.targets.v1alpha1.OfferedBaseImage"
+          },
+          "type": "array"
+        },
+        "baseImagesKnown": {
+          "description": "Whether base_images says what the target offers, none included: false until a hangar target's provider has reported them, when what its map names is what tower expects.",
+          "type": "boolean"
+        },
         "boosts": {
           "$ref": "#/$defs/tower.targets.v1alpha1.BoostUsage",
           "description": "What the target's boosts hold of its boost budget, as tower counts them; unset on a hostd target, which has no boosts (docs/decisions/boost.md)."

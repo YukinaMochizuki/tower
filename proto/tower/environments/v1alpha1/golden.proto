@@ -96,6 +96,11 @@ message MachineInputs {
   // empty for a golden of the blueprint's first, or of a change of what it
   // tracks.
   string epoch = 8;
+  // The digest of base_image on the target as the golden was built
+  // (TargetStatus.base_images). It is hashed only once it differs from the
+  // image's baseline on the target, the first digest tower saw of it there
+  // (docs/decisions/base-images.md).
+  string base_image_digest = 9;
 }
 
 // GoldenPhase is where a golden is in its life.

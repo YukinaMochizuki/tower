@@ -1,6 +1,7 @@
-// Package fake is one host of all five drivers, in memory, for tests: a
+// Package fake is one host of all six drivers, in memory, for tests: a
 // disk is a map of files, a guest runs a small set of commands on them
-// (run), a mirror is a list of commits, the registry a set of references.
+// (run), a mirror is a list of commits, the registry a set of references,
+// a base image a name and digest.
 // Its faults are set by the test: any driver call failing, a guest that
 // does not start, a full pool, a guest and its disk lost. With a state
 // file it keeps the host there after every change and reads it back when
@@ -70,6 +71,9 @@ type Host struct {
 	// holdPulls, while set, holds every pull of its references until it
 	// is closed.
 	holdPulls map[string]chan struct{}
+	// holdMakes, while set, holds every Make of a base image until it is
+	// closed.
+	holdMakes chan struct{}
 	execs     []Exec
 	// changed wakes the reads following a process, by guest and id.
 	changed map[string]chan struct{}
@@ -96,6 +100,10 @@ type state struct {
 	Remotes  map[string]*repo
 	// Addresses counts the addresses given out.
 	Addresses int
+	// BaseImages are the base images the host holds, by name;
+	// BaseImagesMade counts those made.
+	BaseImages     map[string]*driver.BaseImage `json:",omitempty"`
+	BaseImagesMade int                          `json:",omitempty"`
 }
 
 type disk struct {
@@ -137,10 +145,14 @@ type guest struct {
 	// Tailnet is the tailnet a container joins, nil for none; Node says
 	// its node has state, which it keeps across starts; Joins counts the
 	// joins it made, and Rejected is why its last join tried was not one.
-	Tailnet  *driver.ContainerTailnet `json:",omitempty"`
-	Node     bool                     `json:",omitempty"`
-	Joins    int                      `json:",omitempty"`
-	Rejected string                   `json:",omitempty"`
+	Tailnet *driver.ContainerTailnet `json:",omitempty"`
+	// BaseImageDigest is the digest a VM's base image must have, and
+	// BaseWritten says its blank disk was written from it.
+	BaseImageDigest string `json:",omitempty"`
+	BaseWritten     bool   `json:",omitempty"`
+	Node            bool   `json:",omitempty"`
+	Joins           int    `json:",omitempty"`
+	Rejected        string `json:",omitempty"`
 	// TailnetSets counts the hostnames and routes set on its running node,
 	// Remade the times it was made again to join or leave a tailnet.
 	TailnetSets int `json:",omitempty"`
@@ -202,11 +214,11 @@ func New(opts Options) (*Host, error) {
 	return h, nil
 }
 
-// Drivers are the host's five drivers and its host info.
+// Drivers are the host's six drivers and its host info.
 func (h *Host) Drivers() driver.Drivers {
 	return driver.Drivers{
 		Storage: storage{h}, Containers: containers{guests{h, "container"}}, VMs: vms{guests{h, "vm"}},
-		Images: images{h}, Git: git{h}, Host: info{h},
+		Images: images{h}, Git: git{h}, BaseImages: baseImages{h}, Host: info{h},
 	}
 }
 

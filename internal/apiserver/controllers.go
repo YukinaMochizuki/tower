@@ -63,6 +63,9 @@ func (s *Server) newControllers() []*controller.Controller {
 		controller.Watch{Kind: registry.Repository.Kind, Map: s.inProject(registry.Machine), SkipResync: true},
 		// A tailnet's key set after its machine said NoKey joins it then.
 		controller.Watch{Kind: registry.Secret.Kind, Map: s.inProject(registry.Machine), SkipResync: true},
+		// A target's base images changed, a machine waiting for one, or
+		// refused one, is looked at again.
+		controller.Watch{Kind: registry.Target.Kind, Map: s.machinesWaitingOnTarget, SkipResync: true},
 	)
 	s.goldenCtrl = c("golden", s.reconcileGolden,
 		controller.Watch{Kind: registry.Golden.Kind, Map: controller.Self},
@@ -104,6 +107,12 @@ func (s *Server) newControllers() []*controller.Controller {
 		controller.Watch{Kind: registry.Golden.Kind, Map: goldenTarget, SkipResync: true},
 		// What its boosts hold is in its status.
 		controller.Watch{Kind: registry.Boost.Kind, Map: boostTarget, SkipResync: true},
+		// So are a hostd target's base images.
+		controller.Watch{Kind: registry.BaseImage.Kind, Map: baseImageTarget, SkipResync: true},
+	)
+	s.baseImageCtrl = c("base-image", s.reconcileBaseImages,
+		controller.Watch{Kind: registry.Target.Kind, Map: controller.Self},
+		controller.Watch{Kind: registry.BaseImage.Kind, Map: baseImageTarget, SkipResync: true},
 	)
 	s.boostCtrl = c("boost", s.reconcileBoost,
 		controller.Watch{Kind: registry.Boost.Kind, Map: controller.Self},
@@ -114,7 +123,7 @@ func (s *Server) newControllers() []*controller.Controller {
 	)
 	// Idleness is time passing: looked at more often than the default.
 	s.boostCtrl.Resync = boostResync
-	return []*controller.Controller{s.placementCtrl, s.repositoryCtrl, s.boxCtrl, s.machineCtrl, s.goldenCtrl, s.warmCtrl, s.warmImageCtrl, s.goldenBudgetCtrl, s.targetCtrl, s.boostCtrl}
+	return []*controller.Controller{s.placementCtrl, s.repositoryCtrl, s.boxCtrl, s.machineCtrl, s.goldenCtrl, s.warmCtrl, s.warmImageCtrl, s.goldenBudgetCtrl, s.targetCtrl, s.boostCtrl, s.baseImageCtrl}
 }
 
 // againOnConflict runs a reconcile again at once when a write of it lost a
