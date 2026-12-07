@@ -345,7 +345,7 @@ export type TargetSettings = Message<"tower.targets.v1alpha1.TargetSettings"> & 
 
   /**
    * What all of the target's boosts together may hold, within its Plan's
-   * quota left; unset, 16 vCPU and 16Gi. A boosted start that does not fit
+   * quota left; unset, 32 vCPU and 16Gi. A boosted start that does not fit
    * waits its turn, first come first served, workstream by workstream.
    *
    * @generated from field: tower.targets.v1alpha1.BoostSize boost_budget = 18;

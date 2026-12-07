@@ -422,7 +422,7 @@ type TargetSettings struct {
 	// The largest boost a process may ask for; unset, 8 vCPU and 16Gi.
 	BoostMax *BoostSize `protobuf:"bytes,17,opt,name=boost_max,json=boostMax,proto3" json:"boost_max,omitempty"`
 	// What all of the target's boosts together may hold, within its Plan's
-	// quota left; unset, 16 vCPU and 16Gi. A boosted start that does not fit
+	// quota left; unset, 32 vCPU and 16Gi. A boosted start that does not fit
 	// waits its turn, first come first served, workstream by workstream.
 	BoostBudget *BoostSize `protobuf:"bytes,18,opt,name=boost_budget,json=boostBudget,proto3" json:"boost_budget,omitempty"`
 	// A boost nothing has run on for this long is deleted, freeing its cpu,

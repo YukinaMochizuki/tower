@@ -230,14 +230,13 @@ func TestASharedBoostHoldsWhatItReserves(t *testing.T) {
 		t.Errorf("an 8Gi boost reserving all of it has memory_reserved %q, want none", g)
 	}
 
-	// A budget of 16Gi, with vCPUs enough that memory alone bounds it: four
-	// 8Gi boosts reserving 4Gi fit, where two reserving all of theirs do.
+	// The default budget, 32 vCPU and 16Gi: four default boosts reserving
+	// 4Gi fit, where two reserving all of theirs do.
 	for _, tc := range []struct {
 		percent int32
 		want    int
 	}{{0, 2}, {50, 4}} {
 		tg := hangar(tc.percent, nil)
-		tg.Spec.Settings.BoostBudget = &targetsv1alpha1.BoostSize{Cpu: "32", Memory: "16Gi"}
 		r, n := quotaOf(tg), 0
 		for h := holdFor(tg, size); r.fits(h) && n < 10; n++ {
 			r.take(h)

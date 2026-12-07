@@ -328,7 +328,9 @@ What is accepted and built, in the API's terms:
   vanished, is reported ended, its exit `lost` with code 255, so a reader
   that does not look at `lost` takes it as failed.
 - **Settings** on the Target: `boost_resources` (default 8 vCPU, 8Gi),
-  `boost_max` (8 vCPU, 16Gi), `boost_budget` (16 vCPU, 16Gi),
+  `boost_max` (8 vCPU, 16Gi), `boost_budget` (32 vCPU, 16Gi; 16 vCPU
+  until 2026-12-07, when the vCPUs were raised so that boosts reserving
+  less memory can run more at once),
   `boost_idle` (10 minutes), `boost_start_timeout` (15 minutes: four
   devcontainer setup steps at their 3-minute bound, and 3 minutes for the
   instance's start and the checkouts) and `boost_memory_reserved_percent`
@@ -357,8 +359,9 @@ What is accepted and built, in the API's terms:
   memory (`Capacity.memory_free`, which in a pool counts what machines
   reserve) by what it reserves, so the memory a boost would leave unused
   lets more boosts run at once where memory, not vCPUs, held them back
-  (its vCPUs still count in full: the default budget's 16 vCPU take two
-  default boosts either way); and against the Plan's memory ceiling
+  (its vCPUs still count in full: the default budget's 32 vCPU take four
+  default boosts, and its 16Gi two reserving all of their memory, four
+  reserving half); and against the Plan's memory ceiling
   (`Capacity.memory_ceiling_free`, `memory_limit_percent` of the Plan's
   memory less the memory of its machines in full, reported for a Plan
   whose `memory_limit_percent` is above 100) by all of its memory, which

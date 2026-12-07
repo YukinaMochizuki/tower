@@ -310,11 +310,12 @@ reserves in full. It counts what it reserves against `boost_budget`'s
 memory and the quota's `memory`, and its memory in full against `memory`
 times `memory_limit_percent`; its vCPUs count in full, against
 `boost_budget`'s cpu and the quota's `cpu`. So the setting lets more
-boosts run at once only where memory was what held them back: with the
-default budget of 16 vCPU and 16Gi, two default boosts fill its vCPUs
-either way, and four at 50% need `boost_budget` raised to 32 vCPU, and a
-Plan `cpu` with room for them (or a CPU pool, hangar:
-`docs/decisions/cpu-pool.md`). Without that, what the setting saves is the
+boosts run at once only where memory was what held them back. The
+default budget, 32 vCPU and 16Gi, takes two default boosts reserving all
+of their memory and four at 50%, the four also needing a Plan `cpu` with
+room for 32 vCPU of boosts (or a CPU pool, hangar:
+`docs/decisions/cpu-pool.md`); a `boost_budget` of fewer vCPUs holds them
+to those. Where the vCPUs bound them, what the setting saves is the
 node's memory, which the tenant's other machines can then use. On a
 tenant that has no pool, leave it unset as for boxes: hangar refuses the
 boost, which fails saying so, and each boosted start of its box makes

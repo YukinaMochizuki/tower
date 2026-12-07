@@ -187,7 +187,9 @@ func boostSizeOf(r *envv1alpha1.Resources) boostSize {
 var (
 	defaultBoostResources = boostSize{milliCPU: 8000, memory: 8 << 30}
 	defaultBoostMax       = boostSize{milliCPU: 8000, memory: 16 << 30}
-	defaultBoostBudget    = boostSize{milliCPU: 16000, memory: 16 << 30}
+	// Its vCPUs take four default boosts, so memory, by what they reserve
+	// (boost_memory_reserved_percent), is what bounds them.
+	defaultBoostBudget = boostSize{milliCPU: 32000, memory: 16 << 30}
 )
 
 // readBoostSetting is a BoostSize setting with def for what it leaves
