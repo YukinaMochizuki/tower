@@ -399,6 +399,20 @@ func TestAContainerReservesWhatItsInstanceSays(t *testing.T) {
 	}
 }
 
+// TestTheSystemContainerReservesWhatItsConfigSays: the system container
+// reserves Config.SystemMemoryReserved of its 4Gi.
+func TestTheSystemContainerReservesWhatItsConfigSays(t *testing.T) {
+	w, f := newWorld(t, func(c *hangar.Config) { c.SystemMemoryReserved = "2048Mi" })
+	w.Harness().Start(t, "box", container("ws1"))
+	sys, err := f.Containers().Get(t.Context(), systemName(f))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := sys.GetSpec().GetResources(); r.GetMemory() != hangar.DefaultSystemMemory || r.GetMemoryReserved() != "2048Mi" {
+		t.Errorf("the system container: %v, want %s reserving 2048Mi", r, hangar.DefaultSystemMemory)
+	}
+}
+
 // TestAReservationHangarRefusesFailsTheInstance: a container whose
 // reservation hangar refuses, as for a tenant that shares no pool, fails
 // saying what hangar said; it is never made reserving all of its memory

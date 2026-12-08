@@ -273,6 +273,35 @@ func TestABoxReservesItsTargetsShareOfItsMemory(t *testing.T) {
 	}
 }
 
+// TestTheSystemContainerReservesItsTargetsShare: a hangar target's system
+// container reserves system_memory_reserved_percent of its memory, by the
+// rule a box's follows, and the other shares are not its.
+func TestTheSystemContainerReservesItsTargetsShare(t *testing.T) {
+	t.Parallel()
+	hangar := func(set *targetsv1alpha1.TargetSettings) *targetsv1alpha1.Target {
+		return &targetsv1alpha1.Target{Spec: &targetsv1alpha1.TargetSpec{
+			Provider: &targetsv1alpha1.TargetSpec_Hangar{Hangar: &targetsv1alpha1.HangarTarget{}}, Settings: set,
+		}}
+	}
+	hostd := &targetsv1alpha1.Target{Spec: &targetsv1alpha1.TargetSpec{
+		Provider: &targetsv1alpha1.TargetSpec_Hostd{Hostd: &targetsv1alpha1.HostdTarget{}},
+		Settings: &targetsv1alpha1.TargetSettings{SystemMemoryReservedPercent: 50},
+	}}
+	for what, tc := range map[string]struct {
+		target *targetsv1alpha1.Target
+		want   string
+	}{
+		"50%":                      {hangar(&targetsv1alpha1.TargetSettings{SystemMemoryReservedPercent: 50}), "2048Mi"},
+		"unset":                    {hangar(nil), ""},
+		"only the boxes' and more": {hangar(&targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: 25, BoostMemoryReservedPercent: 25, MachineMemoryReservedPercent: 25}), ""},
+		"on hostd":                 {hostd, ""},
+	} {
+		if got := systemMemoryReserved(tc.target, "4Gi"); got != tc.want {
+			t.Errorf("%s: the system container of 4Gi reserves %q, want %q", what, got, tc.want)
+		}
+	}
+}
+
 // TestABoxsDiskStatusIsHowItsInstanceGrows: a box's disks are its
 // instance's, as the provider grows them: an instance written before the
 // root had its own threshold and step grows its root as /workspace, one

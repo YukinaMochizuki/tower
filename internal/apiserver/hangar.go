@@ -242,11 +242,19 @@ func (s *Server) hangarConfig(ctx context.Context, t *targetsv1alpha1.Target) (h
 		return hangar.Config{}, "", err
 	}
 	baseImages := h.GetBaseImages()
+	// What the system container reserves: a change starts the provider again
+	// with it, as any part of its config does.
+	systemReserved := systemMemoryReserved(t, hangar.DefaultSystemMemory)
 	sum := sha256.New()
 	parts := [][]byte{
 		[]byte(h.GetEndpoint()), []byte(h.GetProject()), []byte(token), pull,
 		[]byte(h.GetRegistryHost()), []byte(push.Username), []byte(push.Password), []byte(authKey),
 		[]byte(strconv.FormatBool(t.GetMetadata().GetDeleteTime() != nil)), sshKey,
+	}
+	if systemReserved != "" {
+		// Only when set, so a target without it keeps the hash, and its
+		// provider, it had.
+		parts = append(parts, []byte("system-memory-reserved"), []byte(systemReserved))
 	}
 	for _, k := range slices.Sorted(maps.Keys(baseImages)) {
 		parts = append(parts, []byte(k), []byte(baseImages[k]))
@@ -268,6 +276,7 @@ func (s *Server) hangarConfig(ctx context.Context, t *targetsv1alpha1.Target) (h
 		SystemImage: s.cfg.SystemImage, Registry: s.cfg.Registry, RegistryHost: h.GetRegistryHost(), RegistryPlainHTTP: s.cfg.RegistryPlainHTTP,
 		PushLogin: push, TailnetAuthKey: authKey, TailnetKeys: s.TailnetKeys, Teardown: t.GetMetadata().GetDeleteTime() != nil,
 		SSHKey: sshKey, BaseImages: maps.Clone(baseImages), MirrorOps: s.cfg.HangarMirrorOps,
+		SystemMemoryReserved: systemReserved,
 	}
 	if s.cfg.Tickets != nil {
 		cfg.TicketKey = s.cfg.Tickets.PublicKey()

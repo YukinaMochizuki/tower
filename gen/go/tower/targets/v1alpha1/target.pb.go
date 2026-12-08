@@ -484,8 +484,18 @@ type TargetSettings struct {
 	// keeps the reservation and size it had, its Resized condition saying
 	// why. On a hostd target it does not apply.
 	MachineMemoryReservedPercent int32 `protobuf:"varint,25,opt,name=machine_memory_reserved_percent,json=machineMemoryReservedPercent,proto3" json:"machine_memory_reserved_percent,omitempty"`
-	unknownFields                protoimpl.UnknownFields
-	sizeCache                    protoimpl.SizeCache
+	// The same for the target's system container (its mirrors and BuildKit):
+	// on a hangar target, the share of its memory it reserves, a whole
+	// percentage from 1 to 100, in whole 256Mi and 512Mi at least; unset or
+	// 100, all of it. It idles far below its memory, which builds use. A
+	// change reaches the system container as the target's provider starts
+	// again with it, which hangar applies by restarting the container; its
+	// mirrors and build cache are on its disk. hangar refuses it on a tenant
+	// with no pool, and the target says so. On a hostd target it does not
+	// apply.
+	SystemMemoryReservedPercent int32 `protobuf:"varint,26,opt,name=system_memory_reserved_percent,json=systemMemoryReservedPercent,proto3" json:"system_memory_reserved_percent,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *TargetSettings) Reset() {
@@ -689,6 +699,13 @@ func (x *TargetSettings) GetBoostMemoryReservedPercent() int32 {
 func (x *TargetSettings) GetMachineMemoryReservedPercent() int32 {
 	if x != nil {
 		return x.MachineMemoryReservedPercent
+	}
+	return 0
+}
+
+func (x *TargetSettings) GetSystemMemoryReservedPercent() int32 {
+	if x != nil {
+		return x.SystemMemoryReservedPercent
 	}
 	return 0
 }
@@ -2115,7 +2132,7 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x0fBaseImagesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\r\n" +
-	"\vHostdTarget\"\xcb\v\n" +
+	"\vHostdTarget\"\x90\f\n" +
 	"\x0eTargetSettings\x12A\n" +
 	"\x0fidle_stop_after\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\ridleStopAfter\x12\x1f\n" +
 	"\vwarm_budget\x18\x02 \x01(\tR\n" +
@@ -2147,7 +2164,8 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x11golden_budget_low\x18\x16 \x01(\tR\x0fgoldenBudgetLow\x12=\n" +
 	"\x1bbox_memory_reserved_percent\x18\x17 \x01(\x05R\x18boxMemoryReservedPercent\x12A\n" +
 	"\x1dboost_memory_reserved_percent\x18\x18 \x01(\x05R\x1aboostMemoryReservedPercent\x12E\n" +
-	"\x1fmachine_memory_reserved_percent\x18\x19 \x01(\x05R\x1cmachineMemoryReservedPercent\"5\n" +
+	"\x1fmachine_memory_reserved_percent\x18\x19 \x01(\x05R\x1cmachineMemoryReservedPercent\x12C\n" +
+	"\x1esystem_memory_reserved_percent\x18\x1a \x01(\x05R\x1bsystemMemoryReservedPercent\"5\n" +
 	"\tBoostSize\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\tR\x03cpu\x12\x16\n" +
 	"\x06memory\x18\x02 \x01(\tR\x06memory\"Q\n" +

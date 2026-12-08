@@ -290,8 +290,13 @@ quota's `memory` counts what running machines reserve, and
 reserves all of its memory. A box takes the setting as it is made or
 starts again from stopped (after `idle_stop_after`, or Wake), never while
 it runs, so after it is set the boxes running reserve in full until they
-next stop. A warm golden's builder always reserves in full, and so does
-the system container. On a tenant that has no pool, hangar refuses a
+next stop. A warm golden's builder always reserves in full. The system
+container reserves by `system_memory_reserved_percent` the same way, such
+as 50 (2048Mi of its 4Gi): it idles at a few hundred Mi and its BuildKit
+builds borrow the rest from the pool. Set, it starts the target's
+provider again, and hangar restarts the system container with it (its
+mirrors and build cache stay on its disk); unset, it reserves in full. On
+a tenant that has no pool, hangar refuses a
 box reserving less, and the box fails saying so. Unset the setting
 there; a box that already failed keeps its refused reservation until its
 `spec.run_state` is set to STOPPED and back to RUNNING, which starts it
