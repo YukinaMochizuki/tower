@@ -197,7 +197,8 @@ func (t *Target) makeSystem(ctx context.Context) (*hangarcompute.Container, erro
 		RunState:      hangarcompute.ContainerRunState_CONTAINER_RUN_STATE_RUNNING,
 		Resources: &hangarcompute.Resources{
 			Cpu: or(t.cfg.SystemCPU, DefaultSystemCPU), Memory: or(t.cfg.SystemMemory, DefaultSystemMemory),
-			Disk: systemRoot, DiskGrow: &hangarcompute.DiskGrow{Max: systemRootMax, Threshold: systemRootGrowThreshold, Step: systemRootGrowStep},
+			MemoryReserved: t.cfg.SystemMemoryReserved,
+			Disk:           systemRoot, DiskGrow: &hangarcompute.DiskGrow{Max: systemRootMax, Threshold: systemRootGrowThreshold, Step: systemRootGrowStep},
 		},
 		Interfaces: []*hangarcompute.NetworkInterface{{Network: name, SecurityGroups: groups}},
 		Volumes:    []*hangarcompute.ContainerVolume{{Type: "volume", Source: name, Target: SystemRoot}},

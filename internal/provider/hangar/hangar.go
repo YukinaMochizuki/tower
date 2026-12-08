@@ -112,6 +112,10 @@ type Config struct {
 	// empty is each one's default.
 	SystemImage                         string
 	SystemDisk, SystemCPU, SystemMemory string
+	// SystemMemoryReserved is the system container's
+	// resources.memory_reserved, below its memory; empty reserves all of
+	// it. tower decides it (TargetSettings.system_memory_reserved_percent).
+	SystemMemoryReserved string
 	// Registry is tower's registry as the system container pushes to it,
 	// host[:port], over the tailnet; RegistryHost, the name hangar pulls
 	// from it by, which the images the target builds are named by. Empty

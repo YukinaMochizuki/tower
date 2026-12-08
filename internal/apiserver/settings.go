@@ -131,6 +131,13 @@ func machineMemoryReserved(t *targetsv1alpha1.Target, m *envv1alpha1.Machine, me
 	return memoryReservedShare(t, memory, settingsOf(t).machineMemoryReservedPercent)
 }
 
+// systemMemoryReserved is the memory_reserved of target t's system
+// container, of memory, by its system_memory_reserved_percent
+// (memoryReservedShare).
+func systemMemoryReserved(t *targetsv1alpha1.Target, memory string) string {
+	return memoryReservedShare(t, memory, settingsOf(t).systemMemoryReservedPercent)
+}
+
 // memoryReservedShare is percent of memory on target t, rounded up to a
 // whole step and at least minMemoryReserved; empty when that is all of
 // its memory, on a target that is not hangar's, or for a memory that is no
@@ -199,9 +206,10 @@ type settings struct {
 	// may hold, and how long one nothing runs on is kept.
 	boostResources, boostMax, boostBudget boostSize
 	boostIdle, boostStartTimeout          time.Duration
-	// The share of a box's, a boost's and a shared machine's memory each
-	// reserves, in percent: 100 is all of it (memoryReservedShare).
-	boxMemoryReservedPercent, boostMemoryReservedPercent, machineMemoryReservedPercent int32
+	// The share of a box's, a boost's, a shared machine's and the system
+	// container's memory each reserves, in percent: 100 is all of it
+	// (memoryReservedShare).
+	boxMemoryReservedPercent, boostMemoryReservedPercent, machineMemoryReservedPercent, systemMemoryReservedPercent int32
 }
 
 func settingsOf(t *targetsv1alpha1.Target) settings {
@@ -216,7 +224,7 @@ func settingsOf(t *targetsv1alpha1.Target) settings {
 		rootGrowThreshold: DefaultBoxRootDiskGrowThreshold, rootGrowStep: DefaultBoxRootDiskGrowStep,
 		boostResources: defaultBoostResources, boostMax: defaultBoostMax, boostBudget: defaultBoostBudget,
 		boostIdle: DefaultBoostIdle, boostStartTimeout: DefaultBoostStartTimeout,
-		boxMemoryReservedPercent: 100, boostMemoryReservedPercent: 100, machineMemoryReservedPercent: 100,
+		boxMemoryReservedPercent: 100, boostMemoryReservedPercent: 100, machineMemoryReservedPercent: 100, systemMemoryReservedPercent: 100,
 	}
 	if p := set.GetBoxMemoryReservedPercent(); p >= 1 && p <= 100 {
 		s.boxMemoryReservedPercent = p
@@ -226,6 +234,9 @@ func settingsOf(t *targetsv1alpha1.Target) settings {
 	}
 	if p := set.GetMachineMemoryReservedPercent(); p >= 1 && p <= 100 {
 		s.machineMemoryReservedPercent = p
+	}
+	if p := set.GetSystemMemoryReservedPercent(); p >= 1 && p <= 100 {
+		s.systemMemoryReservedPercent = p
 	}
 	// Read as a whole, as validateTarget checks them: one setting that
 	// does not hold with the others leaves all of them tower's.

@@ -194,6 +194,7 @@ func validateTarget(_ context.Context, _ *Server, _ authz.Caller, _, obj proto.M
 		{"box_memory_reserved_percent", set.GetBoxMemoryReservedPercent()},
 		{"boost_memory_reserved_percent", set.GetBoostMemoryReservedPercent()},
 		{"machine_memory_reserved_percent", set.GetMachineMemoryReservedPercent()},
+		{"system_memory_reserved_percent", set.GetSystemMemoryReservedPercent()},
 	} {
 		if f.p < 0 || f.p > 100 {
 			return invalid("spec.settings.%s %d is not a whole percentage from 1 to 100, or 0 for unset", f.name, f.p)

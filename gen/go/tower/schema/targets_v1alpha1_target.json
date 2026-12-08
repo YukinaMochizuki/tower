@@ -408,6 +408,11 @@
           "format": "int32",
           "type": "integer"
         },
+        "systemMemoryReservedPercent": {
+          "description": "The same for the target's system container (its mirrors and BuildKit): on a hangar target, the share of its memory it reserves, a whole percentage from 1 to 100, in whole 256Mi and 512Mi at least; unset or 100, all of it. It idles far below its memory, which builds use. A change reaches the system container as the target's provider starts again with it, which hangar applies by restarting the container; its mirrors and build cache are on its disk. hangar refuses it on a tenant with no pool, and the target says so. On a hostd target it does not apply.",
+          "format": "int32",
+          "type": "integer"
+        },
         "warmBudget": {
           "description": "How much disk warm goldens may hold on this target, as a quantity such as 200Gi. The most used repositories get one first.",
           "type": "string"
