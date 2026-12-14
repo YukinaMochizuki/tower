@@ -626,6 +626,62 @@ func TestGitChangesOnTheBoostAreSaid(t *testing.T) {
 	if r.HeadMoved || r.IndexChanged {
 		t.Errorf("a job that left git alone: %+v", r)
 	}
+	// git status rewrites the index's stat of a file touched, as Go's VCS
+	// stamping does in every build: nothing is staged by it.
+	idx := filepath.Join(p.boost, ".git", "index")
+	before, err := os.ReadFile(idx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, r = p.job(t, `touch -d '2001-01-01' a.txt && git status --porcelain >/dev/null && git update-index -q --refresh`)
+	after, err := os.ReadFile(idx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(before, after) {
+		t.Fatal("the job did not rewrite the index file: the check below proves nothing")
+	}
+	if r.HeadMoved || r.IndexChanged {
+		t.Errorf("a job that only ran git status: %+v, want git's state unchanged", r)
+	}
+}
+
+// TestAJobsTemporaryFilesAreOnItsWorkspaceDisk: with --tmp, a job whose
+// environment names no TMPDIR is given that directory, made writable by
+// anyone, and what it writes there is not among its changes (it is under
+// .ws-cache); one that names its own keeps it.
+func TestAJobsTemporaryFilesAreOnItsWorkspaceDisk(t *testing.T) {
+	p := newPair(t)
+	p.send(t, false)
+	tmp := filepath.Join(p.boost, ".ws-cache", "tmp")
+	run := func(line string) (string, guestbin.Report) {
+		t.Helper()
+		report := filepath.Join(p.boostDir(p.boost), "job-"+p.id()+".json")
+		code, stdout, stderr := boostRun("boost-job", "--dir", p.boost, "--report", report, "--cwd", p.boost, "--tmp", tmp, "--", "sh", "-c", line)
+		if code != 0 {
+			t.Fatalf("boost-job exited %d: %s", code, stderr)
+		}
+		var r guestbin.Report
+		if err := json.Unmarshal([]byte(read(t, report)), &r); err != nil {
+			t.Fatal(err)
+		}
+		return stdout, r
+	}
+	t.Setenv("TMPDIR", "")
+	out, r := run(`echo "$TMPDIR"; mktemp >/dev/null`)
+	if strings.TrimSpace(out) != tmp {
+		t.Errorf("the job's TMPDIR is %q, want %q", strings.TrimSpace(out), tmp)
+	}
+	if fi, err := os.Stat(tmp); err != nil || fi.Mode().Perm() != 0o777 || fi.Mode()&os.ModeSticky == 0 {
+		t.Errorf("its TMPDIR: %v, %v; want a sticky directory anyone may write", fi, err)
+	}
+	if len(r.Changed) != 0 {
+		t.Errorf("what the job wrote in its TMPDIR is among its changes: %+v", r.Changed)
+	}
+	t.Setenv("TMPDIR", "/var/tmp")
+	if out, _ := run(`echo "$TMPDIR"`); strings.TrimSpace(out) != "/var/tmp" {
+		t.Errorf("a job that names its TMPDIR got %q, want its own", strings.TrimSpace(out))
+	}
 }
 
 // TestAJobExitsAsItsCommandDid: boost-job exits as its command did, by a

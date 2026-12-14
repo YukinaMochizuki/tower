@@ -463,8 +463,13 @@ func (s *Server) applySync(ctx context.Context, e *environment, boostRef provide
 // boostJobCommand is command run under boost-job: it says what it
 // changed, ignored files too, once it ends.
 func boostJobCommand(report string, command []string) []string {
-	return append([]string{provider.GuestBinary, "boost-job", "--dir", workspace, "--report", report, "--"}, command...)
+	return append([]string{provider.GuestBinary, "boost-job", "--dir", workspace, "--report", report, "--tmp", boostTmp, "--"}, command...)
 }
+
+// boostTmp is a boosted command's TMPDIR, unless it names its own: on the
+// boost's /workspace disk, the box's size, where its root disk is small;
+// under .ws-cache, which is never synced either way.
+const boostTmp = workspace + "/.ws-cache/tmp"
 
 // withoutBoostJob is command without the boost-job it runs under, if it
 // does: its flags come in pairs up to "--".
