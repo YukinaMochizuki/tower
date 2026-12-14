@@ -536,7 +536,18 @@ What is accepted and built, in the API's terms:
   before its command starts and once it ends: what differs, by type,
   mode, size, mtime, inode or ctime, is what the job added, changed or
   deleted, kept for its write-back; it reads git's HEAD and a hash of
-  its index at both ends too. It exits as its command did, by the same
+  what its index stages (`git ls-files --stage`: each entry's mode,
+  object, stage and path) at both ends too. Not of the index file: it
+  holds each file's stat as well, which `git status` rewrites, and Go's
+  VCS stamping runs `git status` in every build, so a hash of the file
+  said "what was staged on the boost was not brought back" of nearly
+  every Go job (1,076 job reports in 244 sessions, 2026-10-29 to 12-14).
+  Its command's `TMPDIR`, unless the command's environment names one, is
+  `/workspace/.ws-cache/tmp`, made sticky and writable by anyone as
+  `/tmp` is: a boost's root disk is small, and builds' temporary files
+  filled it (17 jobs in the same weeks), where its `/workspace` disk is
+  the box's size; under `.ws-cache`, what it holds is never synced
+  either way. It exits as its command did, by the same
   signal. Both walks run in the process's cgroup: a boosted process's
   peak memory, CPU time and wall time include them
   (`process-usage.md`). Moving them out (the wrapper into its parent

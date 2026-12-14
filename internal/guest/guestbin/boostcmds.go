@@ -700,6 +700,10 @@ func boostJob(args []string, stdout, stderr io.Writer, main bool) (int, syscall.
 	// The command's working directory, which it otherwise inherits; for
 	// a caller that runs this in-process, such as the fake provider.
 	cwd := fl.String("cwd", "", "")
+	// The command's TMPDIR when its environment names none: a boost's
+	// root disk is small, and a build's temporary files (go-build in
+	// /tmp) filled it, where /workspace's disk is the box's size.
+	tmp := fl.String("tmp", "", "")
 	if err := fl.Parse(args); err != nil {
 		return failed(stderr, 2, err), 0
 	}
@@ -730,6 +734,12 @@ func boostJob(args []string, stdout, stderr io.Writer, main bool) (int, syscall.
 	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Dir = *cwd
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, stdout, stderr
+	if *tmp != "" && os.Getenv("TMPDIR") == "" {
+		// Anyone's, as /tmp is: the command may run as another user.
+		if err := os.MkdirAll(*tmp, 0o777); err == nil && os.Chmod(*tmp, os.ModePerm|os.ModeSticky) == nil {
+			cmd.Env = append(os.Environ(), "TMPDIR="+*tmp)
+		}
+	}
 	if !main {
 		cmd.Stdin = nil
 	}
@@ -751,14 +761,17 @@ func boostJob(args []string, stdout, stderr io.Writer, main bool) (int, syscall.
 	return code, sig
 }
 
-// gitState is the checkout's HEAD and a hash of its index, "" for none.
+// gitState is the checkout's HEAD and a hash of what its index stages,
+// "" for none. What it stages is each entry's mode, object, stage and
+// path (`git ls-files --stage`), never the index file's bytes: those hold
+// each file's stat too, which git status rewrites, and Go's VCS stamping
+// runs git status in every build, so a job that staged nothing would read
+// as one that did.
 func gitState(dir string) (head, index string) {
 	head, _ = gitLine(dir, nil, "rev-parse", "-q", "--verify", "HEAD")
-	if gitDir, err := gitLine(dir, nil, "rev-parse", "--absolute-git-dir"); err == nil {
-		if b, err := os.ReadFile(filepath.Join(gitDir, "index")); err == nil {
-			sum := sha256.Sum256(b)
-			index = hex.EncodeToString(sum[:])
-		}
+	if out, err := gitRun(dir, nil, nil, "ls-files", "--stage", "-z"); err == nil {
+		sum := sha256.Sum256(out)
+		index = hex.EncodeToString(sum[:])
 	}
 	return head, index
 }
