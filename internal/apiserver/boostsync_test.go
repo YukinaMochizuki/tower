@@ -990,6 +990,46 @@ func TestADeferredWriteBackKeepsItsWrites(t *testing.T) {
 	}
 }
 
+// TestACheckoutIsCleanedOfWhatItsGoldenLeft: a box's checkout over its
+// warm golden's /workspace has what its commit neither tracks nor ignores
+// removed (git clean -fd, never -x, which would take the golden's caches),
+// after git ignores CacheDir and before the box's baseline, which would
+// otherwise hold it; on a hostd target, with no baseline, too.
+func TestACheckoutIsCleanedOfWhatItsGoldenLeft(t *testing.T) {
+	t.Parallel()
+	steps := func(w *world, instance string) []string {
+		var out []string
+		for _, x := range w.fake.Execs() {
+			switch {
+			case x.Instance.Name != instance || len(x.Command) < 2:
+			case x.Command[0] == "sh" && strings.Contains(x.Command[len(x.Command)-1], ".git/info/exclude"):
+				out = append(out, "exclude")
+			case x.Command[0] == "git" && slices.Contains(x.Command, "clean"):
+				if slices.ContainsFunc(x.Command, func(a string) bool { return strings.HasPrefix(a, "-") && strings.Contains(a, "x") }) {
+					t.Errorf("the clean removes ignored files too: %v", x.Command)
+				}
+				if !slices.Contains(x.Command, "safe.directory=/workspace") {
+					t.Errorf("the clean is not of /workspace: %v", x.Command)
+				}
+				out = append(out, "clean")
+			case x.Command[0] == provider.GuestBinary && x.Command[1] == "boost-baseline":
+				out = append(out, "baseline")
+			}
+		}
+		return out
+	}
+	hangar := boostWorld(t, nil)
+	box := hangar.readyBox("dev")
+	if got := steps(hangar, box.GetStatus().GetInstance()); !slices.Equal(got, []string{"exclude", "clean", "baseline"}) {
+		t.Errorf("a hangar box's checkout steps: %v, want exclude, clean, baseline", got)
+	}
+	hostd := newWorld(t)
+	box = hostd.readyBox("dev")
+	if got := steps(hostd, box.GetStatus().GetInstance()); !slices.Equal(got, []string{"exclude", "clean"}) {
+		t.Errorf("a hostd box's checkout steps: %v, want exclude, clean", got)
+	}
+}
+
 // TestABaselineIsABoostTargetsAlone: a box takes its baseline on a target
 // that makes boosts (hangar), and not on one that does not (hostd).
 func TestABaselineIsABoostTargetsAlone(t *testing.T) {

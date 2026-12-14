@@ -812,6 +812,12 @@ func (s *Server) materializeInstance(ctx context.Context, p provider.Provider, k
 			if err := s.mustRun(ctx, p, ref, nil, dir, excludeCaches...); err != nil {
 				return err
 			}
+			// Before the baseline, which would hold what it removes. A box
+			// whose clean fails still works, with what its golden left.
+			if err := s.mustRun(ctx, p, ref, nil, dir, cleanStale...); err != nil {
+				s.log.Warn("removing what a box's warm golden left that its commit does not track failed", "project", key.Project,
+					"box", key.Name, "error", err)
+			}
 			if !timed && s.targetHasBoosts(ctx, target) {
 				// The box's baseline: its files as its warm golden and its
 				// checkout made them, before its setup steps write, which a

@@ -83,6 +83,16 @@ func imageBoxEnv(ctx context.Context, p provider.Provider, image string, contain
 // a line of its .git/info/exclude, written once.
 var excludeCaches = []string{"sh", "-c", `f=.git/info/exclude; mkdir -p .git/info && { grep -qxF /.ws-cache/ "$f" 2>/dev/null || echo /.ws-cache/ >> "$f"; }`}
 
+// cleanStale removes from the checkout at /workspace what its commit
+// neither tracks nor ignores. A box's /workspace is its warm golden's,
+// made at an older commit, and its checkout is unpacked over it adding
+// and replacing files, never removing one: a file deleted since the
+// golden's commit would stay, untracked, and be committed back from the
+// box. -fd, never -x: ignored files are the golden's build output and
+// CacheDir (excluded by excludeCaches, which runs first), which it is
+// there to keep. As root, so a safe directory for this run alone.
+var cleanStale = []string{"git", "-c", "safe.directory=/workspace", "clean", "-fdq"}
+
 // adoptToolDirs keeps the tools an image installed at mise's or
 // puppeteer's default location, which the box's environment would hide.
 // Run as the image's user, in each box and builder before anything
