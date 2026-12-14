@@ -64,7 +64,18 @@ target (`repositories.md`), and builds on the target (`images.md`).
   `bash -lc` and given 3 minutes (workstream's default for a box
   operation). A step that fails does not fail the box, which workstream
   keeps too: the box is READY and its `SetUp` condition says which step
-  failed and how.
+  failed and how. A step whose output says `no space left on device` runs
+  again as a warm golden's pre-build step does (below): after 45 seconds,
+  as long as `/workspace` grew since just before it ran, at most as many
+  times as the disk takes to grow from its start to its max, plus one. A
+  `go mod download` unpacking a module of 127k files into a fresh box ran
+  its `/workspace` out of inodes before its disk had grown; it passes once
+  it has. So the repository's own commands may run more than once, and a
+  box may stay Starting for that many runs of a step at its 3 minutes and
+  the waits between them (about 33 minutes a step with tower's defaults,
+  2Gi to 30Gi by 4Gi). A boost's steps run once, as `boost_start_timeout`
+  allows for (`docs/decisions/boost.md`): its `/workspace` is a box's,
+  already set up.
 - **A box's caches live in its `/workspace`** (decided with the human,
   2026-10-28): the box's environment (`InstanceSpec.env`) points
   `GOCACHE`, `GOMODCACHE`, `npm_config_cache`, `npm_config_store_dir`,

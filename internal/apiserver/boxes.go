@@ -851,7 +851,9 @@ func (s *Server) materializeInstance(ctx context.Context, p provider.Provider, k
 	if err := mark(setupStartedAnnotation); err != nil {
 		return err
 	}
-	if err := s.setUpBox(ctx, p, key, box, ref, mirrorName(key.Project, checkouts[0].GetRepository()), first); err != nil {
+	// A boost's steps run once: boost_start_timeout is four of them at
+	// their bound (docs/decisions/boost.md).
+	if err := s.setUpBox(ctx, p, key, box, ref, mirrorName(key.Project, checkouts[0].GetRepository()), first, !timed); err != nil {
 		return err
 	}
 	return mark(setupEndedAnnotation)
@@ -885,8 +887,10 @@ func unresolvableMessage(err error) string { return devcontainer.Reason(err) }
 // has them. A step that fails or runs out of time does not fail the box,
 // which workstream keeps too: it is recorded on the instance
 // (setupAnnotation), quoting the end of its output unless it was given
-// secrets, and the box reports it in its SetUp condition.
-func (s *Server) setUpBox(ctx context.Context, p provider.Provider, key controller.Key, box *envv1alpha1.Box, ref provider.Instance, mirror, commit string) error {
+// secrets, and the box reports it in its SetUp condition. With retry, one
+// that ran out of disk runs again while /workspace grows, as a pre-build
+// step does (untilItFits).
+func (s *Server) setUpBox(ctx context.Context, p provider.Provider, key controller.Key, box *envv1alpha1.Box, ref provider.Instance, mirror, commit string, retry bool) error {
 	spec := box.GetSpec()
 	// One fallen back is the plain box workstream would make: nothing is
 	// set up in it.
@@ -916,33 +920,57 @@ func (s *Server) setUpBox(ctx context.Context, p provider.Provider, key controll
 			env[r.GetAs()] = string(values[i])
 		}
 	}
-	for _, step := range steps {
-		var out bytes.Buffer
-		stepCtx, cancel := context.WithTimeout(ctx, setupStepTimeout)
-		code, err := p.Exec(stepCtx, provider.ExecRequest{Instance: ref, Command: step.Command, Env: env, Dir: "/workspace", Stdout: &out, Stderr: &out})
-		timedOut := stepCtx.Err() != nil && ctx.Err() == nil
-		cancel()
-		switch {
-		case timedOut:
-			warnings = append(warnings, fmt.Sprintf("%s: did not end in %s", step.Name, setupStepTimeout))
-		case transient(err) || ctx.Err() != nil:
+	retries := 0
+	if retry && len(steps) > 0 {
+		if retries, err = s.noSpaceRetries(ctx, ref); err != nil {
 			return err
-		case err != nil:
-			warnings = append(warnings, fmt.Sprintf("%s: %v", step.Name, err))
-		case code != 0 && len(env) > 0:
-			warnings = append(warnings, fmt.Sprintf("%s: exit %d", step.Name, code))
-		case code != 0:
-			tail := strings.TrimSpace(out.String())
-			if len(tail) > 300 {
-				tail = tail[len(tail)-300:]
-			}
-			warnings = append(warnings, fmt.Sprintf("%s: exit %d: %s", step.Name, code, tail))
+		}
+	}
+	for _, step := range steps {
+		warning, err := s.untilItFits(ctx, p, ref, step.Name, retries, func() (string, bool, error) {
+			return setupStep(ctx, p, ref, step, env)
+		})
+		if err != nil {
+			return err
+		}
+		if warning != "" {
+			warnings = append(warnings, warning)
 		}
 	}
 	if len(warnings) == 0 {
 		return nil
 	}
 	return s.annotateInstance(ctx, key.Project, ref.Name, setupAnnotation, strings.Join(warnings, "; "))
+}
+
+// setupStep runs one of a box's setup steps in its instance, given env: a
+// warning if it failed or ran out of time, noSpace if it ran out of disk;
+// an error only for what fails the job. The warning quotes the end of its
+// output, unless it was given env, which holds secrets it may print.
+func setupStep(ctx context.Context, p provider.Provider, ref provider.Instance, step devcontainer.Step, env map[string]string) (warning string, noSpace bool, err error) {
+	var out bytes.Buffer
+	stepCtx, cancel := context.WithTimeout(ctx, setupStepTimeout)
+	defer cancel()
+	code, err := p.Exec(stepCtx, provider.ExecRequest{Instance: ref, Command: step.Command, Env: env, Dir: "/workspace", Stdout: &out, Stderr: &out})
+	switch {
+	case stepCtx.Err() != nil && ctx.Err() == nil:
+		return fmt.Sprintf("%s: did not end in %s", step.Name, setupStepTimeout), false, nil
+	case transient(err) || ctx.Err() != nil:
+		return "", false, err
+	case err != nil:
+		return fmt.Sprintf("%s: %v", step.Name, err), false, nil
+	case code == 0:
+		return "", false, nil
+	}
+	tail := strings.TrimSpace(out.String())
+	noSpace = ranOutOfDisk(tail)
+	if len(env) > 0 {
+		return fmt.Sprintf("%s: exit %d", step.Name, code), noSpace, nil
+	}
+	if len(tail) > 300 {
+		tail = tail[len(tail)-300:]
+	}
+	return fmt.Sprintf("%s: exit %d: %s", step.Name, code, tail), noSpace, nil
 }
 
 // runOf names the run of a running instance: when it started, as its

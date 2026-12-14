@@ -57,9 +57,9 @@ const (
 // steps may run.
 const DefaultPrebuildStepTimeout = 30 * time.Minute
 
-// NoSpaceRetryAfter is how long a pre-build step that ran out of disk
-// waits before it runs again: three of hangar's 15s looks at a disk that
-// grows by itself.
+// NoSpaceRetryAfter is how long a pre-build or box setup step that ran out
+// of disk waits before it runs again: three of hangar's 15s looks at a disk
+// that grows by itself.
 const NoSpaceRetryAfter = 45 * time.Second
 
 // GoldenRetryFirst and GoldenRetryMax bound how long tower waits before it
@@ -624,28 +624,9 @@ func (s *Server) convergeWarm(ctx context.Context, p provider.Provider, ref prov
 	}
 	var warnings []string
 	for _, step := range w.Install {
-		warning, err := s.prebuildStep(ctx, p, ref, step)
-		// Run again while the disk grows under it, as far as it can grow.
-		for n := 0; err == nil && warning == errNoSpaceLeft; n++ {
-			if n == retries {
-				warning = step.Name + ": " + errNoSpaceLeft
-				if n > 0 {
-					warning += fmt.Sprintf(", %d times as its disk grew", n+1)
-				}
-				break
-			}
-			before := workspaceSize(ctx, p, ref)
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-s.clock.After(NoSpaceRetryAfter):
-			}
-			if workspaceSize(ctx, p, ref) <= before {
-				warning = fmt.Sprintf("%s: %s, and its disk did not grow in %s", step.Name, errNoSpaceLeft, NoSpaceRetryAfter)
-				break
-			}
-			warning, err = s.prebuildStep(ctx, p, ref, step)
-		}
+		warning, err := s.untilItFits(ctx, p, ref, step.Name, retries, func() (string, bool, error) {
+			return s.prebuildStep(ctx, p, ref, step)
+		})
 		if err != nil {
 			return err
 		}
@@ -660,10 +641,43 @@ func (s *Server) convergeWarm(ctx context.Context, p provider.Provider, ref prov
 	return s.annotateInstance(ctx, ref.Project, ref.Name, setupAnnotation, strings.Join(warnings, "; "))
 }
 
-// noSpaceRetries is how many times a builder's pre-build step that ran out
-// of disk may run again: one more than the steps its /workspace takes,
-// growing by its step, from its start to its max; none for a disk that
-// does not grow.
+// untilItFits runs a step of the instance by run, at most retries times
+// more while it says it ran out of disk (noSpace) and /workspace grew from
+// just before that run to NoSpaceRetryAfter after it. It returns the last
+// run's warning, or why it ran no more; name is the step's.
+func (s *Server) untilItFits(ctx context.Context, p provider.Provider, ref provider.Instance, name string, retries int, run func() (warning string, noSpace bool, err error)) (string, error) {
+	var before uint64
+	if retries > 0 {
+		// Before the run: the disk may grow while the step fails.
+		before = workspaceSize(ctx, p, ref)
+	}
+	warning, noSpace, err := run()
+	for n := 0; err == nil && noSpace; n++ {
+		if n == retries {
+			if n > 0 {
+				warning = fmt.Sprintf("%s: %s, %d times as its disk grew", name, errNoSpaceLeft, n+1)
+			}
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-s.clock.After(NoSpaceRetryAfter):
+		}
+		after := workspaceSize(ctx, p, ref)
+		if after <= before {
+			return fmt.Sprintf("%s: %s, and its disk did not grow in %s", name, errNoSpaceLeft, NoSpaceRetryAfter), nil
+		}
+		before = after
+		warning, noSpace, err = run()
+	}
+	return warning, err
+}
+
+// noSpaceRetries is how many times a builder's pre-build step, or a box's
+// setup step, that ran out of disk may run again: one more than the steps
+// its /workspace takes, growing by its step, from its start to its max;
+// none for a disk that does not grow.
 func (s *Server) noSpaceRetries(ctx context.Context, ref provider.Instance) (int, error) {
 	in, ok, err := getTyped[*envv1alpha1.Instance](ctx, s, registry.Instance, resource.Key{Project: ref.Project, Name: ref.Name})
 	if err != nil || !ok || in.GetSpec().GetDiskGrowth() == nil {
@@ -695,31 +709,36 @@ func workspaceSize(ctx context.Context, p provider.Provider, ref provider.Instan
 	return 0
 }
 
-// errNoSpaceLeft is the warning of a step whose output says its disk was
-// full, which a disk that grows may not be a moment later.
+// errNoSpaceLeft is what the output of a step says when its disk was full,
+// which a disk that grows may not be a moment later.
 const errNoSpaceLeft = "no space left on device"
 
+// ranOutOfDisk says whether a step's output says its disk was full.
+func ranOutOfDisk(out string) bool {
+	return strings.Contains(strings.ToLower(out), errNoSpaceLeft)
+}
+
 // prebuildStep runs one pre-build step in the builder: a warning if it
-// failed or ran out of time, errNoSpaceLeft alone if it ran out of disk;
-// an error only for what fails the job.
-func (s *Server) prebuildStep(ctx context.Context, p provider.Provider, ref provider.Instance, step devcontainer.Step) (string, error) {
+// failed or ran out of time, noSpace if it ran out of disk; an error only
+// for what fails the job.
+func (s *Server) prebuildStep(ctx context.Context, p provider.Provider, ref provider.Instance, step devcontainer.Step) (warning string, noSpace bool, err error) {
 	var out bytes.Buffer
 	stepCtx, cancel := context.WithTimeout(ctx, s.cfg.PrebuildStepTimeout)
 	defer cancel()
 	code, err := p.Exec(stepCtx, provider.ExecRequest{Instance: ref, Command: step.Command, Dir: "/workspace", Stdout: &out, Stderr: &out})
 	switch {
 	case stepCtx.Err() != nil && ctx.Err() == nil:
-		return fmt.Sprintf("%s: did not end in %s", step.Name, s.cfg.PrebuildStepTimeout), nil
+		return fmt.Sprintf("%s: did not end in %s", step.Name, s.cfg.PrebuildStepTimeout), false, nil
 	case transient(err) || ctx.Err() != nil:
-		return "", err
+		return "", false, err
 	case err != nil:
-		return fmt.Sprintf("%s: %v", step.Name, err), nil
+		return fmt.Sprintf("%s: %v", step.Name, err), false, nil
 	case code == 0:
-		return "", nil
+		return "", false, nil
 	}
 	tail := strings.TrimSpace(out.String())
-	if strings.Contains(strings.ToLower(tail), errNoSpaceLeft) {
-		return errNoSpaceLeft, nil
+	if ranOutOfDisk(tail) {
+		return step.Name + ": " + errNoSpaceLeft, true, nil
 	}
 	msg := fmt.Sprintf("%s: exit %d", step.Name, code)
 	if len(tail) > 300 {
@@ -728,7 +747,7 @@ func (s *Server) prebuildStep(ctx context.Context, p provider.Provider, ref prov
 	if tail != "" {
 		msg += ": " + tail
 	}
-	return msg, nil
+	return msg, false, nil
 }
 
 // prebuiltCondition is a warm golden's PreBuilt condition, from what its

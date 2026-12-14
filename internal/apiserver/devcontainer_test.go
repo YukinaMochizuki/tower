@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"slices"
@@ -405,5 +406,97 @@ func TestABoxOfACommitAFetchDoesNotBringFails(t *testing.T) {
 	}
 	if b := w.box("gone"); b.GetStatus().GetPhase() != envv1alpha1.BoxPhase_BOX_PHASE_FAILED {
 		t.Errorf("the box after: %v", b.GetStatus())
+	}
+}
+
+// TestABoxSetupStepOutOfDiskIsTriedAgain: on a hangar target, a box's
+// setup step that fails for a full disk runs again as a pre-build step
+// does, so a postCreate that bursts more files into /workspace than its
+// inodes hold passes once the disk has grown, during that run or after
+// it; one that never fits says so, and quotes nothing of a step given
+// secrets. On hostd, whose disk does not grow, it runs once, as before.
+func TestABoxSetupStepOutOfDiskIsTriedAgain(t *testing.T) {
+	t.Parallel()
+	const token = "ghp_setupsecret0123456789"
+	for what, tc := range map[string]struct {
+		hostd   bool
+		secrets bool
+		fails   int
+		// grows is when the disk doubles: "df" at every look, "run" while
+		// the step runs, "" never.
+		grows string
+		runs  int
+		says  string
+	}{
+		"grows until it passes":    {fails: 1, grows: "df", runs: 2},
+		"grew while the step ran":  {fails: 1, grows: "run", runs: 2},
+		"stops growing":            {fails: 100, runs: 1, says: "postCreate: no space left on device, and its disk did not grow in 45s"},
+		"grows, never enough":      {fails: 100, grows: "df", runs: 9, says: "postCreate: no space left on device, 9 times as its disk grew"},
+		"given secrets, no growth": {secrets: true, fails: 100, runs: 1, says: "postCreate: no space left on device, and its disk did not grow in 45s"},
+		"given secrets, passes":    {secrets: true, fails: 1, grows: "df", runs: 2},
+		"on hostd":                 {hostd: true, fails: 100, grows: "df", runs: 1, says: "postCreate: exit 1: go: write /go/pkg/mod/cache/x: no space left on device"},
+		"on hostd, given secrets":  {hostd: true, secrets: true, fails: 100, grows: "df", runs: 1, says: "postCreate: exit 1"},
+	} {
+		t.Run(what, func(t *testing.T) {
+			t.Parallel()
+			w := newWorld(t, worldOption{hangar: !tc.hostd}, worldOption{config: func(c *apiserver.Config) {
+				c.Resolver = devcontainer.Fake{Steps: []devcontainer.Step{{Name: "postCreate", Command: []string{"go", "mod", "download"}}}}
+			}})
+			var mu sync.Mutex
+			runs, size := 0, uint64(2<<20)
+			w.fake.OnExec(func(req provider.ExecRequest) (int, bool) {
+				mu.Lock()
+				defer mu.Unlock()
+				switch req.Command[0] {
+				case "df":
+					_, _ = fmt.Fprintf(req.Stdout, "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/vdc %d %d %d 66%% /workspace\n", size, size*2/3, size/3)
+					if tc.grows == "df" {
+						size *= 2
+					}
+					return 0, true
+				case "go":
+					if tc.grows == "run" {
+						size *= 2
+					}
+					if runs++; runs <= tc.fails {
+						if tc.secrets {
+							_, _ = io.WriteString(req.Stdout, "token "+req.Env["GH_TOKEN"]+"\n")
+						}
+						_, _ = io.WriteString(req.Stdout, "go: write /go/pkg/mod/cache/x: no space left on device\n")
+						return 1, true
+					}
+					return 0, true
+				}
+				return 0, false
+			})
+			ran := func() int { mu.Lock(); defer mu.Unlock(); return runs }
+			w.mustApply(registry.Repository, repository("api"))
+			w.mustApply(registry.Secret, secret("web", "forge", map[string]string{"GH_TOKEN": token}))
+			b := box("dev", "api")
+			if tc.secrets {
+				b.Spec.PrivilegedSecrets = []*envv1alpha1.SecretRef{{Secret: "forge", Key: "GH_TOKEN", As: "GH_TOKEN"}}
+			}
+			w.mustApply(registry.Box, b)
+			testutil.Eventually(t, "the box ready", func() (bool, string) {
+				if b = w.box("dev"); b.GetStatus().GetPhase() == envv1alpha1.BoxPhase_BOX_PHASE_READY {
+					return true, ""
+				}
+				w.clock.Advance(apiserver.NoSpaceRetryAfter / 3)
+				return false, fmt.Sprint(ran(), b.GetStatus().String())
+			})
+			c := condition(b.GetStatus().GetConditions(), apiserver.BoxSetUp)
+			switch {
+			case tc.says == "" && c.GetStatus() != metav1.ConditionStatus_CONDITION_STATUS_TRUE:
+				t.Errorf("a setup step that passed once its disk grew: SetUp %v", c)
+			case tc.says != "" && (c.GetStatus() != metav1.ConditionStatus_CONDITION_STATUS_FALSE || c.GetMessage() != tc.says):
+				t.Errorf("SetUp %v, want it to say %q", c, tc.says)
+			}
+			if strings.Contains(b.String(), token) {
+				t.Error("the box's status holds the secret its setup step printed")
+			}
+			if n := ran(); n != tc.runs {
+				t.Errorf("the step ran %d times, want %d", n, tc.runs)
+			}
+		})
 	}
 }
