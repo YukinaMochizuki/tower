@@ -151,6 +151,14 @@ target (`repositories.md`), and builds on the target (`images.md`).
     stale. A fetch that fails builds from what the mirror has.
   - A change of the image golden under it is not a trigger: it rebuilds a
     warm golden at its next rebuild.
+  - A box cloned from a golden behind has its checkout unpacked over the
+    golden's `/workspace`, which adds and replaces files but removes none,
+    so tower then runs `git clean -fd` there (after `/.ws-cache/` is in
+    `.git/info/exclude`, before the box's boost baseline): a file deleted
+    on the branch since the golden's commit would otherwise stay in every
+    box, untracked, until the golden is rebuilt, and be committed back (a
+    workstream file deleted in its #255 came back in its #277 so). Never
+    `-x`: the golden's ignored build output and caches are what it is for.
 - **A repository without a devcontainer falls back, as workstream's setup
   "auto" does:** to the box's `fallback_image`, which workstream sets to
   the repository's `boxImage` or its own default, else to tower-apiserver's
