@@ -187,6 +187,8 @@ systemctl restart buildkitd.service
 # that fails to load keeps every container down rather than any guest
 # unfenced.
 install -d -m 0755 /etc/tower
+# The site's own exceptions, included by guest-network.nft; left as they are.
+install -d -m 0755 /etc/tower/guest-network.d
 install -m 0644 "$here/guest-network.nft" /etc/tower/guest-network.nft
 nft -c -f /etc/tower/guest-network.nft
 install -m 0644 "$here/tower-guest-network.service" /etc/systemd/system/tower-guest-network.service
