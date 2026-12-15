@@ -421,7 +421,11 @@ with `docker run` on Docker's default bridge is. Guests resolve through
 hostd's `--guest-dns`, public servers (1.1.1.1 and 9.9.9.9 unless set),
 since the fence drops what they send to the host's own resolver. `nft list
 table inet tower_guest` shows its counters, and the journal its refusals,
-prefixed `tower-guest:`.
+prefixed `tower-guest:`. A site's exceptions to the fence go in
+`/etc/tower/guest-network.d/*.nft` (bare rules, e.g. `ip daddr
+192.0.2.10 udp dport 41643 return`), which install-deps.sh creates empty
+and never touches; check with `nft -c -f /etc/tower/guest-network.nft`,
+then `systemctl reload tower-guest-network`.
 
 ### 2. Its target and token
 

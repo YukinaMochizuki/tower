@@ -120,3 +120,10 @@ Traffic is split by who needs the bytes, not by size:
   public servers hostd gives them, not the host's resolver (which may be
   tailscale's, answering every tailnet name). Guests of different
   workstreams are on different bridges, which Docker keeps apart.
+  A site may open a narrow exception to private addresses with rules in
+  `/etc/tower/guest-network.d/*.nft`, which the table includes just before
+  it refuses them (none by default): a guest on the tailnet behind the
+  same router as a peer otherwise reaches that peer only through the
+  router's public address, so a site lets UDP through to that peer's LAN
+  address and WireGuard port, and tailscale takes the direct path. The
+  rules are the site's, kept with its own configuration, never in tower.
