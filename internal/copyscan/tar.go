@@ -1,4 +1,4 @@
-package apiserver
+package copyscan
 
 import (
 	"archive/tar"

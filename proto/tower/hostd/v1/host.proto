@@ -28,6 +28,15 @@ service HostService {
   // Copy copies a path from one instance of the target to another, on the
   // target.
   rpc Copy(CopyRequest) returns (CopyResponse);
+  // ScanCopy streams what a command writes out of one instance, a tar of
+  // a path, into a file of another, on the target: through a check that it
+  // is a plain tar of the path and a scan for secret values, which stops
+  // it at the first one found or past a cap. The first request says what
+  // to copy; later ones carry the patterns scanned for, which the host
+  // holds for the call alone. The answer says how the stream ended, never
+  // a byte of it, of the command's stderr, nor of a pattern. A host older
+  // than it answers UNIMPLEMENTED, and tower streams the copy itself.
+  rpc ScanCopy(stream ScanCopyRequest) returns (ScanCopyResponse);
   // BuildImage builds an image from a build context and pushes it to the
   // registry. The first request says where it goes; later ones carry the
   // context, a tar stream, unless the first names a mirror's work tree as
@@ -162,6 +171,96 @@ message CopyRequest {
 }
 
 message CopyResponse {}
+
+message ScanCopyRequest {
+  oneof request {
+    // The first request, and only it.
+    ScanCopyStart start = 1;
+    // A pattern scanned for.
+    ScanPattern pattern = 2;
+  }
+}
+
+// ScanCopyStart says what a scanned copy streams, and where.
+message ScanCopyStart {
+  Instance from = 1;
+  // The command writing the tar to its stdout, and the directory it runs
+  // in.
+  repeated string command = 2;
+  string dir = 3;
+  Instance to = 4;
+  // The file the stream is written to, and its mode.
+  string part = 5;
+  uint32 mode = 6;
+  // The name the tar holds alone.
+  string base = 7;
+  // The most bytes the stream may hold; 0 caps nothing.
+  int64 max_bytes = 8;
+}
+
+// ScanPattern is one form of a secret value: a secret itself.
+message ScanPattern {
+  // What a refusal calls the secret: "$NAME" or a path.
+  string name = 1;
+  // The form the value takes here, such as "raw" or "base64".
+  string form = 2;
+  // At least 8 bytes.
+  bytes value = 3;
+  // A strong pattern stops the stream; a weak one makes it suspect.
+  bool strong = 4;
+}
+
+// ScanCopyResponse is how a scanned copy's stream ended.
+message ScanCopyResponse {
+  // How much of the stream the scan read.
+  int64 scanned_bytes = 1;
+  // Why the scan stopped the stream; unset if it did not.
+  ScanRefusal refusal = 2;
+  // The tar check refused the stream as it streamed.
+  bool tar_refused = 3;
+  // The tar check refused the stream, as it streamed or once it ended.
+  bool not_a_tar = 4;
+  // The command's failure to run, or to pass on the stream's end.
+  ProviderError source_error = 5;
+  int32 exit_code = 6;
+  // The command's stderr said "No such file".
+  bool no_such_file = 7;
+  // The destination's failure, unless it failed as the stream was
+  // stopped, which write_stopped says.
+  ProviderError write_error = 8;
+  bool write_stopped = 9;
+}
+
+// ScanRefusal is why a scan stopped a stream.
+message ScanRefusal {
+  ScanRefusalKind kind = 1;
+  // The secret's name and the form it was found in, for SECRET_FOUND and
+  // SUSPECT.
+  string name = 2;
+  string form = 3;
+  // The cap passed, for TOO_LARGE.
+  int64 max_bytes = 4;
+}
+
+enum ScanRefusalKind {
+  SCAN_REFUSAL_KIND_UNSPECIFIED = 0;
+  // A strong pattern found.
+  SCAN_REFUSAL_KIND_SECRET_FOUND = 1;
+  // A weak pattern found, and no strong one.
+  SCAN_REFUSAL_KIND_SUSPECT = 2;
+  // The stream passed its cap.
+  SCAN_REFUSAL_KIND_TOO_LARGE = 3;
+}
+
+// ProviderError is a provider's error carried in an answer, as a failed
+// call's error carries it.
+message ProviderError {
+  // The Connect code the call would have failed with.
+  int32 code = 1;
+  // The provider error's kind, empty for none.
+  string kind = 2;
+  string message = 3;
+}
 
 message BuildImageRequest {
   oneof request {

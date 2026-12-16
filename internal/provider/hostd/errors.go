@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	hostdv1 "github.com/YukinaMochizuki/tower/gen/go/tower/hostd/v1"
 	"github.com/YukinaMochizuki/tower/internal/provider"
 )
 
@@ -29,6 +30,7 @@ var errorKinds = []struct {
 	{"failed", provider.ErrFailed, connect.CodeFailedPrecondition},
 	{"lease-lost", provider.ErrLeaseLost, connect.CodeAborted},
 	{"no-such-file", fs.ErrNotExist, connect.CodeNotFound},
+	{"unsupported", provider.ErrUnsupported, connect.CodeUnimplemented},
 }
 
 // toConnect is what HostService answers a provider's error with. A call
@@ -77,6 +79,29 @@ func fromConnect(err error) error {
 		return fmt.Errorf("%s: %w", ce.Message(), context.DeadlineExceeded)
 	}
 	return errors.New(ce.Message())
+}
+
+// errorOf is err as an answer carries it, nil for none: as toConnect
+// makes it a call's error.
+func errorOf(err error) *hostdv1.ProviderError {
+	var ce *connect.Error
+	if err == nil || !errors.As(toConnect(err), &ce) {
+		return nil
+	}
+	return &hostdv1.ProviderError{Code: int32(ce.Code()), Kind: ce.Meta().Get(errorKindKey), Message: ce.Message()}
+}
+
+// errorFrom is the provider's error an answer carries, as fromConnect
+// reads it from a call's error; nil for none.
+func errorFrom(e *hostdv1.ProviderError) error {
+	if e == nil {
+		return nil
+	}
+	ce := connect.NewError(connect.Code(e.GetCode()), errors.New(e.GetMessage()))
+	if e.GetKind() != "" {
+		ce.Meta().Set(errorKindKey, e.GetKind())
+	}
+	return fromConnect(ce)
 }
 
 // hostError is a provider's error as the host said it: its message, which

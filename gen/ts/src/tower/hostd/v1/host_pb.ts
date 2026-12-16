@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tower/hostd/v1/host.proto.
  */
 export const file_tower_hostd_v1_host: GenFile = /*@__PURE__*/
-  fileDesc("Chl0b3dlci9ob3N0ZC92MS9ob3N0LnByb3RvEg50b3dlci5ob3N0ZC52MSIpCghJbnN0YW5jZRIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiVQoLRXhlY1JlcXVlc3QSKgoFc3RhcnQYASABKAsyGS50b3dlci5ob3N0ZC52MS5FeGVjU3RhcnRIABIPCgVzdGRpbhgCIAEoDEgAQgkKB3JlcXVlc3QiwQEKCUV4ZWNTdGFydBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg8KB2NvbW1hbmQYAiADKAkSLwoDZW52GAMgAygLMiIudG93ZXIuaG9zdGQudjEuRXhlY1N0YXJ0LkVudkVudHJ5EgsKA2RpchgEIAEoCRINCgVzdGRpbhgFIAEoCBoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlMKDEV4ZWNSZXNwb25zZRIQCgZzdGRvdXQYASABKAxIABIQCgZzdGRlcnIYAiABKAxIABITCglleGl0X2NvZGUYAyABKAVIAEIKCghyZXNwb25zZSJLCg9SZWFkRmlsZVJlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRIMCgRwYXRoGAIgASgJIiAKEFJlYWRGaWxlUmVzcG9uc2USDAoEZGF0YRgBIAEoDCJeChBXcml0ZUZpbGVSZXF1ZXN0Ei8KBXN0YXJ0GAEgASgLMh4udG93ZXIuaG9zdGQudjEuV3JpdGVGaWxlU3RhcnRIABIOCgRkYXRhGAIgASgMSABCCQoHcmVxdWVzdCJoCg5Xcml0ZUZpbGVTdGFydBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEgwKBHBhdGgYAiABKAkSDAoEbW9kZRgDIAEoDRIOCgZvZmZzZXQYBCABKAMiEwoRV3JpdGVGaWxlUmVzcG9uc2UifwoLQ29weVJlcXVlc3QSJgoEZnJvbRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEhEKCWZyb21fcGF0aBgCIAEoCRIkCgJ0bxgDIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg8KB3RvX3BhdGgYBCABKAkiDgoMQ29weVJlc3BvbnNlImMKEUJ1aWxkSW1hZ2VSZXF1ZXN0EjAKBXN0YXJ0GAEgASgLMh8udG93ZXIuaG9zdGQudjEuQnVpbGRJbWFnZVN0YXJ0SAASEQoHY29udGV4dBgCIAEoDEgAQgkKB3JlcXVlc3QidAoPQnVpbGRJbWFnZVN0YXJ0EhIKCnJlcG9zaXRvcnkYASABKAkSCwoDZGlyGAIgASgJEhIKCmRvY2tlcmZpbGUYAyABKAkSLAoGbWlycm9yGAQgASgLMhwudG93ZXIuaG9zdGQudjEuTWlycm9yU291cmNlIisKDE1pcnJvclNvdXJjZRIOCgZtaXJyb3IYASABKAkSCwoDcmVmGAIgASgJIiIKE1Jlc29sdmVJbWFnZVJlcXVlc3QSCwoDcmVmGAEgASgJIkEKFFJlc29sdmVJbWFnZVJlc3BvbnNlEg4KBmRpZ2VzdBgBIAEoCRIMCgR1c2VyGAIgASgJEgsKA2VudhgDIAMoCSIjChJCdWlsZEltYWdlUmVzcG9uc2USDQoFaW1hZ2UYASABKAkiPAoOQ2FwdHVyZVJlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZSIxCg9DYXB0dXJlUmVzcG9uc2USEAoIYXJ0aWZhY3QYASABKAkSDAoEc2l6ZRgCIAEoBCIpChVEZWxldGVBcnRpZmFjdFJlcXVlc3QSEAoIYXJ0aWZhY3QYASABKAkiGAoWRGVsZXRlQXJ0aWZhY3RSZXNwb25zZSJKCgxGZXRjaFJlcXVlc3QSDgoGbWlycm9yGAEgASgJEgsKA3VybBgCIAEoCRINCgV0b2tlbhgDIAEoCRIOCgZicmFuY2gYBCABKAkiHQoNRmV0Y2hSZXNwb25zZRIMCgRoZWFkGAEgASgJImcKD0NoZWNrb3V0UmVxdWVzdBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg4KBm1pcnJvchgCIAEoCRILCgNyZWYYAyABKAkSCwoDZGlyGAQgASgJIiIKEENoZWNrb3V0UmVzcG9uc2USDgoGY29tbWl0GAEgASgJIl4KE1VwZGF0ZU9yaWdpblJlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRIOCgZtaXJyb3IYAiABKAkSCwoDZGlyGAMgASgJIhYKFFVwZGF0ZU9yaWdpblJlc3BvbnNlIkYKFENvbW1pdHNCZWhpbmRSZXF1ZXN0Eg4KBm1pcnJvchgBIAEoCRIOCgZjb21taXQYAiABKAkSDgoGYnJhbmNoGAMgASgJIigKFUNvbW1pdHNCZWhpbmRSZXNwb25zZRIPCgdjb21taXRzGAEgASgFImEKEVJlYWRNaXJyb3JSZXF1ZXN0EiwKBnNvdXJjZRgBIAEoCzIcLnRvd2VyLmhvc3RkLnYxLk1pcnJvclNvdXJjZRINCgVwYXRocxgCIAMoCRIPCgdjb250ZW50GAMgASgIIrMBChJSZWFkTWlycm9yUmVzcG9uc2USDgoGY29tbWl0GAEgASgJEkAKB2VudHJpZXMYAiADKAsyLy50b3dlci5ob3N0ZC52MS5SZWFkTWlycm9yUmVzcG9uc2UuRW50cmllc0VudHJ5GksKDEVudHJpZXNFbnRyeRILCgNrZXkYASABKAkSKgoFdmFsdWUYAiABKAsyGy50b3dlci5ob3N0ZC52MS5NaXJyb3JFbnRyeToCOAEiSQoLTWlycm9yRW50cnkSDgoGb2JqZWN0GAEgASgJEgsKA2RpchgCIAEoCBIMCgRzaXplGAMgASgDEg8KB2NvbnRlbnQYBCABKAwioQEKC1B1c2hSZXF1ZXN0EioKCGluc3RhbmNlGAEgASgLMhgudG93ZXIuaG9zdGQudjEuSW5zdGFuY2USCwoDZGlyGAIgASgJEg4KBm1pcnJvchgDIAEoCRILCgN1cmwYBCABKAkSDQoFdG9rZW4YBSABKAkSDgoGYnJhbmNoGAYgASgJEg0KBWxlYXNlGAcgASgJEg4KBmNvbW1pdBgIIAEoCSIOCgxQdXNoUmVzcG9uc2UiSQoNVGlja2V0UmVxdWVzdBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEgwKBHBvcnQYAiABKAUiTQoSSm9pblRhaWxuZXRSZXF1ZXN0EioKCGluc3RhbmNlGAEgASgLMhgudG93ZXIuaG9zdGQudjEuSW5zdGFuY2USCwoDa2V5GAIgASgJIhUKE0pvaW5UYWlsbmV0UmVzcG9uc2Ui1AEKE1N0YXJ0UHJvY2Vzc1JlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRIPCgdjb21tYW5kGAIgAygJEjkKA2VudhgDIAMoCzIsLnRvd2VyLmhvc3RkLnYxLlN0YXJ0UHJvY2Vzc1JlcXVlc3QuRW52RW50cnkSCwoDZGlyGAQgASgJEgwKBG5hbWUYBSABKAkaKgoIRW52RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASInChRTdGFydFByb2Nlc3NSZXNwb25zZRIPCgdwcm9jZXNzGAEgASgJInMKFEF0dGFjaFByb2Nlc3NSZXF1ZXN0EioKCGluc3RhbmNlGAEgASgLMhgudG93ZXIuaG9zdGQudjEuSW5zdGFuY2USDwoHcHJvY2VzcxgCIAEoCRIOCgZvZmZzZXQYAyABKAMSDgoGZm9sbG93GAQgASgIIn8KFUF0dGFjaFByb2Nlc3NSZXNwb25zZRIvCgZvdXRwdXQYASABKAsyHS50b3dlci5ob3N0ZC52MS5Qcm9jZXNzT3V0cHV0SAASKQoDZW5kGAIgASgLMhoudG93ZXIuaG9zdGQudjEuUHJvY2Vzc0VuZEgAQgoKCHJlc3BvbnNlIlsKDVByb2Nlc3NPdXRwdXQSLAoGc3RyZWFtGAEgASgOMhwudG93ZXIuaG9zdGQudjEuT3V0cHV0U3RyZWFtEg4KBm9mZnNldBgCIAEoAxIMCgRkYXRhGAMgASgMIl8KClByb2Nlc3NFbmQSEQoJaGVsZF9mcm9tGAEgASgDEhMKC25leHRfb2Zmc2V0GAIgASgDEikKBGV4aXQYAyABKAsyGy50b3dlci5ob3N0ZC52MS5Qcm9jZXNzRXhpdCJDCgtQcm9jZXNzRXhpdBIMCgRjb2RlGAEgASgFEiYKBnNpZ25hbBgCIAEoDjIWLnRvd2VyLmhvc3RkLnYxLlNpZ25hbCJ7ChRTaWduYWxQcm9jZXNzUmVxdWVzdBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg8KB3Byb2Nlc3MYAiABKAkSJgoGc2lnbmFsGAMgASgOMhYudG93ZXIuaG9zdGQudjEuU2lnbmFsIhcKFVNpZ25hbFByb2Nlc3NSZXNwb25zZSJCChRMaXN0UHJvY2Vzc2VzUmVxdWVzdBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlIkMKFUxpc3RQcm9jZXNzZXNSZXNwb25zZRIqCglwcm9jZXNzZXMYASADKAsyFy50b3dlci5ob3N0ZC52MS5Qcm9jZXNzIpQBCgdQcm9jZXNzEg8KB3Byb2Nlc3MYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdjb21tYW5kGAMgAygJEi4KCnN0YXJ0X3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEikKBGV4aXQYBSABKAsyGy50b3dlci5ob3N0ZC52MS5Qcm9jZXNzRXhpdCJOCg5UaWNrZXRSZXNwb25zZRILCgN1cmwYASABKAkSLwoLZXhwaXJlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKmEKDE91dHB1dFN0cmVhbRIdChlPVVRQVVRfU1RSRUFNX1VOU1BFQ0lGSUVEEAASGAoUT1VUUFVUX1NUUkVBTV9TVERPVVQQARIYChRPVVRQVVRfU1RSRUFNX1NUREVSUhACKlIKBlNpZ25hbBIWChJTSUdOQUxfVU5TUEVDSUZJRUQQABIPCgtTSUdOQUxfVEVSTRABEg8KC1NJR05BTF9LSUxMEAISDgoKU0lHTkFMX0lOVBADMpkNCgtIb3N0U2VydmljZRJFCgRFeGVjEhsudG93ZXIuaG9zdGQudjEuRXhlY1JlcXVlc3QaHC50b3dlci5ob3N0ZC52MS5FeGVjUmVzcG9uc2UoATABEk8KCFJlYWRGaWxlEh8udG93ZXIuaG9zdGQudjEuUmVhZEZpbGVSZXF1ZXN0GiAudG93ZXIuaG9zdGQudjEuUmVhZEZpbGVSZXNwb25zZTABElIKCVdyaXRlRmlsZRIgLnRvd2VyLmhvc3RkLnYxLldyaXRlRmlsZVJlcXVlc3QaIS50b3dlci5ob3N0ZC52MS5Xcml0ZUZpbGVSZXNwb25zZSgBEkEKBENvcHkSGy50b3dlci5ob3N0ZC52MS5Db3B5UmVxdWVzdBocLnRvd2VyLmhvc3RkLnYxLkNvcHlSZXNwb25zZRJVCgpCdWlsZEltYWdlEiEudG93ZXIuaG9zdGQudjEuQnVpbGRJbWFnZVJlcXVlc3QaIi50b3dlci5ob3N0ZC52MS5CdWlsZEltYWdlUmVzcG9uc2UoARJZCgxSZXNvbHZlSW1hZ2USIy50b3dlci5ob3N0ZC52MS5SZXNvbHZlSW1hZ2VSZXF1ZXN0GiQudG93ZXIuaG9zdGQudjEuUmVzb2x2ZUltYWdlUmVzcG9uc2USSgoHQ2FwdHVyZRIeLnRvd2VyLmhvc3RkLnYxLkNhcHR1cmVSZXF1ZXN0Gh8udG93ZXIuaG9zdGQudjEuQ2FwdHVyZVJlc3BvbnNlEl8KDkRlbGV0ZUFydGlmYWN0EiUudG93ZXIuaG9zdGQudjEuRGVsZXRlQXJ0aWZhY3RSZXF1ZXN0GiYudG93ZXIuaG9zdGQudjEuRGVsZXRlQXJ0aWZhY3RSZXNwb25zZRJECgVGZXRjaBIcLnRvd2VyLmhvc3RkLnYxLkZldGNoUmVxdWVzdBodLnRvd2VyLmhvc3RkLnYxLkZldGNoUmVzcG9uc2USTQoIQ2hlY2tvdXQSHy50b3dlci5ob3N0ZC52MS5DaGVja291dFJlcXVlc3QaIC50b3dlci5ob3N0ZC52MS5DaGVja291dFJlc3BvbnNlElkKDFVwZGF0ZU9yaWdpbhIjLnRvd2VyLmhvc3RkLnYxLlVwZGF0ZU9yaWdpblJlcXVlc3QaJC50b3dlci5ob3N0ZC52MS5VcGRhdGVPcmlnaW5SZXNwb25zZRJcCg1Db21taXRzQmVoaW5kEiQudG93ZXIuaG9zdGQudjEuQ29tbWl0c0JlaGluZFJlcXVlc3QaJS50b3dlci5ob3N0ZC52MS5Db21taXRzQmVoaW5kUmVzcG9uc2USUwoKUmVhZE1pcnJvchIhLnRvd2VyLmhvc3RkLnYxLlJlYWRNaXJyb3JSZXF1ZXN0GiIudG93ZXIuaG9zdGQudjEuUmVhZE1pcnJvclJlc3BvbnNlEkEKBFB1c2gSGy50b3dlci5ob3N0ZC52MS5QdXNoUmVxdWVzdBocLnRvd2VyLmhvc3RkLnYxLlB1c2hSZXNwb25zZRJHCgZUaWNrZXQSHS50b3dlci5ob3N0ZC52MS5UaWNrZXRSZXF1ZXN0Gh4udG93ZXIuaG9zdGQudjEuVGlja2V0UmVzcG9uc2USWQoMU3RhcnRQcm9jZXNzEiMudG93ZXIuaG9zdGQudjEuU3RhcnRQcm9jZXNzUmVxdWVzdBokLnRvd2VyLmhvc3RkLnYxLlN0YXJ0UHJvY2Vzc1Jlc3BvbnNlEl4KDUF0dGFjaFByb2Nlc3MSJC50b3dlci5ob3N0ZC52MS5BdHRhY2hQcm9jZXNzUmVxdWVzdBolLnRvd2VyLmhvc3RkLnYxLkF0dGFjaFByb2Nlc3NSZXNwb25zZTABElwKDVNpZ25hbFByb2Nlc3MSJC50b3dlci5ob3N0ZC52MS5TaWduYWxQcm9jZXNzUmVxdWVzdBolLnRvd2VyLmhvc3RkLnYxLlNpZ25hbFByb2Nlc3NSZXNwb25zZRJcCg1MaXN0UHJvY2Vzc2VzEiQudG93ZXIuaG9zdGQudjEuTGlzdFByb2Nlc3Nlc1JlcXVlc3QaJS50b3dlci5ob3N0ZC52MS5MaXN0UHJvY2Vzc2VzUmVzcG9uc2USVgoLSm9pblRhaWxuZXQSIi50b3dlci5ob3N0ZC52MS5Kb2luVGFpbG5ldFJlcXVlc3QaIy50b3dlci5ob3N0ZC52MS5Kb2luVGFpbG5ldFJlc3BvbnNlQrkBChJjb20udG93ZXIuaG9zdGQudjFCCUhvc3RQcm90b1ABWj5naXRodWIuY29tL1l1a2luYU1vY2hpenVraS90b3dlci9nZW4vZ28vdG93ZXIvaG9zdGQvdjE7aG9zdGR2MaICA1RIWKoCDlRvd2VyLkhvc3RkLlYxygIOVG93ZXJcSG9zdGRcVjHiAhpUb3dlclxIb3N0ZFxWMVxHUEJNZXRhZGF0YeoCEFRvd2VyOjpIb3N0ZDo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("Chl0b3dlci9ob3N0ZC92MS9ob3N0LnByb3RvEg50b3dlci5ob3N0ZC52MSIpCghJbnN0YW5jZRIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiVQoLRXhlY1JlcXVlc3QSKgoFc3RhcnQYASABKAsyGS50b3dlci5ob3N0ZC52MS5FeGVjU3RhcnRIABIPCgVzdGRpbhgCIAEoDEgAQgkKB3JlcXVlc3QiwQEKCUV4ZWNTdGFydBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg8KB2NvbW1hbmQYAiADKAkSLwoDZW52GAMgAygLMiIudG93ZXIuaG9zdGQudjEuRXhlY1N0YXJ0LkVudkVudHJ5EgsKA2RpchgEIAEoCRINCgVzdGRpbhgFIAEoCBoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlMKDEV4ZWNSZXNwb25zZRIQCgZzdGRvdXQYASABKAxIABIQCgZzdGRlcnIYAiABKAxIABITCglleGl0X2NvZGUYAyABKAVIAEIKCghyZXNwb25zZSJLCg9SZWFkRmlsZVJlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRIMCgRwYXRoGAIgASgJIiAKEFJlYWRGaWxlUmVzcG9uc2USDAoEZGF0YRgBIAEoDCJeChBXcml0ZUZpbGVSZXF1ZXN0Ei8KBXN0YXJ0GAEgASgLMh4udG93ZXIuaG9zdGQudjEuV3JpdGVGaWxlU3RhcnRIABIOCgRkYXRhGAIgASgMSABCCQoHcmVxdWVzdCJoCg5Xcml0ZUZpbGVTdGFydBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEgwKBHBhdGgYAiABKAkSDAoEbW9kZRgDIAEoDRIOCgZvZmZzZXQYBCABKAMiEwoRV3JpdGVGaWxlUmVzcG9uc2UifwoLQ29weVJlcXVlc3QSJgoEZnJvbRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEhEKCWZyb21fcGF0aBgCIAEoCRIkCgJ0bxgDIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg8KB3RvX3BhdGgYBCABKAkiDgoMQ29weVJlc3BvbnNlInwKD1NjYW5Db3B5UmVxdWVzdBIuCgVzdGFydBgBIAEoCzIdLnRvd2VyLmhvc3RkLnYxLlNjYW5Db3B5U3RhcnRIABIuCgdwYXR0ZXJuGAIgASgLMhsudG93ZXIuaG9zdGQudjEuU2NhblBhdHRlcm5IAEIJCgdyZXF1ZXN0IrgBCg1TY2FuQ29weVN0YXJ0EiYKBGZyb20YASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRIPCgdjb21tYW5kGAIgAygJEgsKA2RpchgDIAEoCRIkCgJ0bxgEIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEgwKBHBhcnQYBSABKAkSDAoEbW9kZRgGIAEoDRIMCgRiYXNlGAcgASgJEhEKCW1heF9ieXRlcxgIIAEoAyJICgtTY2FuUGF0dGVybhIMCgRuYW1lGAEgASgJEgwKBGZvcm0YAiABKAkSDQoFdmFsdWUYAyABKAwSDgoGc3Ryb25nGAQgASgIIqgCChBTY2FuQ29weVJlc3BvbnNlEhUKDXNjYW5uZWRfYnl0ZXMYASABKAMSLAoHcmVmdXNhbBgCIAEoCzIbLnRvd2VyLmhvc3RkLnYxLlNjYW5SZWZ1c2FsEhMKC3Rhcl9yZWZ1c2VkGAMgASgIEhEKCW5vdF9hX3RhchgEIAEoCBIzCgxzb3VyY2VfZXJyb3IYBSABKAsyHS50b3dlci5ob3N0ZC52MS5Qcm92aWRlckVycm9yEhEKCWV4aXRfY29kZRgGIAEoBRIUCgxub19zdWNoX2ZpbGUYByABKAgSMgoLd3JpdGVfZXJyb3IYCCABKAsyHS50b3dlci5ob3N0ZC52MS5Qcm92aWRlckVycm9yEhUKDXdyaXRlX3N0b3BwZWQYCSABKAgiawoLU2NhblJlZnVzYWwSLQoEa2luZBgBIAEoDjIfLnRvd2VyLmhvc3RkLnYxLlNjYW5SZWZ1c2FsS2luZBIMCgRuYW1lGAIgASgJEgwKBGZvcm0YAyABKAkSEQoJbWF4X2J5dGVzGAQgASgDIjwKDVByb3ZpZGVyRXJyb3ISDAoEY29kZRgBIAEoBRIMCgRraW5kGAIgASgJEg8KB21lc3NhZ2UYAyABKAkiYwoRQnVpbGRJbWFnZVJlcXVlc3QSMAoFc3RhcnQYASABKAsyHy50b3dlci5ob3N0ZC52MS5CdWlsZEltYWdlU3RhcnRIABIRCgdjb250ZXh0GAIgASgMSABCCQoHcmVxdWVzdCJ0Cg9CdWlsZEltYWdlU3RhcnQSEgoKcmVwb3NpdG9yeRgBIAEoCRILCgNkaXIYAiABKAkSEgoKZG9ja2VyZmlsZRgDIAEoCRIsCgZtaXJyb3IYBCABKAsyHC50b3dlci5ob3N0ZC52MS5NaXJyb3JTb3VyY2UiKwoMTWlycm9yU291cmNlEg4KBm1pcnJvchgBIAEoCRILCgNyZWYYAiABKAkiIgoTUmVzb2x2ZUltYWdlUmVxdWVzdBILCgNyZWYYASABKAkiQQoUUmVzb2x2ZUltYWdlUmVzcG9uc2USDgoGZGlnZXN0GAEgASgJEgwKBHVzZXIYAiABKAkSCwoDZW52GAMgAygJIiMKEkJ1aWxkSW1hZ2VSZXNwb25zZRINCgVpbWFnZRgBIAEoCSI8Cg5DYXB0dXJlUmVxdWVzdBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlIjEKD0NhcHR1cmVSZXNwb25zZRIQCghhcnRpZmFjdBgBIAEoCRIMCgRzaXplGAIgASgEIikKFURlbGV0ZUFydGlmYWN0UmVxdWVzdBIQCghhcnRpZmFjdBgBIAEoCSIYChZEZWxldGVBcnRpZmFjdFJlc3BvbnNlIkoKDEZldGNoUmVxdWVzdBIOCgZtaXJyb3IYASABKAkSCwoDdXJsGAIgASgJEg0KBXRva2VuGAMgASgJEg4KBmJyYW5jaBgEIAEoCSIdCg1GZXRjaFJlc3BvbnNlEgwKBGhlYWQYASABKAkiZwoPQ2hlY2tvdXRSZXF1ZXN0EioKCGluc3RhbmNlGAEgASgLMhgudG93ZXIuaG9zdGQudjEuSW5zdGFuY2USDgoGbWlycm9yGAIgASgJEgsKA3JlZhgDIAEoCRILCgNkaXIYBCABKAkiIgoQQ2hlY2tvdXRSZXNwb25zZRIOCgZjb21taXQYASABKAkiXgoTVXBkYXRlT3JpZ2luUmVxdWVzdBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg4KBm1pcnJvchgCIAEoCRILCgNkaXIYAyABKAkiFgoUVXBkYXRlT3JpZ2luUmVzcG9uc2UiRgoUQ29tbWl0c0JlaGluZFJlcXVlc3QSDgoGbWlycm9yGAEgASgJEg4KBmNvbW1pdBgCIAEoCRIOCgZicmFuY2gYAyABKAkiKAoVQ29tbWl0c0JlaGluZFJlc3BvbnNlEg8KB2NvbW1pdHMYASABKAUiYQoRUmVhZE1pcnJvclJlcXVlc3QSLAoGc291cmNlGAEgASgLMhwudG93ZXIuaG9zdGQudjEuTWlycm9yU291cmNlEg0KBXBhdGhzGAIgAygJEg8KB2NvbnRlbnQYAyABKAgiswEKElJlYWRNaXJyb3JSZXNwb25zZRIOCgZjb21taXQYASABKAkSQAoHZW50cmllcxgCIAMoCzIvLnRvd2VyLmhvc3RkLnYxLlJlYWRNaXJyb3JSZXNwb25zZS5FbnRyaWVzRW50cnkaSwoMRW50cmllc0VudHJ5EgsKA2tleRgBIAEoCRIqCgV2YWx1ZRgCIAEoCzIbLnRvd2VyLmhvc3RkLnYxLk1pcnJvckVudHJ5OgI4ASJJCgtNaXJyb3JFbnRyeRIOCgZvYmplY3QYASABKAkSCwoDZGlyGAIgASgIEgwKBHNpemUYAyABKAMSDwoHY29udGVudBgEIAEoDCKhAQoLUHVzaFJlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRILCgNkaXIYAiABKAkSDgoGbWlycm9yGAMgASgJEgsKA3VybBgEIAEoCRINCgV0b2tlbhgFIAEoCRIOCgZicmFuY2gYBiABKAkSDQoFbGVhc2UYByABKAkSDgoGY29tbWl0GAggASgJIg4KDFB1c2hSZXNwb25zZSJJCg1UaWNrZXRSZXF1ZXN0EioKCGluc3RhbmNlGAEgASgLMhgudG93ZXIuaG9zdGQudjEuSW5zdGFuY2USDAoEcG9ydBgCIAEoBSJNChJKb2luVGFpbG5ldFJlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRILCgNrZXkYAiABKAkiFQoTSm9pblRhaWxuZXRSZXNwb25zZSLUAQoTU3RhcnRQcm9jZXNzUmVxdWVzdBIqCghpbnN0YW5jZRgBIAEoCzIYLnRvd2VyLmhvc3RkLnYxLkluc3RhbmNlEg8KB2NvbW1hbmQYAiADKAkSOQoDZW52GAMgAygLMiwudG93ZXIuaG9zdGQudjEuU3RhcnRQcm9jZXNzUmVxdWVzdC5FbnZFbnRyeRILCgNkaXIYBCABKAkSDAoEbmFtZRgFIAEoCRoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIicKFFN0YXJ0UHJvY2Vzc1Jlc3BvbnNlEg8KB3Byb2Nlc3MYASABKAkicwoUQXR0YWNoUHJvY2Vzc1JlcXVlc3QSKgoIaW5zdGFuY2UYASABKAsyGC50b3dlci5ob3N0ZC52MS5JbnN0YW5jZRIPCgdwcm9jZXNzGAIgASgJEg4KBm9mZnNldBgDIAEoAxIOCgZmb2xsb3cYBCABKAgifwoVQXR0YWNoUHJvY2Vzc1Jlc3BvbnNlEi8KBm91dHB1dBgBIAEoCzIdLnRvd2VyLmhvc3RkLnYxLlByb2Nlc3NPdXRwdXRIABIpCgNlbmQYAiABKAsyGi50b3dlci5ob3N0ZC52MS5Qcm9jZXNzRW5kSABCCgoIcmVzcG9uc2UiWwoNUHJvY2Vzc091dHB1dBIsCgZzdHJlYW0YASABKA4yHC50b3dlci5ob3N0ZC52MS5PdXRwdXRTdHJlYW0SDgoGb2Zmc2V0GAIgASgDEgwKBGRhdGEYAyABKAwiXwoKUHJvY2Vzc0VuZBIRCgloZWxkX2Zyb20YASABKAMSEwoLbmV4dF9vZmZzZXQYAiABKAMSKQoEZXhpdBgDIAEoCzIbLnRvd2VyLmhvc3RkLnYxLlByb2Nlc3NFeGl0IkMKC1Byb2Nlc3NFeGl0EgwKBGNvZGUYASABKAUSJgoGc2lnbmFsGAIgASgOMhYudG93ZXIuaG9zdGQudjEuU2lnbmFsInsKFFNpZ25hbFByb2Nlc3NSZXF1ZXN0EioKCGluc3RhbmNlGAEgASgLMhgudG93ZXIuaG9zdGQudjEuSW5zdGFuY2USDwoHcHJvY2VzcxgCIAEoCRImCgZzaWduYWwYAyABKA4yFi50b3dlci5ob3N0ZC52MS5TaWduYWwiFwoVU2lnbmFsUHJvY2Vzc1Jlc3BvbnNlIkIKFExpc3RQcm9jZXNzZXNSZXF1ZXN0EioKCGluc3RhbmNlGAEgASgLMhgudG93ZXIuaG9zdGQudjEuSW5zdGFuY2UiQwoVTGlzdFByb2Nlc3Nlc1Jlc3BvbnNlEioKCXByb2Nlc3NlcxgBIAMoCzIXLnRvd2VyLmhvc3RkLnYxLlByb2Nlc3MilAEKB1Byb2Nlc3MSDwoHcHJvY2VzcxgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB2NvbW1hbmQYAyADKAkSLgoKc3RhcnRfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKQoEZXhpdBgFIAEoCzIbLnRvd2VyLmhvc3RkLnYxLlByb2Nlc3NFeGl0Ik4KDlRpY2tldFJlc3BvbnNlEgsKA3VybBgBIAEoCRIvCgtleHBpcmVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAqmAEKD1NjYW5SZWZ1c2FsS2luZBIhCh1TQ0FOX1JFRlVTQUxfS0lORF9VTlNQRUNJRklFRBAAEiIKHlNDQU5fUkVGVVNBTF9LSU5EX1NFQ1JFVF9GT1VORBABEh0KGVNDQU5fUkVGVVNBTF9LSU5EX1NVU1BFQ1QQAhIfChtTQ0FOX1JFRlVTQUxfS0lORF9UT09fTEFSR0UQAyphCgxPdXRwdXRTdHJlYW0SHQoZT1VUUFVUX1NUUkVBTV9VTlNQRUNJRklFRBAAEhgKFE9VVFBVVF9TVFJFQU1fU1RET1VUEAESGAoUT1VUUFVUX1NUUkVBTV9TVERFUlIQAipSCgZTaWduYWwSFgoSU0lHTkFMX1VOU1BFQ0lGSUVEEAASDwoLU0lHTkFMX1RFUk0QARIPCgtTSUdOQUxfS0lMTBACEg4KClNJR05BTF9JTlQQAzLqDQoLSG9zdFNlcnZpY2USRQoERXhlYxIbLnRvd2VyLmhvc3RkLnYxLkV4ZWNSZXF1ZXN0GhwudG93ZXIuaG9zdGQudjEuRXhlY1Jlc3BvbnNlKAEwARJPCghSZWFkRmlsZRIfLnRvd2VyLmhvc3RkLnYxLlJlYWRGaWxlUmVxdWVzdBogLnRvd2VyLmhvc3RkLnYxLlJlYWRGaWxlUmVzcG9uc2UwARJSCglXcml0ZUZpbGUSIC50b3dlci5ob3N0ZC52MS5Xcml0ZUZpbGVSZXF1ZXN0GiEudG93ZXIuaG9zdGQudjEuV3JpdGVGaWxlUmVzcG9uc2UoARJBCgRDb3B5EhsudG93ZXIuaG9zdGQudjEuQ29weVJlcXVlc3QaHC50b3dlci5ob3N0ZC52MS5Db3B5UmVzcG9uc2USTwoIU2NhbkNvcHkSHy50b3dlci5ob3N0ZC52MS5TY2FuQ29weVJlcXVlc3QaIC50b3dlci5ob3N0ZC52MS5TY2FuQ29weVJlc3BvbnNlKAESVQoKQnVpbGRJbWFnZRIhLnRvd2VyLmhvc3RkLnYxLkJ1aWxkSW1hZ2VSZXF1ZXN0GiIudG93ZXIuaG9zdGQudjEuQnVpbGRJbWFnZVJlc3BvbnNlKAESWQoMUmVzb2x2ZUltYWdlEiMudG93ZXIuaG9zdGQudjEuUmVzb2x2ZUltYWdlUmVxdWVzdBokLnRvd2VyLmhvc3RkLnYxLlJlc29sdmVJbWFnZVJlc3BvbnNlEkoKB0NhcHR1cmUSHi50b3dlci5ob3N0ZC52MS5DYXB0dXJlUmVxdWVzdBofLnRvd2VyLmhvc3RkLnYxLkNhcHR1cmVSZXNwb25zZRJfCg5EZWxldGVBcnRpZmFjdBIlLnRvd2VyLmhvc3RkLnYxLkRlbGV0ZUFydGlmYWN0UmVxdWVzdBomLnRvd2VyLmhvc3RkLnYxLkRlbGV0ZUFydGlmYWN0UmVzcG9uc2USRAoFRmV0Y2gSHC50b3dlci5ob3N0ZC52MS5GZXRjaFJlcXVlc3QaHS50b3dlci5ob3N0ZC52MS5GZXRjaFJlc3BvbnNlEk0KCENoZWNrb3V0Eh8udG93ZXIuaG9zdGQudjEuQ2hlY2tvdXRSZXF1ZXN0GiAudG93ZXIuaG9zdGQudjEuQ2hlY2tvdXRSZXNwb25zZRJZCgxVcGRhdGVPcmlnaW4SIy50b3dlci5ob3N0ZC52MS5VcGRhdGVPcmlnaW5SZXF1ZXN0GiQudG93ZXIuaG9zdGQudjEuVXBkYXRlT3JpZ2luUmVzcG9uc2USXAoNQ29tbWl0c0JlaGluZBIkLnRvd2VyLmhvc3RkLnYxLkNvbW1pdHNCZWhpbmRSZXF1ZXN0GiUudG93ZXIuaG9zdGQudjEuQ29tbWl0c0JlaGluZFJlc3BvbnNlElMKClJlYWRNaXJyb3ISIS50b3dlci5ob3N0ZC52MS5SZWFkTWlycm9yUmVxdWVzdBoiLnRvd2VyLmhvc3RkLnYxLlJlYWRNaXJyb3JSZXNwb25zZRJBCgRQdXNoEhsudG93ZXIuaG9zdGQudjEuUHVzaFJlcXVlc3QaHC50b3dlci5ob3N0ZC52MS5QdXNoUmVzcG9uc2USRwoGVGlja2V0Eh0udG93ZXIuaG9zdGQudjEuVGlja2V0UmVxdWVzdBoeLnRvd2VyLmhvc3RkLnYxLlRpY2tldFJlc3BvbnNlElkKDFN0YXJ0UHJvY2VzcxIjLnRvd2VyLmhvc3RkLnYxLlN0YXJ0UHJvY2Vzc1JlcXVlc3QaJC50b3dlci5ob3N0ZC52MS5TdGFydFByb2Nlc3NSZXNwb25zZRJeCg1BdHRhY2hQcm9jZXNzEiQudG93ZXIuaG9zdGQudjEuQXR0YWNoUHJvY2Vzc1JlcXVlc3QaJS50b3dlci5ob3N0ZC52MS5BdHRhY2hQcm9jZXNzUmVzcG9uc2UwARJcCg1TaWduYWxQcm9jZXNzEiQudG93ZXIuaG9zdGQudjEuU2lnbmFsUHJvY2Vzc1JlcXVlc3QaJS50b3dlci5ob3N0ZC52MS5TaWduYWxQcm9jZXNzUmVzcG9uc2USXAoNTGlzdFByb2Nlc3NlcxIkLnRvd2VyLmhvc3RkLnYxLkxpc3RQcm9jZXNzZXNSZXF1ZXN0GiUudG93ZXIuaG9zdGQudjEuTGlzdFByb2Nlc3Nlc1Jlc3BvbnNlElYKC0pvaW5UYWlsbmV0EiIudG93ZXIuaG9zdGQudjEuSm9pblRhaWxuZXRSZXF1ZXN0GiMudG93ZXIuaG9zdGQudjEuSm9pblRhaWxuZXRSZXNwb25zZUK5AQoSY29tLnRvd2VyLmhvc3RkLnYxQglIb3N0UHJvdG9QAVo+Z2l0aHViLmNvbS9ZdWtpbmFNb2NoaXp1a2kvdG93ZXIvZ2VuL2dvL3Rvd2VyL2hvc3RkL3YxO2hvc3RkdjGiAgNUSFiqAg5Ub3dlci5Ib3N0ZC5WMcoCDlRvd2VyXEhvc3RkXFYx4gIaVG93ZXJcSG9zdGRcVjFcR1BCTWV0YWRhdGHqAhBUb3dlcjo6SG9zdGQ6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * Instance names an Instance object of the target.
@@ -333,6 +333,291 @@ export const CopyResponseSchema: GenMessage<CopyResponse> = /*@__PURE__*/
   messageDesc(file_tower_hostd_v1_host, 10);
 
 /**
+ * @generated from message tower.hostd.v1.ScanCopyRequest
+ */
+export type ScanCopyRequest = Message<"tower.hostd.v1.ScanCopyRequest"> & {
+  /**
+   * @generated from oneof tower.hostd.v1.ScanCopyRequest.request
+   */
+  request: {
+    /**
+     * The first request, and only it.
+     *
+     * @generated from field: tower.hostd.v1.ScanCopyStart start = 1;
+     */
+    value: ScanCopyStart;
+    case: "start";
+  } | {
+    /**
+     * A pattern scanned for.
+     *
+     * @generated from field: tower.hostd.v1.ScanPattern pattern = 2;
+     */
+    value: ScanPattern;
+    case: "pattern";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message tower.hostd.v1.ScanCopyRequest.
+ * Use `create(ScanCopyRequestSchema)` to create a new message.
+ */
+export const ScanCopyRequestSchema: GenMessage<ScanCopyRequest> = /*@__PURE__*/
+  messageDesc(file_tower_hostd_v1_host, 11);
+
+/**
+ * ScanCopyStart says what a scanned copy streams, and where.
+ *
+ * @generated from message tower.hostd.v1.ScanCopyStart
+ */
+export type ScanCopyStart = Message<"tower.hostd.v1.ScanCopyStart"> & {
+  /**
+   * @generated from field: tower.hostd.v1.Instance from = 1;
+   */
+  from?: Instance | undefined;
+
+  /**
+   * The command writing the tar to its stdout, and the directory it runs
+   * in.
+   *
+   * @generated from field: repeated string command = 2;
+   */
+  command: string[];
+
+  /**
+   * @generated from field: string dir = 3;
+   */
+  dir: string;
+
+  /**
+   * @generated from field: tower.hostd.v1.Instance to = 4;
+   */
+  to?: Instance | undefined;
+
+  /**
+   * The file the stream is written to, and its mode.
+   *
+   * @generated from field: string part = 5;
+   */
+  part: string;
+
+  /**
+   * @generated from field: uint32 mode = 6;
+   */
+  mode: number;
+
+  /**
+   * The name the tar holds alone.
+   *
+   * @generated from field: string base = 7;
+   */
+  base: string;
+
+  /**
+   * The most bytes the stream may hold; 0 caps nothing.
+   *
+   * @generated from field: int64 max_bytes = 8;
+   */
+  maxBytes: bigint;
+};
+
+/**
+ * Describes the message tower.hostd.v1.ScanCopyStart.
+ * Use `create(ScanCopyStartSchema)` to create a new message.
+ */
+export const ScanCopyStartSchema: GenMessage<ScanCopyStart> = /*@__PURE__*/
+  messageDesc(file_tower_hostd_v1_host, 12);
+
+/**
+ * ScanPattern is one form of a secret value: a secret itself.
+ *
+ * @generated from message tower.hostd.v1.ScanPattern
+ */
+export type ScanPattern = Message<"tower.hostd.v1.ScanPattern"> & {
+  /**
+   * What a refusal calls the secret: "$NAME" or a path.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * The form the value takes here, such as "raw" or "base64".
+   *
+   * @generated from field: string form = 2;
+   */
+  form: string;
+
+  /**
+   * At least 8 bytes.
+   *
+   * @generated from field: bytes value = 3;
+   */
+  value: Uint8Array;
+
+  /**
+   * A strong pattern stops the stream; a weak one makes it suspect.
+   *
+   * @generated from field: bool strong = 4;
+   */
+  strong: boolean;
+};
+
+/**
+ * Describes the message tower.hostd.v1.ScanPattern.
+ * Use `create(ScanPatternSchema)` to create a new message.
+ */
+export const ScanPatternSchema: GenMessage<ScanPattern> = /*@__PURE__*/
+  messageDesc(file_tower_hostd_v1_host, 13);
+
+/**
+ * ScanCopyResponse is how a scanned copy's stream ended.
+ *
+ * @generated from message tower.hostd.v1.ScanCopyResponse
+ */
+export type ScanCopyResponse = Message<"tower.hostd.v1.ScanCopyResponse"> & {
+  /**
+   * How much of the stream the scan read.
+   *
+   * @generated from field: int64 scanned_bytes = 1;
+   */
+  scannedBytes: bigint;
+
+  /**
+   * Why the scan stopped the stream; unset if it did not.
+   *
+   * @generated from field: tower.hostd.v1.ScanRefusal refusal = 2;
+   */
+  refusal?: ScanRefusal | undefined;
+
+  /**
+   * The tar check refused the stream as it streamed.
+   *
+   * @generated from field: bool tar_refused = 3;
+   */
+  tarRefused: boolean;
+
+  /**
+   * The tar check refused the stream, as it streamed or once it ended.
+   *
+   * @generated from field: bool not_a_tar = 4;
+   */
+  notATar: boolean;
+
+  /**
+   * The command's failure to run, or to pass on the stream's end.
+   *
+   * @generated from field: tower.hostd.v1.ProviderError source_error = 5;
+   */
+  sourceError?: ProviderError | undefined;
+
+  /**
+   * @generated from field: int32 exit_code = 6;
+   */
+  exitCode: number;
+
+  /**
+   * The command's stderr said "No such file".
+   *
+   * @generated from field: bool no_such_file = 7;
+   */
+  noSuchFile: boolean;
+
+  /**
+   * The destination's failure, unless it failed as the stream was
+   * stopped, which write_stopped says.
+   *
+   * @generated from field: tower.hostd.v1.ProviderError write_error = 8;
+   */
+  writeError?: ProviderError | undefined;
+
+  /**
+   * @generated from field: bool write_stopped = 9;
+   */
+  writeStopped: boolean;
+};
+
+/**
+ * Describes the message tower.hostd.v1.ScanCopyResponse.
+ * Use `create(ScanCopyResponseSchema)` to create a new message.
+ */
+export const ScanCopyResponseSchema: GenMessage<ScanCopyResponse> = /*@__PURE__*/
+  messageDesc(file_tower_hostd_v1_host, 14);
+
+/**
+ * ScanRefusal is why a scan stopped a stream.
+ *
+ * @generated from message tower.hostd.v1.ScanRefusal
+ */
+export type ScanRefusal = Message<"tower.hostd.v1.ScanRefusal"> & {
+  /**
+   * @generated from field: tower.hostd.v1.ScanRefusalKind kind = 1;
+   */
+  kind: ScanRefusalKind;
+
+  /**
+   * The secret's name and the form it was found in, for SECRET_FOUND and
+   * SUSPECT.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string form = 3;
+   */
+  form: string;
+
+  /**
+   * The cap passed, for TOO_LARGE.
+   *
+   * @generated from field: int64 max_bytes = 4;
+   */
+  maxBytes: bigint;
+};
+
+/**
+ * Describes the message tower.hostd.v1.ScanRefusal.
+ * Use `create(ScanRefusalSchema)` to create a new message.
+ */
+export const ScanRefusalSchema: GenMessage<ScanRefusal> = /*@__PURE__*/
+  messageDesc(file_tower_hostd_v1_host, 15);
+
+/**
+ * ProviderError is a provider's error carried in an answer, as a failed
+ * call's error carries it.
+ *
+ * @generated from message tower.hostd.v1.ProviderError
+ */
+export type ProviderError = Message<"tower.hostd.v1.ProviderError"> & {
+  /**
+   * The Connect code the call would have failed with.
+   *
+   * @generated from field: int32 code = 1;
+   */
+  code: number;
+
+  /**
+   * The provider error's kind, empty for none.
+   *
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string message = 3;
+   */
+  message: string;
+};
+
+/**
+ * Describes the message tower.hostd.v1.ProviderError.
+ * Use `create(ProviderErrorSchema)` to create a new message.
+ */
+export const ProviderErrorSchema: GenMessage<ProviderError> = /*@__PURE__*/
+  messageDesc(file_tower_hostd_v1_host, 16);
+
+/**
  * @generated from message tower.hostd.v1.BuildImageRequest
  */
 export type BuildImageRequest = Message<"tower.hostd.v1.BuildImageRequest"> & {
@@ -363,7 +648,7 @@ export type BuildImageRequest = Message<"tower.hostd.v1.BuildImageRequest"> & {
  * Use `create(BuildImageRequestSchema)` to create a new message.
  */
 export const BuildImageRequestSchema: GenMessage<BuildImageRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 11);
+  messageDesc(file_tower_hostd_v1_host, 17);
 
 /**
  * BuildImageStart says where a built image goes, and what it is built
@@ -409,7 +694,7 @@ export type BuildImageStart = Message<"tower.hostd.v1.BuildImageStart"> & {
  * Use `create(BuildImageStartSchema)` to create a new message.
  */
 export const BuildImageStartSchema: GenMessage<BuildImageStart> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 12);
+  messageDesc(file_tower_hostd_v1_host, 18);
 
 /**
  * MirrorSource is a mirror's work tree at a ref.
@@ -435,7 +720,7 @@ export type MirrorSource = Message<"tower.hostd.v1.MirrorSource"> & {
  * Use `create(MirrorSourceSchema)` to create a new message.
  */
 export const MirrorSourceSchema: GenMessage<MirrorSource> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 13);
+  messageDesc(file_tower_hostd_v1_host, 19);
 
 /**
  * @generated from message tower.hostd.v1.ResolveImageRequest
@@ -452,7 +737,7 @@ export type ResolveImageRequest = Message<"tower.hostd.v1.ResolveImageRequest"> 
  * Use `create(ResolveImageRequestSchema)` to create a new message.
  */
 export const ResolveImageRequestSchema: GenMessage<ResolveImageRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 14);
+  messageDesc(file_tower_hostd_v1_host, 20);
 
 /**
  * @generated from message tower.hostd.v1.ResolveImageResponse
@@ -485,7 +770,7 @@ export type ResolveImageResponse = Message<"tower.hostd.v1.ResolveImageResponse"
  * Use `create(ResolveImageResponseSchema)` to create a new message.
  */
 export const ResolveImageResponseSchema: GenMessage<ResolveImageResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 15);
+  messageDesc(file_tower_hostd_v1_host, 21);
 
 /**
  * @generated from message tower.hostd.v1.BuildImageResponse
@@ -504,7 +789,7 @@ export type BuildImageResponse = Message<"tower.hostd.v1.BuildImageResponse"> & 
  * Use `create(BuildImageResponseSchema)` to create a new message.
  */
 export const BuildImageResponseSchema: GenMessage<BuildImageResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 16);
+  messageDesc(file_tower_hostd_v1_host, 22);
 
 /**
  * @generated from message tower.hostd.v1.CaptureRequest
@@ -521,7 +806,7 @@ export type CaptureRequest = Message<"tower.hostd.v1.CaptureRequest"> & {
  * Use `create(CaptureRequestSchema)` to create a new message.
  */
 export const CaptureRequestSchema: GenMessage<CaptureRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 17);
+  messageDesc(file_tower_hostd_v1_host, 23);
 
 /**
  * @generated from message tower.hostd.v1.CaptureResponse
@@ -545,7 +830,7 @@ export type CaptureResponse = Message<"tower.hostd.v1.CaptureResponse"> & {
  * Use `create(CaptureResponseSchema)` to create a new message.
  */
 export const CaptureResponseSchema: GenMessage<CaptureResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 18);
+  messageDesc(file_tower_hostd_v1_host, 24);
 
 /**
  * @generated from message tower.hostd.v1.DeleteArtifactRequest
@@ -562,7 +847,7 @@ export type DeleteArtifactRequest = Message<"tower.hostd.v1.DeleteArtifactReques
  * Use `create(DeleteArtifactRequestSchema)` to create a new message.
  */
 export const DeleteArtifactRequestSchema: GenMessage<DeleteArtifactRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 19);
+  messageDesc(file_tower_hostd_v1_host, 25);
 
 /**
  * @generated from message tower.hostd.v1.DeleteArtifactResponse
@@ -575,7 +860,7 @@ export type DeleteArtifactResponse = Message<"tower.hostd.v1.DeleteArtifactRespo
  * Use `create(DeleteArtifactResponseSchema)` to create a new message.
  */
 export const DeleteArtifactResponseSchema: GenMessage<DeleteArtifactResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 20);
+  messageDesc(file_tower_hostd_v1_host, 26);
 
 /**
  * @generated from message tower.hostd.v1.FetchRequest
@@ -612,7 +897,7 @@ export type FetchRequest = Message<"tower.hostd.v1.FetchRequest"> & {
  * Use `create(FetchRequestSchema)` to create a new message.
  */
 export const FetchRequestSchema: GenMessage<FetchRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 21);
+  messageDesc(file_tower_hostd_v1_host, 27);
 
 /**
  * @generated from message tower.hostd.v1.FetchResponse
@@ -631,7 +916,7 @@ export type FetchResponse = Message<"tower.hostd.v1.FetchResponse"> & {
  * Use `create(FetchResponseSchema)` to create a new message.
  */
 export const FetchResponseSchema: GenMessage<FetchResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 22);
+  messageDesc(file_tower_hostd_v1_host, 28);
 
 /**
  * @generated from message tower.hostd.v1.CheckoutRequest
@@ -665,7 +950,7 @@ export type CheckoutRequest = Message<"tower.hostd.v1.CheckoutRequest"> & {
  * Use `create(CheckoutRequestSchema)` to create a new message.
  */
 export const CheckoutRequestSchema: GenMessage<CheckoutRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 23);
+  messageDesc(file_tower_hostd_v1_host, 29);
 
 /**
  * @generated from message tower.hostd.v1.CheckoutResponse
@@ -682,7 +967,7 @@ export type CheckoutResponse = Message<"tower.hostd.v1.CheckoutResponse"> & {
  * Use `create(CheckoutResponseSchema)` to create a new message.
  */
 export const CheckoutResponseSchema: GenMessage<CheckoutResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 24);
+  messageDesc(file_tower_hostd_v1_host, 30);
 
 /**
  * @generated from message tower.hostd.v1.UpdateOriginRequest
@@ -711,7 +996,7 @@ export type UpdateOriginRequest = Message<"tower.hostd.v1.UpdateOriginRequest"> 
  * Use `create(UpdateOriginRequestSchema)` to create a new message.
  */
 export const UpdateOriginRequestSchema: GenMessage<UpdateOriginRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 25);
+  messageDesc(file_tower_hostd_v1_host, 31);
 
 /**
  * @generated from message tower.hostd.v1.UpdateOriginResponse
@@ -724,7 +1009,7 @@ export type UpdateOriginResponse = Message<"tower.hostd.v1.UpdateOriginResponse"
  * Use `create(UpdateOriginResponseSchema)` to create a new message.
  */
 export const UpdateOriginResponseSchema: GenMessage<UpdateOriginResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 26);
+  messageDesc(file_tower_hostd_v1_host, 32);
 
 /**
  * @generated from message tower.hostd.v1.CommitsBehindRequest
@@ -751,7 +1036,7 @@ export type CommitsBehindRequest = Message<"tower.hostd.v1.CommitsBehindRequest"
  * Use `create(CommitsBehindRequestSchema)` to create a new message.
  */
 export const CommitsBehindRequestSchema: GenMessage<CommitsBehindRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 27);
+  messageDesc(file_tower_hostd_v1_host, 33);
 
 /**
  * @generated from message tower.hostd.v1.CommitsBehindResponse
@@ -768,7 +1053,7 @@ export type CommitsBehindResponse = Message<"tower.hostd.v1.CommitsBehindRespons
  * Use `create(CommitsBehindResponseSchema)` to create a new message.
  */
 export const CommitsBehindResponseSchema: GenMessage<CommitsBehindResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 28);
+  messageDesc(file_tower_hostd_v1_host, 34);
 
 /**
  * @generated from message tower.hostd.v1.ReadMirrorRequest
@@ -799,7 +1084,7 @@ export type ReadMirrorRequest = Message<"tower.hostd.v1.ReadMirrorRequest"> & {
  * Use `create(ReadMirrorRequestSchema)` to create a new message.
  */
 export const ReadMirrorRequestSchema: GenMessage<ReadMirrorRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 29);
+  messageDesc(file_tower_hostd_v1_host, 35);
 
 /**
  * @generated from message tower.hostd.v1.ReadMirrorResponse
@@ -825,7 +1110,7 @@ export type ReadMirrorResponse = Message<"tower.hostd.v1.ReadMirrorResponse"> & 
  * Use `create(ReadMirrorResponseSchema)` to create a new message.
  */
 export const ReadMirrorResponseSchema: GenMessage<ReadMirrorResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 30);
+  messageDesc(file_tower_hostd_v1_host, 36);
 
 /**
  * MirrorEntry is one path of a mirror's work tree.
@@ -863,7 +1148,7 @@ export type MirrorEntry = Message<"tower.hostd.v1.MirrorEntry"> & {
  * Use `create(MirrorEntrySchema)` to create a new message.
  */
 export const MirrorEntrySchema: GenMessage<MirrorEntry> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 31);
+  messageDesc(file_tower_hostd_v1_host, 37);
 
 /**
  * @generated from message tower.hostd.v1.PushRequest
@@ -925,7 +1210,7 @@ export type PushRequest = Message<"tower.hostd.v1.PushRequest"> & {
  * Use `create(PushRequestSchema)` to create a new message.
  */
 export const PushRequestSchema: GenMessage<PushRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 32);
+  messageDesc(file_tower_hostd_v1_host, 38);
 
 /**
  * @generated from message tower.hostd.v1.PushResponse
@@ -938,7 +1223,7 @@ export type PushResponse = Message<"tower.hostd.v1.PushResponse"> & {
  * Use `create(PushResponseSchema)` to create a new message.
  */
 export const PushResponseSchema: GenMessage<PushResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 33);
+  messageDesc(file_tower_hostd_v1_host, 39);
 
 /**
  * @generated from message tower.hostd.v1.TicketRequest
@@ -960,7 +1245,7 @@ export type TicketRequest = Message<"tower.hostd.v1.TicketRequest"> & {
  * Use `create(TicketRequestSchema)` to create a new message.
  */
 export const TicketRequestSchema: GenMessage<TicketRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 34);
+  messageDesc(file_tower_hostd_v1_host, 40);
 
 /**
  * @generated from message tower.hostd.v1.JoinTailnetRequest
@@ -984,7 +1269,7 @@ export type JoinTailnetRequest = Message<"tower.hostd.v1.JoinTailnetRequest"> & 
  * Use `create(JoinTailnetRequestSchema)` to create a new message.
  */
 export const JoinTailnetRequestSchema: GenMessage<JoinTailnetRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 35);
+  messageDesc(file_tower_hostd_v1_host, 41);
 
 /**
  * @generated from message tower.hostd.v1.JoinTailnetResponse
@@ -997,7 +1282,7 @@ export type JoinTailnetResponse = Message<"tower.hostd.v1.JoinTailnetResponse"> 
  * Use `create(JoinTailnetResponseSchema)` to create a new message.
  */
 export const JoinTailnetResponseSchema: GenMessage<JoinTailnetResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 36);
+  messageDesc(file_tower_hostd_v1_host, 42);
 
 /**
  * @generated from message tower.hostd.v1.StartProcessRequest
@@ -1043,7 +1328,7 @@ export type StartProcessRequest = Message<"tower.hostd.v1.StartProcessRequest"> 
  * Use `create(StartProcessRequestSchema)` to create a new message.
  */
 export const StartProcessRequestSchema: GenMessage<StartProcessRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 37);
+  messageDesc(file_tower_hostd_v1_host, 43);
 
 /**
  * @generated from message tower.hostd.v1.StartProcessResponse
@@ -1062,7 +1347,7 @@ export type StartProcessResponse = Message<"tower.hostd.v1.StartProcessResponse"
  * Use `create(StartProcessResponseSchema)` to create a new message.
  */
 export const StartProcessResponseSchema: GenMessage<StartProcessResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 38);
+  messageDesc(file_tower_hostd_v1_host, 44);
 
 /**
  * @generated from message tower.hostd.v1.AttachProcessRequest
@@ -1094,7 +1379,7 @@ export type AttachProcessRequest = Message<"tower.hostd.v1.AttachProcessRequest"
  * Use `create(AttachProcessRequestSchema)` to create a new message.
  */
 export const AttachProcessRequestSchema: GenMessage<AttachProcessRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 39);
+  messageDesc(file_tower_hostd_v1_host, 45);
 
 /**
  * @generated from message tower.hostd.v1.AttachProcessResponse
@@ -1125,7 +1410,7 @@ export type AttachProcessResponse = Message<"tower.hostd.v1.AttachProcessRespons
  * Use `create(AttachProcessResponseSchema)` to create a new message.
  */
 export const AttachProcessResponseSchema: GenMessage<AttachProcessResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 40);
+  messageDesc(file_tower_hostd_v1_host, 46);
 
 /**
  * ProcessOutput is a chunk of a process's log.
@@ -1156,7 +1441,7 @@ export type ProcessOutput = Message<"tower.hostd.v1.ProcessOutput"> & {
  * Use `create(ProcessOutputSchema)` to create a new message.
  */
 export const ProcessOutputSchema: GenMessage<ProcessOutput> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 41);
+  messageDesc(file_tower_hostd_v1_host, 47);
 
 /**
  * ProcessEnd is how an attach ended.
@@ -1191,7 +1476,7 @@ export type ProcessEnd = Message<"tower.hostd.v1.ProcessEnd"> & {
  * Use `create(ProcessEndSchema)` to create a new message.
  */
 export const ProcessEndSchema: GenMessage<ProcessEnd> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 42);
+  messageDesc(file_tower_hostd_v1_host, 48);
 
 /**
  * ProcessExit is how a process ended.
@@ -1219,7 +1504,7 @@ export type ProcessExit = Message<"tower.hostd.v1.ProcessExit"> & {
  * Use `create(ProcessExitSchema)` to create a new message.
  */
 export const ProcessExitSchema: GenMessage<ProcessExit> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 43);
+  messageDesc(file_tower_hostd_v1_host, 49);
 
 /**
  * @generated from message tower.hostd.v1.SignalProcessRequest
@@ -1246,7 +1531,7 @@ export type SignalProcessRequest = Message<"tower.hostd.v1.SignalProcessRequest"
  * Use `create(SignalProcessRequestSchema)` to create a new message.
  */
 export const SignalProcessRequestSchema: GenMessage<SignalProcessRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 44);
+  messageDesc(file_tower_hostd_v1_host, 50);
 
 /**
  * @generated from message tower.hostd.v1.SignalProcessResponse
@@ -1259,7 +1544,7 @@ export type SignalProcessResponse = Message<"tower.hostd.v1.SignalProcessRespons
  * Use `create(SignalProcessResponseSchema)` to create a new message.
  */
 export const SignalProcessResponseSchema: GenMessage<SignalProcessResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 45);
+  messageDesc(file_tower_hostd_v1_host, 51);
 
 /**
  * @generated from message tower.hostd.v1.ListProcessesRequest
@@ -1276,7 +1561,7 @@ export type ListProcessesRequest = Message<"tower.hostd.v1.ListProcessesRequest"
  * Use `create(ListProcessesRequestSchema)` to create a new message.
  */
 export const ListProcessesRequestSchema: GenMessage<ListProcessesRequest> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 46);
+  messageDesc(file_tower_hostd_v1_host, 52);
 
 /**
  * @generated from message tower.hostd.v1.ListProcessesResponse
@@ -1293,7 +1578,7 @@ export type ListProcessesResponse = Message<"tower.hostd.v1.ListProcessesRespons
  * Use `create(ListProcessesResponseSchema)` to create a new message.
  */
 export const ListProcessesResponseSchema: GenMessage<ListProcessesResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 47);
+  messageDesc(file_tower_hostd_v1_host, 53);
 
 /**
  * Process is one process of an instance.
@@ -1334,7 +1619,7 @@ export type Process = Message<"tower.hostd.v1.Process"> & {
  * Use `create(ProcessSchema)` to create a new message.
  */
 export const ProcessSchema: GenMessage<Process> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 48);
+  messageDesc(file_tower_hostd_v1_host, 54);
 
 /**
  * @generated from message tower.hostd.v1.TicketResponse
@@ -1360,7 +1645,44 @@ export type TicketResponse = Message<"tower.hostd.v1.TicketResponse"> & {
  * Use `create(TicketResponseSchema)` to create a new message.
  */
 export const TicketResponseSchema: GenMessage<TicketResponse> = /*@__PURE__*/
-  messageDesc(file_tower_hostd_v1_host, 49);
+  messageDesc(file_tower_hostd_v1_host, 55);
+
+/**
+ * @generated from enum tower.hostd.v1.ScanRefusalKind
+ */
+export enum ScanRefusalKind {
+  /**
+   * @generated from enum value: SCAN_REFUSAL_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * A strong pattern found.
+   *
+   * @generated from enum value: SCAN_REFUSAL_KIND_SECRET_FOUND = 1;
+   */
+  SECRET_FOUND = 1,
+
+  /**
+   * A weak pattern found, and no strong one.
+   *
+   * @generated from enum value: SCAN_REFUSAL_KIND_SUSPECT = 2;
+   */
+  SUSPECT = 2,
+
+  /**
+   * The stream passed its cap.
+   *
+   * @generated from enum value: SCAN_REFUSAL_KIND_TOO_LARGE = 3;
+   */
+  TOO_LARGE = 3,
+}
+
+/**
+ * Describes the enum tower.hostd.v1.ScanRefusalKind.
+ */
+export const ScanRefusalKindSchema: GenEnum<ScanRefusalKind> = /*@__PURE__*/
+  enumDesc(file_tower_hostd_v1_host, 0);
 
 /**
  * OutputStream is which output a chunk was written to.
@@ -1388,7 +1710,7 @@ export enum OutputStream {
  * Describes the enum tower.hostd.v1.OutputStream.
  */
 export const OutputStreamSchema: GenEnum<OutputStream> = /*@__PURE__*/
-  enumDesc(file_tower_hostd_v1_host, 0);
+  enumDesc(file_tower_hostd_v1_host, 1);
 
 /**
  * Signal is what a process's group can be sent.
@@ -1421,7 +1743,7 @@ export enum Signal {
  * Describes the enum tower.hostd.v1.Signal.
  */
 export const SignalSchema: GenEnum<Signal> = /*@__PURE__*/
-  enumDesc(file_tower_hostd_v1_host, 1);
+  enumDesc(file_tower_hostd_v1_host, 2);
 
 /**
  * HostService is what tower asks of the host of one target. Every call may
@@ -1475,6 +1797,23 @@ export const HostService: GenService<{
     methodKind: "unary";
     input: typeof CopyRequestSchema;
     output: typeof CopyResponseSchema;
+  },
+  /**
+   * ScanCopy streams what a command writes out of one instance, a tar of
+   * a path, into a file of another, on the target: through a check that it
+   * is a plain tar of the path and a scan for secret values, which stops
+   * it at the first one found or past a cap. The first request says what
+   * to copy; later ones carry the patterns scanned for, which the host
+   * holds for the call alone. The answer says how the stream ended, never
+   * a byte of it, of the command's stderr, nor of a pattern. A host older
+   * than it answers UNIMPLEMENTED, and tower streams the copy itself.
+   *
+   * @generated from rpc tower.hostd.v1.HostService.ScanCopy
+   */
+  scanCopy: {
+    methodKind: "client_streaming";
+    input: typeof ScanCopyRequestSchema;
+    output: typeof ScanCopyResponseSchema;
   },
   /**
    * BuildImage builds an image from a build context and pushes it to the

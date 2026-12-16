@@ -21,6 +21,14 @@ scan in tower, every copy out of a privileged box on tower asks a human.
   failure, or a call that ends midway removes the part, the directory it
   is unpacked in, and the temporary file the guest writes it through.
   Without either option the copy stays on the target, as before.
+- **The stream runs on the target where it can.** tower finds the
+  secrets and their forms, and decides the part, the refusal, the unpack
+  and the cleanup; it hands the stream to a provider that has
+  `ScanCopy` (hostd), with the forms scanned for, which the host holds
+  for the call alone, as it holds the values it gives a box. hostd runs
+  the same check and scanner (`internal/copyscan`) between the two guests,
+  so the bytes never leave the host. From a provider without it (hangar)
+  or a hostd older than it, tower streams the copy itself.
 - **The stream must be a plain tar of the path.** tower reads it as a tar
   as it passes: ustar in its first header (so nothing compressed, which
   the destination's tar would quietly unpack), every entry the path or
@@ -130,10 +138,10 @@ scan in tower, every copy out of a privileged box on tower asks a human.
 
 ## Consequences
 
-- A scanned copy's bytes pass through tower, and count against what a copy
-  may move: `max_bytes` bounds the tar, each entry a 512-byte header and
-  its contents rounded up to 512 bytes, the whole padded to 10240-byte
-  records.
+- A scanned copy's bytes stay on a hostd target, and pass through tower
+  otherwise. They count against what a copy may move: `max_bytes` bounds
+  the tar, each entry a 512-byte header and its contents rounded up to 512
+  bytes, the whole padded to 10240-byte records.
 - The source needs `tar`, the destination `tar`, `sh`, `cp` and `find`, as
   tower's other file operations already need a shell. The destination's
   `tar` is the box's own, and reads the part on stdin, where it unpacks

@@ -1,4 +1,4 @@
-package apiserver
+package copyscan
 
 import (
 	"bytes"
@@ -18,10 +18,10 @@ import (
 	"unicode/utf8"
 )
 
-// minScannableSecret is the shortest secret value a copy can be scanned
+// MinScannableSecret is the shortest secret value a copy can be scanned
 // for: a shorter one matches by chance, and workstream's own scan holds
 // the same floor.
-const minScannableSecret = 8
+const MinScannableSecret = 8
 
 // A piece of a secret (a line, a field) is a weak needle only if it looks
 // like a credential rather than structure: minPiece bytes at least of a
@@ -61,60 +61,60 @@ var (
 	jsonUnescape = strings.NewReplacer(`\n`, "\n", `\r`, "\r", `\t`, "\t", `\/`, "/", `\"`, `"`, `\\`, `\`)
 )
 
-// namedSecret is one secret value given to an environment, and what a
+// Secret is one secret value given to an environment, and what a
 // refusal calls it: "$NAME" for an environment variable, a path for a
 // file. The value lives in memory for one call.
-type namedSecret struct {
-	name  string
-	value []byte
+type Secret struct {
+	Name  string
+	Value []byte
 }
 
-// scanPattern is one form a secret value may take in what is copied.
+// Pattern is one form a secret value may take in what is copied.
 // A strong one is the value itself; a weak one a piece of it, which a
 // human must judge (docs/decisions/copy-out-scan.md).
-type scanPattern struct {
-	name, form string
-	b          []byte
-	strong     bool
+type Pattern struct {
+	Name, Form string
+	Bytes      []byte
+	Strong     bool
 }
 
-// secretPatterns is every form scanned for of secrets, and the names of
+// Patterns is every form scanned for of secrets, and the names of
 // those too short to scan for. Strong needles are each value whole and
 // trimmed and the credentials it holds as fields (strongFields); weak ones
 // its credential-shaped lines and pieces. A JSON value counts each string
 // it holds, unescaped, as a value too. Each needle is looked for raw, in
 // hex, in base64 and base64url at each byte alignment, URL-encoded and
 // JSON-escaped; a form both strong and weak is strong.
-func secretPatterns(secrets []namedSecret) (patterns []scanPattern, tooShort []string) {
+func Patterns(secrets []Secret) (patterns []Pattern, tooShort []string) {
 	seen := map[string]bool{}
 	add := func(name string, n []byte, strong bool) {
-		if len(n) < minScannableSecret {
+		if len(n) < MinScannableSecret {
 			return
 		}
 		for _, f := range forms(n) {
-			if len(f.b) < minScannableSecret || seen[string(f.b)] {
+			if len(f.Bytes) < MinScannableSecret || seen[string(f.Bytes)] {
 				continue
 			}
-			seen[string(f.b)] = true
-			patterns = append(patterns, scanPattern{name: name, form: f.form, b: f.b, strong: strong})
+			seen[string(f.Bytes)] = true
+			patterns = append(patterns, Pattern{Name: name, Form: f.Form, Bytes: f.Bytes, Strong: strong})
 		}
 	}
-	var scannable []namedSecret
+	var scannable []Secret
 	for _, s := range secrets {
-		if len(bytes.TrimSpace(s.value)) < minScannableSecret {
-			tooShort = append(tooShort, s.name)
+		if len(bytes.TrimSpace(s.Value)) < MinScannableSecret {
+			tooShort = append(tooShort, s.Name)
 			continue
 		}
 		scannable = append(scannable, s)
-		for _, n := range strongNeedles(s.value) {
-			add(s.name, n, true)
+		for _, n := range strongNeedles(s.Value) {
+			add(s.Name, n, true)
 		}
 	}
 	for _, s := range scannable {
-		values := append(unescaped(s.value), jsonStrings(s.value)...)
+		values := append(unescaped(s.Value), jsonStrings(s.Value)...)
 		for _, v := range values {
 			for _, p := range pieces(v) {
-				add(s.name, p, false)
+				add(s.Name, p, false)
 			}
 		}
 	}
@@ -340,9 +340,9 @@ func entropy(p []byte) float64 {
 }
 
 // forms are the ways n may be written into what is copied.
-func forms(n []byte) []scanPattern {
-	var out []scanPattern
-	add := func(form string, b []byte) { out = append(out, scanPattern{form: form, b: b}) }
+func forms(n []byte) []Pattern {
+	var out []Pattern
+	add := func(form string, b []byte) { out = append(out, Pattern{Form: form, Bytes: b}) }
 	add("raw", n)
 	h := hex.EncodeToString(n)
 	add("hex", []byte(h))
@@ -475,7 +475,7 @@ var errRefused = errors.New("copy refused")
 type scanStop struct {
 	// pattern is the strong form of a secret found, nil for a stream past
 	// max.
-	pattern *scanPattern
+	pattern *Pattern
 	max     int64
 }
 
@@ -498,13 +498,13 @@ type scanner struct {
 	held, flat []byte
 	stop       *scanStop
 	// suspect is the first weak pattern found.
-	suspect *scanPattern
+	suspect *Pattern
 }
 
-func newScanner(patterns []scanPattern, limit int64, out io.Writer) *scanner {
+func newScanner(patterns []Pattern, limit int64, out io.Writer) *scanner {
 	keep := 0
 	for _, p := range patterns {
-		keep = max(keep, len(p.b)-1)
+		keep = max(keep, len(p.Bytes)-1)
 	}
 	return &scanner{m: newMatcher(patterns), keep: keep, max: limit, out: out}
 }
@@ -524,7 +524,7 @@ func (s *scanner) Write(p []byte) (int, error) {
 	s.flat = append(s.flat, withoutLineBreaks(p)...)
 	strong, weak := s.m.find(s.held, s.suspect == nil)
 	if strong == nil {
-		var flatWeak *scanPattern
+		var flatWeak *Pattern
 		strong, flatWeak = s.m.find(s.flat, s.suspect == nil && weak == nil)
 		weak = cmp.Or(weak, flatWeak)
 	}
@@ -578,17 +578,17 @@ func (s *scanner) Flush() error {
 // bytes: a bitset of their hashes passes over most positions at one test,
 // and an index gives the patterns to compare at the rest.
 type matcher struct {
-	patterns []scanPattern
+	patterns []Pattern
 	bits     []uint64
 	index    map[uint64][]int
 }
 
 const matcherBits = 20
 
-func newMatcher(patterns []scanPattern) *matcher {
+func newMatcher(patterns []Pattern) *matcher {
 	m := &matcher{patterns: patterns, bits: make([]uint64, 1<<matcherBits/64), index: map[uint64][]int{}}
 	for i, p := range patterns {
-		w := binary.LittleEndian.Uint64(p.b)
+		w := binary.LittleEndian.Uint64(p.Bytes)
 		h := prefixHash(w)
 		m.bits[h/64] |= 1 << (h % 64)
 		m.index[w] = append(m.index[w], i)
@@ -600,7 +600,7 @@ func prefixHash(w uint64) uint64 { return (w * 0x9E3779B97F4A7C15) >> (64 - matc
 
 // find is a strong pattern in b, else, if weak is asked for, the first
 // weak one.
-func (m *matcher) find(b []byte, weak bool) (strong, firstWeak *scanPattern) {
+func (m *matcher) find(b []byte, weak bool) (strong, firstWeak *Pattern) {
 	for i := 0; i+8 <= len(b); i++ {
 		w := binary.LittleEndian.Uint64(b[i:])
 		if h := prefixHash(w); m.bits[h/64]&(1<<(h%64)) == 0 {
@@ -608,10 +608,10 @@ func (m *matcher) find(b []byte, weak bool) (strong, firstWeak *scanPattern) {
 		}
 		for _, j := range m.index[w] {
 			p := &m.patterns[j]
-			if !bytes.HasPrefix(b[i:], p.b) {
+			if !bytes.HasPrefix(b[i:], p.Bytes) {
 				continue
 			}
-			if p.strong {
+			if p.Strong {
 				return p, nil
 			}
 			if weak && firstWeak == nil {

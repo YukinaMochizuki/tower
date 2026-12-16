@@ -15,6 +15,7 @@ import (
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/auth"
+	"github.com/YukinaMochizuki/tower/internal/copyscan"
 	"github.com/YukinaMochizuki/tower/internal/provider"
 	"github.com/YukinaMochizuki/tower/internal/provider/fake/faketest"
 	"github.com/YukinaMochizuki/tower/internal/provider/hostd"
@@ -252,5 +253,23 @@ func TestCallsAreCapped(t *testing.T) {
 	<-done
 	if err := run(as("workstream"), one, "true"); err != nil {
 		t.Errorf("a call once the first ended: %v", err)
+	}
+}
+
+// TestAScanCopyOfAProviderWithoutOneIsUnsupported: a host whose provider
+// streams no scanned copy answers so, as one older than ScanCopy does, and
+// tower's client says ErrUnsupported, for tower to stream it itself.
+func TestAScanCopyOfAProviderWithoutOneIsUnsupported(t *testing.T) {
+	c := newCarried(t, nil)
+	in, _ := c.Harness(c.client).Start(t, "scan", container())
+	_, err := c.client.ScanCopy(t.Context(), provider.ScanCopyRequest{
+		From: in, Command: []string{"cat", "/x"}, Dir: "/", To: in, Part: "/y.part-1", Mode: 0o600, Base: "x",
+		Patterns: []copyscan.Pattern{{Name: "$T", Form: "raw", Bytes: []byte("a-secret-value"), Strong: true}},
+	})
+	if !errors.Is(err, provider.ErrUnsupported) {
+		t.Errorf("a scanned copy on a provider without it: %v, want ErrUnsupported", err)
+	}
+	if err != nil && strings.Contains(err.Error(), "a-secret-value") {
+		t.Errorf("the error holds a pattern: %v", err)
 	}
 }

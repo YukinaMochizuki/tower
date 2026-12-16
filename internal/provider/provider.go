@@ -12,8 +12,9 @@
 //
 // A provider holds no policy (docs/decisions/layers.md): it does what it is
 // asked and says what happened. Secret values reach it only as the
-// environment of one command, or as the key of a tailnet an instance joins
-// (TailnetJoin, TailnetKeys), never in an object. providertest is the
+// environment of one command, as the key of a tailnet an instance joins
+// (TailnetJoin, TailnetKeys), or as what a scanned copy is scanned for
+// (ScanCopyRequest), never in an object. providertest is the
 // contract every provider is held to.
 package provider
 
@@ -41,6 +42,9 @@ var (
 	// ErrLeaseLost means a push was refused because the branch is not at
 	// the commit its lease named.
 	ErrLeaseLost = errors.New("provider: the branch moved since its lease")
+	// ErrUnsupported means the target cannot do what an optional
+	// capability asks, such as a hostd older than ScanCopier.
+	ErrUnsupported = errors.New("provider: not supported by the target")
 )
 
 // SecretsDir is a directory every container instance has in memory,

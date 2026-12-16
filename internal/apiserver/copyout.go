@@ -1,7 +1,6 @@
 package apiserver
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -17,6 +16,7 @@ import (
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/apimachinery/resource"
 	"github.com/YukinaMochizuki/tower/internal/authz"
+	"github.com/YukinaMochizuki/tower/internal/copyscan"
 	"github.com/YukinaMochizuki/tower/internal/provider"
 )
 
@@ -40,12 +40,13 @@ else
 fi
 r=$?; rm -rf -- "$d"; exit $r`
 
-// copyScanned copies through tower, for refuse_secrets or max_bytes: a
+// copyScanned copies through a scan, for refuse_secrets or max_bytes: a
 // tar of the source streams through a check that it is a plain tar of the
 // path and a scanner into a file of a random name beside the destination,
-// unpacked into its place only once all of it passed. A refusal or any
-// failure leaves nothing at the destination. On a machine both ends run
-// as its run_as user (docs/decisions/copy-out-scan.md).
+// unpacked into its place only once all of it passed. The stream runs on
+// the target where its provider can (scanStream). A refusal or any failure
+// leaves nothing at the destination. On a machine both ends run as its
+// run_as user (docs/decisions/copy-out-scan.md).
 func (h environmentService) copyScanned(ctx context.Context, c authz.Caller, from, to *environment, m *envv1alpha1.CopyFileRequest) error {
 	start := h.s.clock.Now()
 	fromPath, toPath := path.Clean("/"+m.GetFromPath()), path.Clean("/"+m.GetToPath())
@@ -53,20 +54,20 @@ func (h environmentService) copyScanned(ctx context.Context, c authz.Caller, fro
 		return invalid("a scanned copy copies a path under /, to a path under /")
 	}
 	base := path.Base(fromPath)
-	var patterns []scanPattern
+	var patterns []copyscan.Pattern
 	if m.GetRefuseSecrets() {
 		secrets, unopened := h.s.sourceSecrets(ctx, from)
 		var tooShort []string
-		patterns, tooShort = secretPatterns(secrets)
+		patterns, tooShort = copyscan.Patterns(secrets)
 		slices.Sort(tooShort)
 		if bad := slices.Compact(append(slices.Compact(tooShort), unopened...)); len(bad) > 0 {
 			r := &envv1alpha1.CopyRefusal{Reason: envv1alpha1.CopyRefusalReason_COPY_REFUSAL_REASON_UNSCANNABLE, Secrets: bad}
 			h.logCopy(c, from, to, m, start, 0, r)
 			return copyRefused(r, "%s was given secrets a copy out of it cannot be scanned for: %s (shorter than %d bytes, not to be opened, or replaced longer ago than tower keeps)",
-				from, strings.Join(bad, ", "), minScannableSecret)
+				from, strings.Join(bad, ", "), copyscan.MinScannableSecret)
 		}
 		if allowed := m.GetAllowSuspectFor(); len(allowed) > 0 {
-			patterns = slices.DeleteFunc(patterns, func(p scanPattern) bool { return !p.strong && slices.Contains(allowed, p.name) })
+			patterns = slices.DeleteFunc(patterns, func(p copyscan.Pattern) bool { return !p.Strong && slices.Contains(allowed, p.Name) })
 		}
 	}
 	part := toPath + ".part-" + strings.ToLower(rand.Text()[:16])
@@ -80,57 +81,41 @@ func (h environmentService) copyScanned(ctx context.Context, c authz.Caller, fro
 		}
 	}
 
-	pr, pw := io.Pipe()
-	sc := newScanner(patterns, m.GetMaxBytes(), pw)
-	check := newTarCheck(base)
-	written := make(chan error, 1)
-	go func() {
-		err := to.p.WriteFile(ctx, to.ref, part, 0o600, 0, pr)
-		pr.CloseWithError(cmpErr(err, errStopped))
-		written <- err
-	}()
-	var stderr tailBuffer
-	code, err := from.p.Exec(ctx, provider.ExecRequest{
-		Instance: from.ref, Command: from.asRunAs([]string{"tar", "-cf", "-", "-C", path.Dir(fromPath), "--", base}, "/"),
-		Dir: "/", Stdout: teeWriter{check, sc}, Stderr: &stderr,
+	res, err := scanStream(ctx, from, provider.ScanCopyRequest{
+		From: from.ref, Command: from.asRunAs([]string{"tar", "-cf", "-", "-C", path.Dir(fromPath), "--", base}, "/"), Dir: "/",
+		To: to.ref, Part: part, Mode: 0o600, Base: base, Patterns: patterns, MaxBytes: m.GetMaxBytes(),
 	})
-	checkErr := check.Close()
-	if sc.refusal() == nil && checkErr == nil && err == nil && code == 0 {
-		err = sc.Flush()
-	}
-	if sc.refusal() != nil || checkErr != nil || err != nil || code != 0 {
-		pw.CloseWithError(errStopped)
-	} else {
-		_ = pw.Close()
-	}
-	werr := <-written
 	fail := func(stage string, code int, err error) error {
 		h.removePart(ctx, to, part)
-		h.s.log.Info("copy failed", "caller", c.String(), "from", from.String(), "to", to.String(), "stage", stage, "exit_code", code, "bytes", sc.n)
+		h.s.log.Info("copy failed", "caller", c.String(), "from", from.String(), "to", to.String(), "stage", stage, "exit_code", code, "bytes", res.Bytes)
 		return err
 	}
-	switch refusal := sc.refusal(); {
-	case refusal != nil:
+	if err != nil {
+		return fail("scan", 0, providerError(from, err))
+	}
+	switch werr := res.WriteErr; {
+	case res.Refusal != nil:
+		refusal := copyRefusal(res.Refusal)
 		h.removePart(ctx, to, part)
-		h.logCopy(c, from, to, m, start, sc.n, refusal)
+		h.logCopy(c, from, to, m, start, res.Bytes, refusal)
 		return refusalError(refusal, from)
-	case check.err != nil:
+	case res.TarRefused:
 		// Refused while it streamed: what tar did after says nothing.
-		return h.notATar(ctx, c, from, to, m, start, sc.n, part)
-	case werr != nil && !errors.Is(werr, errStopped):
+		return h.notATar(ctx, c, from, to, m, start, res.Bytes, part)
+	case werr != nil && !errors.Is(werr, copyscan.ErrStopped):
 		// The destination failed first, and so the stream into it.
 		return fail("write", 0, providerError(to, werr))
-	case err != nil:
-		return fail("tar", 0, providerError(from, err))
-	case code != 0:
+	case res.SourceErr != nil:
+		return fail("tar", 0, providerError(from, res.SourceErr))
+	case res.ExitCode != 0:
 		// tar's words may hold a name, which may hold a secret: they are
 		// read for whether the path is there, and go nowhere.
-		if strings.Contains(stderr.String(), "No such file") {
-			return fail("tar", code, connect.NewError(connect.CodeNotFound, fmt.Errorf("copy failed: tar exited %d: no such file or directory", code)))
+		if res.NoSuchFile {
+			return fail("tar", res.ExitCode, connect.NewError(connect.CodeNotFound, fmt.Errorf("copy failed: tar exited %d: no such file or directory", res.ExitCode)))
 		}
-		return fail("tar", code, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("copy failed: tar exited %d", code)))
-	case checkErr != nil:
-		return h.notATar(ctx, c, from, to, m, start, sc.n, part)
+		return fail("tar", res.ExitCode, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("copy failed: tar exited %d", res.ExitCode)))
+	case res.NotATar:
+		return h.notATar(ctx, c, from, to, m, start, res.Bytes, part)
 	case werr != nil:
 		return fail("write", 0, providerError(to, werr))
 	}
@@ -139,7 +124,7 @@ func (h environmentService) copyScanned(ctx context.Context, c authz.Caller, fro
 			return fail("give", 0, err)
 		}
 	}
-	code, err = to.p.Exec(ctx, provider.ExecRequest{
+	code, err := to.p.Exec(ctx, provider.ExecRequest{
 		Instance: to.ref, Command: to.asRunAs([]string{"sh", "-c", unpackScript, "sh", part, toPath, base}, "/"),
 		Dir: "/", Stdout: io.Discard, Stderr: io.Discard,
 	})
@@ -149,8 +134,22 @@ func (h environmentService) copyScanned(ctx context.Context, c authz.Caller, fro
 	case code != 0:
 		return fail("unpack", code, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("copy failed: unpack exited %d", code)))
 	}
-	h.logCopy(c, from, to, m, start, sc.n, nil)
+	h.logCopy(c, from, to, m, start, res.Bytes, nil)
 	return nil
+}
+
+// scanStream runs a scanned copy's stream on the target when its provider
+// can, so the bytes never leave it; otherwise, from a provider without
+// ScanCopier or a hostd older than it, through tower. Both ends are on
+// from's target, so from's provider is to's too.
+func scanStream(ctx context.Context, from *environment, req provider.ScanCopyRequest) (copyscan.Result, error) {
+	if sc, ok := from.p.(provider.ScanCopier); ok {
+		res, err := sc.ScanCopy(ctx, req)
+		if !errors.Is(err, provider.ErrUnsupported) {
+			return res, err
+		}
+	}
+	return provider.StreamScanCopy(ctx, from.p, req), nil
 }
 
 // notATar refuses a copy whose source sent what is not a plain tar of the
@@ -160,16 +159,6 @@ func (h environmentService) notATar(ctx context.Context, c authz.Caller, from, t
 	h.removePart(ctx, to, part)
 	h.logCopy(c, from, to, m, start, n, r)
 	return copyRefused(r, "what %s sent is not a plain tar of the path asked for, so it cannot be scanned", from)
-}
-
-// teeWriter writes to both: what the check refuses goes no further.
-type teeWriter struct{ a, b io.Writer }
-
-func (t teeWriter) Write(p []byte) (int, error) {
-	if _, err := t.a.Write(p); err != nil {
-		return 0, err
-	}
-	return t.b.Write(p)
 }
 
 // removePart removes what a copy that did not finish may have left beside
@@ -226,23 +215,19 @@ func (h environmentService) GetCapabilities(ctx context.Context, _ *connect.Requ
 	return connect.NewResponse(&envv1alpha1.GetCapabilitiesResponse{Capabilities: slices.Clone(copyCapabilities)}), nil
 }
 
-// refusal is why the scan stopped the stream, nil if it did not.
-// A strong secret found decides over a weak one, and either over the
-// size, as the stream read past a weak one until it ended or passed max.
-func (s *scanner) refusal() *envv1alpha1.CopyRefusal {
-	switch {
-	case s.stop != nil && s.stop.pattern != nil:
+// copyRefusal is a scan's refusal as a CopyRefusal says it.
+func copyRefusal(r *copyscan.Refusal) *envv1alpha1.CopyRefusal {
+	switch r.Kind {
+	case copyscan.SecretFound:
 		return &envv1alpha1.CopyRefusal{
-			Reason: envv1alpha1.CopyRefusalReason_COPY_REFUSAL_REASON_SECRET_FOUND, Secrets: []string{s.stop.pattern.name}, Form: s.stop.pattern.form,
+			Reason: envv1alpha1.CopyRefusalReason_COPY_REFUSAL_REASON_SECRET_FOUND, Secrets: []string{r.Name}, Form: r.Form,
 		}
-	case s.suspect != nil:
+	case copyscan.Suspect:
 		return &envv1alpha1.CopyRefusal{
-			Reason: envv1alpha1.CopyRefusalReason_COPY_REFUSAL_REASON_SUSPECT, Secrets: []string{s.suspect.name}, Form: s.suspect.form,
+			Reason: envv1alpha1.CopyRefusalReason_COPY_REFUSAL_REASON_SUSPECT, Secrets: []string{r.Name}, Form: r.Form,
 		}
-	case s.stop != nil:
-		return &envv1alpha1.CopyRefusal{Reason: envv1alpha1.CopyRefusalReason_COPY_REFUSAL_REASON_TOO_LARGE, MaxBytes: s.stop.max}
 	}
-	return nil
+	return &envv1alpha1.CopyRefusal{Reason: envv1alpha1.CopyRefusalReason_COPY_REFUSAL_REASON_TOO_LARGE, MaxBytes: r.MaxBytes}
 }
 
 // refusalError says why a copy out of from was refused: never a path,
@@ -285,7 +270,7 @@ type givenSecret struct{ name, secret, key string }
 // value given then may be on its disk still. unopened names those it
 // cannot open now, or of which a value it may have given is no longer
 // kept (docs/decisions/copy-out-scan.md).
-func (s *Server) sourceSecrets(ctx context.Context, e *environment) (secrets []namedSecret, unopened []string) {
+func (s *Server) sourceSecrets(ctx context.Context, e *environment) (secrets []copyscan.Secret, unopened []string) {
 	var given []givenSecret
 	var made time.Time
 	if e.box != nil {
@@ -321,7 +306,7 @@ func (s *Server) sourceSecrets(ctx context.Context, e *environment) (secrets []n
 		found := false
 		for _, data := range h.values {
 			if v, ok := data[g.key]; ok {
-				secrets = append(secrets, namedSecret{name: g.name, value: v})
+				secrets = append(secrets, copyscan.Secret{Name: g.name, Value: v})
 				found = true
 			}
 		}
@@ -332,30 +317,3 @@ func (s *Server) sourceSecrets(ctx context.Context, e *environment) (secrets []n
 	slices.Sort(unopened)
 	return secrets, slices.Compact(unopened)
 }
-
-// errStopped ends the stream into a copy's destination early: the copy
-// was refused, or its source failed.
-var errStopped = errors.New("copy stopped")
-
-// cmpErr is err, or def for none.
-func cmpErr(err, def error) error {
-	if err != nil {
-		return err
-	}
-	return def
-}
-
-// tailBuffer keeps the last bytes written to it, for an error to quote.
-type tailBuffer struct{ b []byte }
-
-const tailBufferSize = 512
-
-func (t *tailBuffer) Write(p []byte) (int, error) {
-	t.b = append(t.b, p...)
-	if len(t.b) > tailBufferSize {
-		t.b = t.b[len(t.b)-tailBufferSize:]
-	}
-	return len(p), nil
-}
-
-func (t *tailBuffer) String() string { return string(bytes.TrimSpace(t.b)) }
