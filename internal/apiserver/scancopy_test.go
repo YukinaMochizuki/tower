@@ -6,10 +6,14 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -18,6 +22,9 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/copyscan"
 	"github.com/YukinaMochizuki/tower/internal/provider"
 	"github.com/YukinaMochizuki/tower/internal/provider/fake"
+	hostdprovider "github.com/YukinaMochizuki/tower/internal/provider/hostd"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
+	"github.com/YukinaMochizuki/tower/internal/tunnel"
 )
 
 // onTarget is the fake as a provider that streams a scanned copy on the
@@ -27,6 +34,8 @@ type onTarget struct {
 	*fake.Fake
 	// unsupported answers ScanCopy as a hostd older than it does.
 	unsupported bool
+	// sc, if set, streams the copy: hostd's client, over a tunnel.
+	sc provider.ScanCopier
 
 	mu                  sync.Mutex
 	scans, tars, writes int
@@ -43,8 +52,80 @@ func (o *onTarget) ScanCopy(ctx context.Context, req provider.ScanCopyRequest) (
 	if o.unsupported {
 		return copyscan.Result{}, fmt.Errorf("hostd scans no copy: %w", provider.ErrUnsupported)
 	}
+	if o.sc != nil {
+		return o.sc.ScanCopy(ctx, req)
+	}
 	// The fake's own, not the counting ones: what the host does.
 	return provider.StreamScanCopy(ctx, o.Fake, req), nil
+}
+
+// scanFake is the fake as hostd serves it: it streams a scanned copy over
+// its own Exec and WriteFile, as hostd's Host does over its guests.
+type scanFake struct{ *fake.Fake }
+
+func (s scanFake) ScanCopy(ctx context.Context, req provider.ScanCopyRequest) (copyscan.Result, error) {
+	return provider.StreamScanCopy(ctx, s.Fake, req), nil
+}
+
+// hostdScanCopier is tower's client of a hostd target t1 whose host
+// serves HostService over f with ScanCopy, through a real tunnel: the
+// scanned copy's request, its patterns and its answer cross the wire as
+// they do to a host.
+func hostdScanCopier(t *testing.T, f *fake.Fake) *hostdprovider.Client {
+	t.Helper()
+	const target = "t1"
+	hub := &tunnel.Hub{Liveness: tunnel.Liveness{Idle: time.Second, Timeout: time.Second}}
+	mux := http.NewServeMux()
+	mux.HandleFunc(tunnel.Path, func(w http.ResponseWriter, r *http.Request) { hub.Accept(w, r, target) })
+	srv := httptest.NewServer(mux)
+	host := http.NewServeMux()
+	host.Handle(hostdprovider.NewHandler(scanFake{f}))
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		(&tunnel.Agent{
+			Dial: func(ctx context.Context) (net.Conn, error) {
+				return (&net.Dialer{}).DialContext(ctx, "tcp", srv.Listener.Addr().String())
+			},
+			Handler: host, Liveness: hub.Liveness, MinBackoff: 10 * time.Millisecond, MaxBackoff: 50 * time.Millisecond,
+		}).Run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+		srv.Close()
+		hub.Close()
+	})
+	testutil.Eventually(t, "the host's tunnel open", func() bool {
+		_, err := hub.Node(target)
+		return err == nil
+	})
+	return &hostdprovider.Client{Target: target, Tunnels: hub}
+}
+
+// onHostd has t1's scanned copies streamed by the fake as hostd serves
+// it, through the tunnel, and fails the test if tower ran a source's tar
+// or wrote a part itself.
+func onHostd(t *testing.T) worldOption {
+	return worldOption{wrap: func(f *fake.Fake) provider.Provider {
+		p := &onTarget{Fake: f, sc: hostdScanCopier(t, f)}
+		t.Cleanup(func() {
+			if _, tars, writes := p.counts(); tars != 0 || writes != 0 {
+				t.Errorf("tower ran %d tars and wrote %d parts itself; want hostd to", tars, writes)
+			}
+		})
+		return p
+	}}
+}
+
+// bothStreams runs a test of scanned copies twice: with tower streaming
+// them, as from a provider without ScanCopier, and with hostd streaming
+// them on the target, over HostService.ScanCopy.
+func bothStreams(t *testing.T, test func(t *testing.T, o worldOption)) {
+	t.Parallel()
+	t.Run("through tower", func(t *testing.T) { test(t, worldOption{}) })
+	t.Run("on the target", func(t *testing.T) { test(t, onHostd(t)) })
 }
 
 func (o *onTarget) Exec(ctx context.Context, req provider.ExecRequest) (int, error) {

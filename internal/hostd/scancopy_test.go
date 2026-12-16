@@ -35,6 +35,7 @@ func tarOf(t *testing.T, name, content string) []byte {
 // calls it over, the answer the same.
 func TestScanCopyOnTheHost(t *testing.T) {
 	const secret = "ghp_" + "ScanCopyCanary0123456789"
+	const piece = "kubePieceAbCd1234XyZ0"
 	w := hostdtest.New(t, hostdtest.Options{})
 	w.Tunnel(t)
 	tower, err := w.Env.Server.ProviderFor(hostdtest.Target)
@@ -48,17 +49,25 @@ func TestScanCopyOnTheHost(t *testing.T) {
 	src := provider.Instance{Project: apiservertest.Project, Name: "src"}
 	dst := provider.Instance{Project: apiservertest.Project, Name: "dst"}
 	ctx := t.Context()
-	clean, leak := tarOf(t, "out", "# 3 findings\n"), tarOf(t, "out", "export GH_TOKEN="+secret+"\n")
-	for p, b := range map[string][]byte{"/tmp/clean.tar": clean, "/tmp/leak.tar": leak} {
+	clean := tarOf(t, "out", "# 3 findings\n")
+	for p, b := range map[string][]byte{
+		"/tmp/clean.tar":   clean,
+		"/tmp/leak.tar":    tarOf(t, "out", "export GH_TOKEN="+secret+"\n"),
+		"/tmp/suspect.tar": tarOf(t, "out", "token: "+piece+"\n"),
+		"/tmp/plain.txt":   bytes.Repeat([]byte("x"), 1024),
+	} {
 		if err := w.Host.WriteFile(ctx, src, p, 0o644, 0, bytes.NewReader(b)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	patterns, _ := copyscan.Patterns([]copyscan.Secret{{Name: "$GH_TOKEN", Value: []byte(secret)}})
+	patterns = append(patterns, copyscan.Pattern{Name: "/kube", Form: "raw", Bytes: []byte(piece)})
 	testutil.Eventually(t, "the host answering over its tunnel", func() bool {
 		_, err := tower.CommitsBehind(ctx, "never-fetched", "c1", "main")
 		return errors.Is(err, provider.ErrNotFound)
 	})
+	ghost := provider.Instance{Project: apiservertest.Project, Name: "ghost"}
+	n := int64(len(clean))
 
 	for name, p := range map[string]provider.Provider{"on the host": w.Host, "through the tunnel": tower} {
 		t.Run(name, func(t *testing.T) {
@@ -66,44 +75,79 @@ func TestScanCopyOnTheHost(t *testing.T) {
 			if !ok {
 				t.Fatalf("%T streams no scanned copy", p)
 			}
-			part := "/tmp/" + strings.ReplaceAll(name, " ", "-")
-			scan := func(from, to string) copyscan.Result {
-				t.Helper()
+			for _, tt := range []struct {
+				case_, from string
+				to          provider.Instance
+				max         int64
+				want        outcome
+				// reached says the part holds the source whole.
+				reached bool
+			}{
+				{"clean", "/tmp/clean.tar", dst, 0, outcome{Bytes: n}, true},
+				{"secret", "/tmp/leak.tar", dst, 0, outcome{Bytes: n, Refusal: copyscan.Refusal{Kind: copyscan.SecretFound, Name: "$GH_TOKEN", Form: "raw"},
+					SourceErr: "other", WriteErr: "stopped"}, false},
+				{"suspect", "/tmp/suspect.tar", dst, 0, outcome{Bytes: n, Refusal: copyscan.Refusal{Kind: copyscan.Suspect, Name: "/kube", Form: "raw"},
+					WriteErr: "stopped"}, false},
+				{"too large", "/tmp/clean.tar", dst, 1024, outcome{Bytes: 1024, Refusal: copyscan.Refusal{Kind: copyscan.TooLarge, MaxBytes: 1024},
+					SourceErr: "other", WriteErr: "stopped"}, false},
+				{"not a tar", "/tmp/plain.txt", dst, 0, outcome{TarRefused: true, NotATar: true, SourceErr: "other", WriteErr: "stopped"}, false},
+				{"missing", "/tmp/missing.tar", dst, 0, outcome{NotATar: true, ExitCode: 1, NoSuchFile: true, WriteErr: "stopped"}, false},
+				{"write failed", "/tmp/clean.tar", ghost, 0, // The source's write into the stream fails as the destination did.
+					outcome{Bytes: n, SourceErr: "not-found", WriteErr: "not-found"}, false},
+			} {
+				part := "/tmp/" + strings.ReplaceAll(name+"-"+tt.case_, " ", "-")
 				res, err := sc.ScanCopy(ctx, provider.ScanCopyRequest{
-					From: src, Command: []string{"cat", from}, Dir: "/", To: dst, Part: to, Mode: 0o600, Base: "out", Patterns: patterns,
+					From: src, Command: []string{"cat", tt.from}, Dir: "/", To: tt.to, Part: part, Mode: 0o600, Base: "out", Patterns: patterns, MaxBytes: tt.max,
 				})
 				if err != nil {
-					t.Fatal(err)
+					t.Fatalf("%s: %v", tt.case_, err)
 				}
-				return res
-			}
-			res := scan("/tmp/clean.tar", part+"-clean")
-			if res.Refusal != nil || res.TarRefused || res.NotATar || res.SourceErr != nil || res.ExitCode != 0 || res.WriteErr != nil || res.Bytes != int64(len(clean)) {
-				t.Errorf("a clean copy: %+v", res)
-			}
-			var got bytes.Buffer
-			if err := w.Host.ReadFile(ctx, dst, part+"-clean", &got); err != nil || !bytes.Equal(got.Bytes(), clean) {
-				t.Errorf("the clean part: %v, %d bytes of %d", err, got.Len(), len(clean))
-			}
-
-			res = scan("/tmp/leak.tar", part+"-leak")
-			if r := res.Refusal; r == nil || r.Kind != copyscan.SecretFound || r.Name != "$GH_TOKEN" || r.Form != "raw" {
-				t.Errorf("a copy holding the secret: %+v, refusal %+v", res, r)
-			}
-			if res.WriteErr != nil && !errors.Is(res.WriteErr, copyscan.ErrStopped) {
-				t.Errorf("the refused write: %v", res.WriteErr)
-			}
-			if err := w.Host.ReadFile(ctx, dst, part+"-leak", &bytes.Buffer{}); err == nil {
-				t.Error("a refused copy reached its part")
-			}
-
-			res = scan("/tmp/missing.tar", part+"-missing")
-			if res.ExitCode == 0 || !res.NoSuchFile || res.Refusal != nil {
-				t.Errorf("a copy of a path not there: %+v", res)
-			}
-			if res.WriteErr != nil && !errors.Is(res.WriteErr, copyscan.ErrStopped) {
-				t.Errorf("the stopped write: %v", res.WriteErr)
+				if got := outcomeOf(res); got != tt.want {
+					t.Errorf("%s: %+v; want %+v", tt.case_, got, tt.want)
+				}
+				var got bytes.Buffer
+				err = w.Host.ReadFile(ctx, dst, part, &got)
+				if reached := err == nil && bytes.Equal(got.Bytes(), clean); reached != tt.reached {
+					t.Errorf("%s: the part holds the source whole: %v; want %v (%v, %d bytes)", tt.case_, reached, tt.reached, err, got.Len())
+				}
+				if !tt.reached && err == nil {
+					t.Errorf("%s: a stopped stream left a part of %d bytes", tt.case_, got.Len())
+				}
 			}
 		})
 	}
+}
+
+// outcome is a scanned stream's result as a test compares it: each error
+// by what it is.
+type outcome struct {
+	Bytes               int64
+	Refusal             copyscan.Refusal
+	TarRefused, NotATar bool
+	SourceErr           string
+	ExitCode            int
+	NoSuchFile          bool
+	WriteErr            string
+}
+
+func outcomeOf(r copyscan.Result) outcome {
+	o := outcome{Bytes: r.Bytes, TarRefused: r.TarRefused, NotATar: r.NotATar, SourceErr: errKind(r.SourceErr),
+		ExitCode: r.ExitCode, NoSuchFile: r.NoSuchFile, WriteErr: errKind(r.WriteErr)}
+	if r.Refusal != nil {
+		o.Refusal = *r.Refusal
+	}
+	return o
+}
+
+// errKind is what err is: none, the stop, not found, or another.
+func errKind(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, copyscan.ErrStopped):
+		return "stopped"
+	case errors.Is(err, provider.ErrNotFound):
+		return "not-found"
+	}
+	return "other"
 }

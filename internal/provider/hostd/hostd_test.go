@@ -17,6 +17,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/auth"
 	"github.com/YukinaMochizuki/tower/internal/copyscan"
 	"github.com/YukinaMochizuki/tower/internal/provider"
+	"github.com/YukinaMochizuki/tower/internal/provider/fake"
 	"github.com/YukinaMochizuki/tower/internal/provider/fake/faketest"
 	"github.com/YukinaMochizuki/tower/internal/provider/hostd"
 	"github.com/YukinaMochizuki/tower/internal/provider/providertest"
@@ -39,6 +40,13 @@ type carried struct {
 
 func newCarried(t *testing.T, calls *hostd.Calls) *carried {
 	t.Helper()
+	return newCarriedWith(t, calls, nil, nil)
+}
+
+// newCarriedWith is newCarried with the host serving serve(fake), or the
+// fake for nil, through route, if set.
+func newCarriedWith(t *testing.T, calls *hostd.Calls, serve func(*fake.Fake) provider.Provider, route func(http.Handler) http.Handler) *carried {
+	t.Helper()
 	w := faketest.New(t, nil)
 	c := &carried{World: w, hub: &tunnel.Hub{Liveness: fast}}
 	c.client = &hostd.Client{Target: faketest.Target, Tunnels: c.hub, Calls: calls}
@@ -49,8 +57,16 @@ func newCarried(t *testing.T, calls *hostd.Calls) *carried {
 		srv.Close()
 		c.hub.Close()
 	})
-	host := http.NewServeMux()
-	host.Handle(hostd.NewHandler(w.Fake))
+	var served provider.Provider = w.Fake
+	if serve != nil {
+		served = serve(w.Fake)
+	}
+	mux2 := http.NewServeMux()
+	mux2.Handle(hostd.NewHandler(served))
+	var host http.Handler = mux2
+	if route != nil {
+		host = route(host)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
