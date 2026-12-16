@@ -16,6 +16,7 @@ import (
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
 	"github.com/YukinaMochizuki/tower/internal/client"
+	"github.com/YukinaMochizuki/tower/internal/copyscan"
 	"github.com/YukinaMochizuki/tower/internal/guest/tarx"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
 	"github.com/YukinaMochizuki/tower/internal/provider"
@@ -121,6 +122,15 @@ func (h *Host) Copy(ctx context.Context, from provider.Instance, fromPath string
 	err = dst.g.CopyIn(ctx, dst.name, path.Dir(toPath), renamed)
 	_ = pr.CloseWithError(errors.New("copy ended"))
 	return providerError(err)
+}
+
+var _ provider.ScanCopier = (*Host)(nil)
+
+// ScanCopy streams a scanned copy from one guest into the other on the
+// host, through the scan and the tar check, so its bytes never leave the
+// host; the patterns live for the call alone, and go into no log.
+func (h *Host) ScanCopy(ctx context.Context, req provider.ScanCopyRequest) (copyscan.Result, error) {
+	return provider.StreamScanCopy(ctx, h, req), nil
 }
 
 // BuildImage builds a context tower sent, or a mirror's work tree, which

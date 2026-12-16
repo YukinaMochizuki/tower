@@ -48,6 +48,8 @@ const (
 	HostServiceWriteFileProcedure = "/tower.hostd.v1.HostService/WriteFile"
 	// HostServiceCopyProcedure is the fully-qualified name of the HostService's Copy RPC.
 	HostServiceCopyProcedure = "/tower.hostd.v1.HostService/Copy"
+	// HostServiceScanCopyProcedure is the fully-qualified name of the HostService's ScanCopy RPC.
+	HostServiceScanCopyProcedure = "/tower.hostd.v1.HostService/ScanCopy"
 	// HostServiceBuildImageProcedure is the fully-qualified name of the HostService's BuildImage RPC.
 	HostServiceBuildImageProcedure = "/tower.hostd.v1.HostService/BuildImage"
 	// HostServiceResolveImageProcedure is the fully-qualified name of the HostService's ResolveImage
@@ -106,6 +108,15 @@ type HostServiceClient interface {
 	// Copy copies a path from one instance of the target to another, on the
 	// target.
 	Copy(context.Context, *connect.Request[v1.CopyRequest]) (*connect.Response[v1.CopyResponse], error)
+	// ScanCopy streams what a command writes out of one instance, a tar of
+	// a path, into a file of another, on the target: through a check that it
+	// is a plain tar of the path and a scan for secret values, which stops
+	// it at the first one found or past a cap. The first request says what
+	// to copy; later ones carry the patterns scanned for, which the host
+	// holds for the call alone. The answer says how the stream ended, never
+	// a byte of it, of the command's stderr, nor of a pattern. A host older
+	// than it answers UNIMPLEMENTED, and tower streams the copy itself.
+	ScanCopy(context.Context) *connect.ClientStreamForClient[v1.ScanCopyRequest, v1.ScanCopyResponse]
 	// BuildImage builds an image from a build context and pushes it to the
 	// registry. The first request says where it goes; later ones carry the
 	// context, a tar stream, unless the first names a mirror's work tree as
@@ -196,6 +207,12 @@ func NewHostServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+HostServiceCopyProcedure,
 			connect.WithSchema(hostServiceMethods.ByName("Copy")),
+			connect.WithClientOptions(opts...),
+		),
+		scanCopy: connect.NewClient[v1.ScanCopyRequest, v1.ScanCopyResponse](
+			httpClient,
+			baseURL+HostServiceScanCopyProcedure,
+			connect.WithSchema(hostServiceMethods.ByName("ScanCopy")),
 			connect.WithClientOptions(opts...),
 		),
 		buildImage: connect.NewClient[v1.BuildImageRequest, v1.BuildImageResponse](
@@ -303,6 +320,7 @@ type hostServiceClient struct {
 	readFile       *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
 	writeFile      *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
 	copy           *connect.Client[v1.CopyRequest, v1.CopyResponse]
+	scanCopy       *connect.Client[v1.ScanCopyRequest, v1.ScanCopyResponse]
 	buildImage     *connect.Client[v1.BuildImageRequest, v1.BuildImageResponse]
 	resolveImage   *connect.Client[v1.ResolveImageRequest, v1.ResolveImageResponse]
 	capture        *connect.Client[v1.CaptureRequest, v1.CaptureResponse]
@@ -339,6 +357,11 @@ func (c *hostServiceClient) WriteFile(ctx context.Context) *connect.ClientStream
 // Copy calls tower.hostd.v1.HostService.Copy.
 func (c *hostServiceClient) Copy(ctx context.Context, req *connect.Request[v1.CopyRequest]) (*connect.Response[v1.CopyResponse], error) {
 	return c.copy.CallUnary(ctx, req)
+}
+
+// ScanCopy calls tower.hostd.v1.HostService.ScanCopy.
+func (c *hostServiceClient) ScanCopy(ctx context.Context) *connect.ClientStreamForClient[v1.ScanCopyRequest, v1.ScanCopyResponse] {
+	return c.scanCopy.CallClientStream(ctx)
 }
 
 // BuildImage calls tower.hostd.v1.HostService.BuildImage.
@@ -437,6 +460,15 @@ type HostServiceHandler interface {
 	// Copy copies a path from one instance of the target to another, on the
 	// target.
 	Copy(context.Context, *connect.Request[v1.CopyRequest]) (*connect.Response[v1.CopyResponse], error)
+	// ScanCopy streams what a command writes out of one instance, a tar of
+	// a path, into a file of another, on the target: through a check that it
+	// is a plain tar of the path and a scan for secret values, which stops
+	// it at the first one found or past a cap. The first request says what
+	// to copy; later ones carry the patterns scanned for, which the host
+	// holds for the call alone. The answer says how the stream ended, never
+	// a byte of it, of the command's stderr, nor of a pattern. A host older
+	// than it answers UNIMPLEMENTED, and tower streams the copy itself.
+	ScanCopy(context.Context, *connect.ClientStream[v1.ScanCopyRequest]) (*connect.Response[v1.ScanCopyResponse], error)
 	// BuildImage builds an image from a build context and pushes it to the
 	// registry. The first request says where it goes; later ones carry the
 	// context, a tar stream, unless the first names a mirror's work tree as
@@ -523,6 +555,12 @@ func NewHostServiceHandler(svc HostServiceHandler, opts ...connect.HandlerOption
 		HostServiceCopyProcedure,
 		svc.Copy,
 		connect.WithSchema(hostServiceMethods.ByName("Copy")),
+		connect.WithHandlerOptions(opts...),
+	)
+	hostServiceScanCopyHandler := connect.NewClientStreamHandler(
+		HostServiceScanCopyProcedure,
+		svc.ScanCopy,
+		connect.WithSchema(hostServiceMethods.ByName("ScanCopy")),
 		connect.WithHandlerOptions(opts...),
 	)
 	hostServiceBuildImageHandler := connect.NewClientStreamHandler(
@@ -631,6 +669,8 @@ func NewHostServiceHandler(svc HostServiceHandler, opts ...connect.HandlerOption
 			hostServiceWriteFileHandler.ServeHTTP(w, r)
 		case HostServiceCopyProcedure:
 			hostServiceCopyHandler.ServeHTTP(w, r)
+		case HostServiceScanCopyProcedure:
+			hostServiceScanCopyHandler.ServeHTTP(w, r)
 		case HostServiceBuildImageProcedure:
 			hostServiceBuildImageHandler.ServeHTTP(w, r)
 		case HostServiceResolveImageProcedure:
@@ -686,6 +726,10 @@ func (UnimplementedHostServiceHandler) WriteFile(context.Context, *connect.Clien
 
 func (UnimplementedHostServiceHandler) Copy(context.Context, *connect.Request[v1.CopyRequest]) (*connect.Response[v1.CopyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.hostd.v1.HostService.Copy is not implemented"))
+}
+
+func (UnimplementedHostServiceHandler) ScanCopy(context.Context, *connect.ClientStream[v1.ScanCopyRequest]) (*connect.Response[v1.ScanCopyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.hostd.v1.HostService.ScanCopy is not implemented"))
 }
 
 func (UnimplementedHostServiceHandler) BuildImage(context.Context, *connect.ClientStream[v1.BuildImageRequest]) (*connect.Response[v1.BuildImageResponse], error) {

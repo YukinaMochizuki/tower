@@ -15,7 +15,9 @@ import (
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/auth"
+	"github.com/YukinaMochizuki/tower/internal/copyscan"
 	"github.com/YukinaMochizuki/tower/internal/provider"
+	"github.com/YukinaMochizuki/tower/internal/provider/fake"
 	"github.com/YukinaMochizuki/tower/internal/provider/fake/faketest"
 	"github.com/YukinaMochizuki/tower/internal/provider/hostd"
 	"github.com/YukinaMochizuki/tower/internal/provider/providertest"
@@ -38,6 +40,13 @@ type carried struct {
 
 func newCarried(t *testing.T, calls *hostd.Calls) *carried {
 	t.Helper()
+	return newCarriedWith(t, calls, nil, nil)
+}
+
+// newCarriedWith is newCarried with the host serving serve(fake), or the
+// fake for nil, through route, if set.
+func newCarriedWith(t *testing.T, calls *hostd.Calls, serve func(*fake.Fake) provider.Provider, route func(http.Handler) http.Handler) *carried {
+	t.Helper()
 	w := faketest.New(t, nil)
 	c := &carried{World: w, hub: &tunnel.Hub{Liveness: fast}}
 	c.client = &hostd.Client{Target: faketest.Target, Tunnels: c.hub, Calls: calls}
@@ -48,8 +57,16 @@ func newCarried(t *testing.T, calls *hostd.Calls) *carried {
 		srv.Close()
 		c.hub.Close()
 	})
-	host := http.NewServeMux()
-	host.Handle(hostd.NewHandler(w.Fake))
+	var served provider.Provider = w.Fake
+	if serve != nil {
+		served = serve(w.Fake)
+	}
+	mux2 := http.NewServeMux()
+	mux2.Handle(hostd.NewHandler(served))
+	var host http.Handler = mux2
+	if route != nil {
+		host = route(host)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -252,5 +269,23 @@ func TestCallsAreCapped(t *testing.T) {
 	<-done
 	if err := run(as("workstream"), one, "true"); err != nil {
 		t.Errorf("a call once the first ended: %v", err)
+	}
+}
+
+// TestAScanCopyOfAProviderWithoutOneIsUnsupported: a host whose provider
+// streams no scanned copy answers so, as one older than ScanCopy does, and
+// tower's client says ErrUnsupported, for tower to stream it itself.
+func TestAScanCopyOfAProviderWithoutOneIsUnsupported(t *testing.T) {
+	c := newCarried(t, nil)
+	in, _ := c.Harness(c.client).Start(t, "scan", container())
+	_, err := c.client.ScanCopy(t.Context(), provider.ScanCopyRequest{
+		From: in, Command: []string{"cat", "/x"}, Dir: "/", To: in, Part: "/y.part-1", Mode: 0o600, Base: "x",
+		Patterns: []copyscan.Pattern{{Name: "$T", Form: "raw", Bytes: []byte("a-secret-value"), Strong: true}},
+	})
+	if !errors.Is(err, provider.ErrUnsupported) {
+		t.Errorf("a scanned copy on a provider without it: %v, want ErrUnsupported", err)
+	}
+	if err != nil && strings.Contains(err.Error(), "a-secret-value") {
+		t.Errorf("the error holds a pattern: %v", err)
 	}
 }

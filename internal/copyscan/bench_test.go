@@ -1,4 +1,4 @@
-package apiserver
+package copyscan
 
 import (
 	"crypto/rand"
@@ -12,15 +12,15 @@ import (
 // 200 secrets in all their forms: 180 tokens of 40 bytes, and 20
 // kubeconfigs, each whole and by its token.
 func BenchmarkScan50MB(b *testing.B) {
-	var secrets []namedSecret
+	var secrets []Secret
 	for i := range 180 {
-		secrets = append(secrets, namedSecret{name: fmt.Sprintf("$S%d", i), value: []byte(rand.Text() + rand.Text()[:14])})
+		secrets = append(secrets, Secret{Name: fmt.Sprintf("$S%d", i), Value: []byte(rand.Text() + rand.Text()[:14])})
 	}
 	for i := range 20 {
 		kube := "apiVersion: v1\nkind: Config\nusers:\n- name: ci\n  user:\n    token: " + rand.Text() + "x" + rand.Text() + "\n"
-		secrets = append(secrets, namedSecret{name: fmt.Sprintf("/kube%d", i), value: []byte(kube)})
+		secrets = append(secrets, Secret{Name: fmt.Sprintf("/kube%d", i), Value: []byte(kube)})
 	}
-	patterns, _ := secretPatterns(secrets)
+	patterns, _ := Patterns(secrets)
 	chunk := make([]byte, 32<<10)
 	raw := make([]byte, len(chunk)*3/4)
 	_, _ = rand.Read(raw)

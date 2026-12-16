@@ -76,9 +76,13 @@ func wrap(s string, n int) string {
 // or encoded. A refused copy leaves nothing at the destination, nor beside
 // it, and no value reaches the error, an object, an event or the log.
 func TestACopyOutIsScannedForTheSourcesSecrets(t *testing.T) {
+	bothStreams(t, testACopyOutIsScannedForTheSourcesSecrets)
+}
+
+func testACopyOutIsScannedForTheSourcesSecrets(t *testing.T, o worldOption) {
 	t.Parallel()
 	var logs syncBuffer
-	w := newWorld(t, worldOption{config: func(c *apiserver.Config) {
+	w := newWorld(t, o, worldOption{config: func(c *apiserver.Config) {
 		c.Logger = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	}})
 	w.mustApply(registry.Secret, secret("web", "forge", map[string]string{"GH_TOKEN": copyToken}))
@@ -295,9 +299,11 @@ func noValueIn(t *testing.T, err error) {
 
 // TestACopyPastItsMaxIsRefused: a copy with max_bytes is refused once it
 // streamed more, leaving nothing; one within it goes.
-func TestACopyPastItsMaxIsRefused(t *testing.T) {
+func TestACopyPastItsMaxIsRefused(t *testing.T) { bothStreams(t, testACopyPastItsMaxIsRefused) }
+
+func testACopyPastItsMaxIsRefused(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.readyBox("a")
 	dst := w.readyBox("b")
 	envs := w.as(workstream).envs
@@ -329,8 +335,12 @@ func TestACopyPastItsMaxIsRefused(t *testing.T) {
 // TestACopyOutOfABoxWithAShortSecretIsRefusedUnread: a box given a secret
 // too short to scan for is refused, naming it, before anything is read.
 func TestACopyOutOfABoxWithAShortSecretIsRefusedUnread(t *testing.T) {
+	bothStreams(t, testACopyOutOfABoxWithAShortSecretIsRefusedUnread)
+}
+
+func testACopyOutOfABoxWithAShortSecretIsRefusedUnread(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.mustApply(registry.Secret, secret("web", "pin", map[string]string{"pin": "4711"}))
 	src := w.readyBox("priv", func(b *envv1alpha1.Box) {
 		b.Spec.PrivilegedSecrets = []*envv1alpha1.SecretRef{{Secret: "pin", Key: "pin", As: "PIN"}}
@@ -358,9 +368,11 @@ func TestACopyOutOfABoxWithAShortSecretIsRefusedUnread(t *testing.T) {
 
 // TestCapabilitiesNameTheCopyScan: workstream, and it alone, learns that
 // this tower scans copies, as it must before it asks one to.
-func TestCapabilitiesNameTheCopyScan(t *testing.T) {
+func TestCapabilitiesNameTheCopyScan(t *testing.T) { bothStreams(t, testCapabilitiesNameTheCopyScan) }
+
+func testCapabilitiesNameTheCopyScan(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	res, err := w.as(workstream).envs.GetCapabilities(t.Context(), connect.NewRequest(&envv1alpha1.GetCapabilitiesRequest{}))
 	if err != nil || !slices.Contains(res.Msg.GetCapabilities(), "copy.refuse_secrets.v1") {
 		t.Errorf("capabilities: %v, %v", res, err)
@@ -372,9 +384,11 @@ func TestCapabilitiesNameTheCopyScan(t *testing.T) {
 // TestAScannedCopySaysSo: a copy that streamed through tower answers
 // scanned, so a caller can tell it from one a tower ignoring the options
 // made.
-func TestAScannedCopySaysSo(t *testing.T) {
+func TestAScannedCopySaysSo(t *testing.T) { bothStreams(t, testAScannedCopySaysSo) }
+
+func testAScannedCopySaysSo(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.readyBox("a")
 	w.readyBox("b")
 	envs := w.as(workstream).envs
@@ -397,8 +411,12 @@ func TestAScannedCopySaysSo(t *testing.T) {
 // max_bytes, a copy is the target's own, never streamed through tower;
 // allow_suspect alone does not change that.
 func TestACopyWithoutOptionsStaysOnTheTarget(t *testing.T) {
+	bothStreams(t, testACopyWithoutOptionsStaysOnTheTarget)
+}
+
+func testACopyWithoutOptionsStaysOnTheTarget(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.readyBox("a")
 	dst := w.readyBox("b")
 	envs := w.as(workstream).envs
@@ -433,9 +451,13 @@ func TestACopyWithoutOptionsStaysOnTheTarget(t *testing.T) {
 // error says its exit and whether the path is there, never what tar
 // wrote, which names paths, and a path may hold a secret.
 func TestAFailedCopySaysNoMoreThanItsExit(t *testing.T) {
+	bothStreams(t, testAFailedCopySaysNoMoreThanItsExit)
+}
+
+func testAFailedCopySaysNoMoreThanItsExit(t *testing.T, o worldOption) {
 	t.Parallel()
 	var logs syncBuffer
-	w := newWorld(t, worldOption{config: func(c *apiserver.Config) {
+	w := newWorld(t, o, worldOption{config: func(c *apiserver.Config) {
 		c.Logger = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	}})
 	w.mustApply(registry.Secret, secret("web", "forge", map[string]string{"GH_TOKEN": copyToken}))
@@ -480,9 +502,13 @@ func TestAFailedCopySaysNoMoreThanItsExit(t *testing.T) {
 // once a value the box may hold is no longer kept, its copies cannot be
 // scanned. The values kept stay out of every answer.
 func TestARotatedSecretIsStillScannedFor(t *testing.T) {
+	bothStreams(t, testARotatedSecretIsStillScannedFor)
+}
+
+func testARotatedSecretIsStillScannedFor(t *testing.T, o worldOption) {
 	t.Parallel()
 	var logs syncBuffer
-	w := newWorld(t, worldOption{config: func(c *apiserver.Config) {
+	w := newWorld(t, o, worldOption{config: func(c *apiserver.Config) {
 		c.Logger = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	}})
 	const before, old, current = "canary-before-Yt52aa", "canary-old-Hq61bb", "canary-new-Pk20cc"
@@ -544,8 +570,12 @@ func TestARotatedSecretIsStillScannedFor(t *testing.T) {
 // max_bytes holds before it is scanned, and a secret there decides over
 // the size.
 func TestACopyCrossingItsMaxIsScannedFirst(t *testing.T) {
+	bothStreams(t, testACopyCrossingItsMaxIsScannedFirst)
+}
+
+func testACopyCrossingItsMaxIsScannedFirst(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.mustApply(registry.Secret, secret("web", "forge", map[string]string{"GH_TOKEN": copyToken}))
 	w.readyBox("priv", func(b *envv1alpha1.Box) {
 		b.Spec.PrivilegedSecrets = []*envv1alpha1.SecretRef{{Secret: "forge", Key: "GH_TOKEN", As: "GH_TOKEN"}}
@@ -569,8 +599,12 @@ func TestACopyCrossingItsMaxIsScannedFirst(t *testing.T) {
 // TestACopyReplacesALinkAtItsDestination: a scanned copy to a path that
 // is a link replaces the link, and writes nothing where it pointed.
 func TestACopyReplacesALinkAtItsDestination(t *testing.T) {
+	bothStreams(t, testACopyReplacesALinkAtItsDestination)
+}
+
+func testACopyReplacesALinkAtItsDestination(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.readyBox("a")
 	dst := w.readyBox("b")
 	ref := provider.Instance{Project: "web", Name: dst.GetStatus().GetInstance()}
@@ -599,9 +633,11 @@ func TestACopyReplacesALinkAtItsDestination(t *testing.T) {
 // TestACopyOutOfAMachine: a machine's blueprint secrets are what a copy
 // out of it is scanned for, its tar run as its run_as user; one tower
 // cannot open makes its copies unscannable.
-func TestACopyOutOfAMachine(t *testing.T) {
+func TestACopyOutOfAMachine(t *testing.T) { bothStreams(t, testACopyOutOfAMachine) }
+
+func testACopyOutOfAMachine(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.mustApply(registry.Secret, secret("web", "forge", map[string]string{"GH_TOKEN": copyToken}))
 	m := machine("dev")
 	m.Spec.Blueprint.RunAs = &envv1alpha1.RunAs{User: "dev"}
@@ -646,8 +682,12 @@ func TestACopyOutOfAMachine(t *testing.T) {
 // TestTheDestinationIdlesAfterACopy: a copy is a use of its destination
 // that ends with the call, so the box is stopped for idleness after.
 func TestTheDestinationIdlesAfterACopy(t *testing.T) {
+	bothStreams(t, testTheDestinationIdlesAfterACopy)
+}
+
+func testTheDestinationIdlesAfterACopy(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t, idleAfter(time.Hour))
+	w := newWorld(t, o, idleAfter(time.Hour))
 	w.readyBox("a", func(b *envv1alpha1.Box) { b.Spec.Keep = true })
 	w.readyBox("b")
 	envs := w.as(workstream).envs
@@ -668,9 +708,11 @@ func TestTheDestinationIdlesAfterACopy(t *testing.T) {
 // destination's write fails, or whose call ends midway, leaves nothing at
 // its destination: its part, of a name of its own, and the file the guest
 // writes the part through are removed.
-func TestACopyThatFailsLeavesNothing(t *testing.T) {
+func TestACopyThatFailsLeavesNothing(t *testing.T) { bothStreams(t, testACopyThatFailsLeavesNothing) }
+
+func testACopyThatFailsLeavesNothing(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	w.readyBox("a")
 	dst := w.readyBox("b")
 	ref := provider.Instance{Project: "web", Name: dst.GetStatus().GetInstance()}
@@ -699,8 +741,9 @@ func TestACopyThatFailsLeavesNothing(t *testing.T) {
 	}
 	nothing("a failing unpack")
 	w.fake.FailWriteFiles(errors.New("disk on fire"))
-	if err := copyFile(ctx); err == nil {
-		t.Error("a copy whose write failed went")
+	// The destination's failure, not the source's tar stopped by it.
+	if err := copyFile(ctx); err == nil || !strings.HasPrefix(messageOfErr(err), `box "b" in project "web": `) || !strings.Contains(messageOfErr(err), "disk on fire") {
+		t.Errorf("a copy whose write failed: %v; want the destination's failure", err)
 	}
 	w.fake.FailWriteFiles(nil)
 	nothing("a failing write")
@@ -739,9 +782,11 @@ func TestACopyThatFailsLeavesNothing(t *testing.T) {
 // those is refused as unscannable, not copied out with them: the
 // reviewer's probe. A Secret deleted and not made again is unscannable
 // too.
-func TestProbeRecreatedSecret(t *testing.T) {
+func TestProbeRecreatedSecret(t *testing.T) { bothStreams(t, testProbeRecreatedSecret) }
+
+func testProbeRecreatedSecret(t *testing.T, o worldOption) {
 	t.Parallel()
-	w := newWorld(t)
+	w := newWorld(t, o)
 	const old, renewed = "canary-old-Lz38mm", "canary-renewed-Vb46nn"
 	w.mustApply(registry.Secret, secret("web", "forge", map[string]string{"GH_TOKEN": old}))
 	w.mustApply(registry.Secret, secret("web", "deploy", map[string]string{"key": "canary-deploy-Kc19pp"}))

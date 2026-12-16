@@ -1,4 +1,4 @@
-package apiserver
+package copyscan
 
 import (
 	"bytes"
@@ -14,11 +14,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
-
-	"google.golang.org/protobuf/types/known/timestamppb"
-
-	secretsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/secrets/v1alpha1"
 )
 
 const scanValue = "s3cr3t/Value+With=Odd&Bytes"
@@ -27,7 +22,7 @@ const scanValue = "s3cr3t/Value+With=Odd&Bytes"
 // returning what it passed on and why it stopped.
 func scan(t *testing.T, in string, n int, limit int64) (string, *scanStop) {
 	t.Helper()
-	patterns, short := secretPatterns([]namedSecret{{name: "$V", value: []byte(scanValue)}})
+	patterns, short := Patterns([]Secret{{Name: "$V", Value: []byte(scanValue)}})
 	if len(short) > 0 {
 		t.Fatalf("too short: %v", short)
 	}
@@ -63,7 +58,7 @@ func TestTheScanFindsAValueSplitAcrossWrites(t *testing.T) {
 	} {
 		for _, n := range []int{1, 7, 4096, 1 << 20} {
 			out, stop := scan(t, tt.in, n, 0)
-			if stop == nil || stop.pattern == nil || stop.pattern.name != "$V" || stop.pattern.form != tt.form {
+			if stop == nil || stop.pattern == nil || stop.pattern.Name != "$V" || stop.pattern.Form != tt.form {
 				t.Errorf("%s in writes of %d: stopped %+v", tt.name, n, stop)
 				continue
 			}
@@ -185,26 +180,26 @@ func pemKey(t *testing.T) (key string, lines []string, body string) {
 // value under 8 bytes trimmed cannot be scanned for.
 func TestNeedleTiers(t *testing.T) {
 	key, keyLines, keyBody := pemKey(t)
-	patterns, short := secretPatterns([]namedSecret{
-		{name: "$PIN", value: []byte("4711")},
-		{name: "$PADDED", value: []byte("  abc  \n\n\n")},
-		{name: "/kube", value: []byte(tierKube)},
-		{name: "/netrc", value: []byte(tierNetrc)},
-		{name: "/key", value: []byte(key)},
-		{name: "$TOKEN", value: []byte(tierToken)},
+	patterns, short := Patterns([]Secret{
+		{Name: "$PIN", Value: []byte("4711")},
+		{Name: "$PADDED", Value: []byte("  abc  \n\n\n")},
+		{Name: "/kube", Value: []byte(tierKube)},
+		{Name: "/netrc", Value: []byte(tierNetrc)},
+		{Name: "/key", Value: []byte(key)},
+		{Name: "$TOKEN", Value: []byte(tierToken)},
 	})
 	if !slices.Equal(short, []string{"$PIN", "$PADDED"}) {
 		t.Errorf("too short: %v", short)
 	}
 	strong, weak := map[string]string{}, map[string]string{}
 	for _, p := range patterns {
-		if p.form != "raw" {
+		if p.Form != "raw" {
 			continue
 		}
-		if p.strong {
-			strong[string(p.b)] = p.name
+		if p.Strong {
+			strong[string(p.Bytes)] = p.Name
 		} else {
-			weak[string(p.b)] = p.name
+			weak[string(p.Bytes)] = p.Name
 		}
 	}
 	for value, name := range map[string]string{
@@ -249,7 +244,7 @@ func TestNeedleTiers(t *testing.T) {
 // passes nothing more on but reads on, and the whole secret after it
 // decides; without it the piece does.
 func TestAWeakHitWaitsForAStrongOne(t *testing.T) {
-	patterns, _ := secretPatterns([]namedSecret{{name: "/kube", value: []byte(tierKube)}})
+	patterns, _ := Patterns([]Secret{{Name: "/kube", Value: []byte(tierKube)}})
 	for _, tt := range []struct {
 		in     string
 		strong bool
@@ -265,7 +260,7 @@ func TestAWeakHitWaitsForAStrongOne(t *testing.T) {
 			}
 		}
 		switch {
-		case tt.strong && (s.stop == nil || s.stop.pattern == nil || !s.stop.pattern.strong):
+		case tt.strong && (s.stop == nil || s.stop.pattern == nil || !s.stop.pattern.Strong):
 			t.Errorf("the whole secret after its piece: stop %+v", s.stop)
 		case !tt.strong && (s.stop != nil || s.suspect == nil || s.Flush() == nil):
 			t.Errorf("a piece alone: stop %+v, suspect %+v", s.stop, s.suspect)
@@ -289,10 +284,10 @@ func TestTheWriteCrossingTheCapIsScannedFirst(t *testing.T) {
 		t.Errorf("a secret past the limit: stopped %+v; want the size", stop)
 	}
 	// A weak piece within the limit decides over the size too.
-	patterns, _ := secretPatterns([]namedSecret{{name: "/kube", value: []byte(tierKube)}})
+	patterns, _ := Patterns([]Secret{{Name: "/kube", Value: []byte(tierKube)}})
 	s := newScanner(patterns, 200, io.Discard)
 	_, _ = s.Write([]byte("x " + tierKubeSig + strings.Repeat("y", 500)))
-	if r := s.refusal(); r.GetReason().String() != "COPY_REFUSAL_REASON_SUSPECT" {
+	if r := s.refusal(); r == nil || r.Kind != Suspect {
 		t.Errorf("a piece inside the crossing write: %v", r)
 	}
 }
@@ -325,12 +320,12 @@ func TestAPEMKeyInJSONIsFound(t *testing.T) {
 	key, lines, body := pemKey(t)
 	escaped, _ := json.Marshal(key)
 	sa := `{"type":"service_account","client_id":"550e8400-e29b-41d4-a716-446655440000","private_key":` + string(escaped) + "}\n"
-	patterns, _ := secretPatterns([]namedSecret{{name: "/sa.json", value: []byte(sa)}})
+	patterns, _ := Patterns([]Secret{{Name: "/sa.json", Value: []byte(sa)}})
 	var bodyStrong, lineWeak, idStrong bool
 	for _, p := range patterns {
-		bodyStrong = bodyStrong || p.form == "raw" && p.strong && string(p.b) == body
-		lineWeak = lineWeak || p.form == "raw" && !p.strong && string(p.b) == lines[3]
-		idStrong = idStrong || p.form == "raw" && p.strong && string(p.b) == "550e8400-e29b-41d4-a716-446655440000"
+		bodyStrong = bodyStrong || p.Form == "raw" && p.Strong && string(p.Bytes) == body
+		lineWeak = lineWeak || p.Form == "raw" && !p.Strong && string(p.Bytes) == lines[3]
+		idStrong = idStrong || p.Form == "raw" && p.Strong && string(p.Bytes) == "550e8400-e29b-41d4-a716-446655440000"
 	}
 	if !bodyStrong || !lineWeak || !idStrong {
 		t.Errorf("the key's body strong %v, a line weak %v, the client id, a token-shaped JSON string, strong %v", bodyStrong, lineWeak, idStrong)
@@ -345,20 +340,20 @@ func TestAPEMKeyInJSONIsFound(t *testing.T) {
 // escapes it there, is found.
 func TestPartlyEscapedURLForms(t *testing.T) {
 	const v = "p@ss:w/rd+Value=Odd&9!"
-	patterns, _ := secretPatterns([]namedSecret{{name: "$PW", value: []byte(v)}})
+	patterns, _ := Patterns([]Secret{{Name: "$PW", Value: []byte(v)}})
 	for _, in := range []string{
 		"https://example.com/x/" + url.PathEscape(v) + "/y",
 		(&url.URL{Scheme: "https", Host: "example.com", User: url.UserPassword("ci", v)}).String(),
 		(&url.URL{Scheme: "https", Host: "example.com", User: url.User(v)}).String(),
 	} {
-		if _, stop := scanFor(t, patterns, in); stop == nil || stop.pattern == nil || stop.pattern.form != "url" {
+		if _, stop := scanFor(t, patterns, in); stop == nil || stop.pattern == nil || stop.pattern.Form != "url" {
 			t.Errorf("%q: stopped %+v", in, stop)
 		}
 	}
 }
 
 // scanFor writes in through a scanner for patterns, as scan does.
-func scanFor(t *testing.T, patterns []scanPattern, in string) (string, *scanStop) {
+func scanFor(t *testing.T, patterns []Pattern, in string) (string, *scanStop) {
 	t.Helper()
 	var out bytes.Buffer
 	s := newScanner(patterns, 0, &out)
@@ -367,31 +362,6 @@ func scanFor(t *testing.T, patterns []scanPattern, in string) (string, *scanStop
 	}
 	_ = s.Flush()
 	return out.String(), s.stop
-}
-
-// TestHistoryIsBounded: a secret keeps the 16 newest values it held, for
-// 90 days each, and its history then starts where what it dropped ended.
-func TestHistoryIsBounded(t *testing.T) {
-	now := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
-	var superseded []*secretsv1alpha1.SupersededData
-	for i := range 20 {
-		superseded = append(superseded, &secretsv1alpha1.SupersededData{SupersededTime: timestamppb.New(now.Add(-time.Duration(i) * time.Hour))})
-	}
-	kept, since := pruneHistory(superseded, nil, now)
-	if len(kept) != maxSuperseded || !since.AsTime().Equal(now.Add(-16*time.Hour)) {
-		t.Errorf("past 16 values: kept %d, since %v", len(kept), since.AsTime())
-	}
-	old := []*secretsv1alpha1.SupersededData{
-		{SupersededTime: timestamppb.New(now.Add(-24 * time.Hour))},
-		{SupersededTime: timestamppb.New(now.Add(-91 * 24 * time.Hour))},
-	}
-	kept, since = pruneHistory(old, nil, now)
-	if len(kept) != 1 || !since.AsTime().Equal(now.Add(-91*24*time.Hour)) {
-		t.Errorf("past 90 days: kept %d, since %v", len(kept), since.AsTime())
-	}
-	if kept, since := pruneHistory(old[:1], nil, now); len(kept) != 1 || since != nil {
-		t.Errorf("within bounds: kept %d, since %v", len(kept), since)
-	}
 }
 
 // TestAGCPServiceAccountKeyIsFound: a service account's JSON key gives
@@ -407,7 +377,7 @@ func TestAGCPServiceAccountKeyIsFound(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	patterns, short := secretPatterns([]namedSecret{{name: "/sa.json", value: sa}})
+	patterns, short := Patterns([]Secret{{Name: "/sa.json", Value: sa}})
 	if len(short) > 0 {
 		t.Fatal(short)
 	}
@@ -417,13 +387,13 @@ func TestAGCPServiceAccountKeyIsFound(t *testing.T) {
 		"its body, wrapped":  key[strings.Index(key, "\n")+1:],
 		"the key id":         "kid 0123456789abcdef0123456789abcdef01234567",
 	} {
-		if _, stop := scanFor(t, patterns, in); stop == nil || stop.pattern == nil || !stop.pattern.strong || stop.pattern.name != "/sa.json" {
+		if _, stop := scanFor(t, patterns, in); stop == nil || stop.pattern == nil || !stop.pattern.Strong || stop.pattern.Name != "/sa.json" {
 			t.Errorf("%s: stopped %+v", what, stop)
 		}
 	}
 	for _, clean := range []string{"oauth2.googleapis.com/token", "ci@prod-123.iam.gserviceaccount.com sent mail", `{"type": "service_account"}`} {
 		if _, stop := scanFor(t, patterns, clean); stop != nil {
-			t.Errorf("%q: stopped %+v", clean, stop.pattern.form)
+			t.Errorf("%q: stopped %+v", clean, stop.pattern.Form)
 		}
 	}
 }
@@ -436,17 +406,17 @@ func TestAGCPServiceAccountKeyIsFound(t *testing.T) {
 func TestFieldsOfAOneLineSecretAreStrong(t *testing.T) {
 	const pw, tokenLogin, env, dbPassword = "hunter2-Pq8Lm4Zx", "u9Kx2mQ7vLp4Rt8Z", "s3cr3t-Value-9Kd2", "hunter2hunter2"
 	tok, build := "tk_"+"Q9w8E7r6T5y4U3i2O1p0", "Bq7Xz2Lm9Wd4Kp8N"
-	patterns, _ := secretPatterns([]namedSecret{
-		{name: "/netrc", value: []byte("machine github.com login ci-bot-2024 password " + pw + "\n")},
-		{name: "/netrc2", value: []byte("machine git.example.com login " + tokenLogin + " password x\n")},
-		{name: "/app.env", value: []byte("export REGION=eu\nAWS_REGION=us-east-1\nAPI_SECRET=\"" + env + "\"\nDB_PASSWORD=" + dbPassword + "\nBUILD_ID=" + build + "\nAPP_NAME=billing-service-prod\n")},
-		{name: "/app.json", value: []byte(`{"name":"billing-service-prod","host":"api.example.com","auth":{"token":"` + tok + `"}}`)},
+	patterns, _ := Patterns([]Secret{
+		{Name: "/netrc", Value: []byte("machine github.com login ci-bot-2024 password " + pw + "\n")},
+		{Name: "/netrc2", Value: []byte("machine git.example.com login " + tokenLogin + " password x\n")},
+		{Name: "/app.env", Value: []byte("export REGION=eu\nAWS_REGION=us-east-1\nAPI_SECRET=\"" + env + "\"\nDB_PASSWORD=" + dbPassword + "\nBUILD_ID=" + build + "\nAPP_NAME=billing-service-prod\n")},
+		{Name: "/app.json", Value: []byte(`{"name":"billing-service-prod","host":"api.example.com","auth":{"token":"` + tok + `"}}`)},
 	})
 	for in, name := range map[string]string{
 		"pw: " + pw: "/netrc", "user " + tokenLogin: "/netrc2", "secret=" + env: "/app.env",
 		"db " + dbPassword: "/app.env", "build " + build: "/app.env", "tok " + tok: "/app.json",
 	} {
-		if _, stop := scanFor(t, patterns, in); stop == nil || stop.pattern == nil || !stop.pattern.strong || stop.pattern.name != name {
+		if _, stop := scanFor(t, patterns, in); stop == nil || stop.pattern == nil || !stop.pattern.Strong || stop.pattern.Name != name {
 			t.Errorf("%q: stopped %+v; want a strong needle of %s", in, stop, name)
 		}
 	}
@@ -455,12 +425,12 @@ func TestFieldsOfAOneLineSecretAreStrong(t *testing.T) {
 		"the billing-service-prod logs", "GET https://api.example.com/v1",
 	} {
 		if _, stop := scanFor(t, patterns, clean); stop != nil {
-			t.Errorf("%q: stopped as %s %s %q", clean, stop.pattern.name, stop.pattern.form, stop.pattern.b)
+			t.Errorf("%q: stopped as %s %s %q", clean, stop.pattern.Name, stop.pattern.Form, stop.pattern.Bytes)
 		}
 		s := newScanner(patterns, 0, io.Discard)
 		_, _ = s.Write([]byte(clean))
 		if s.suspect != nil {
-			t.Errorf("%q: suspect as %q", clean, s.suspect.b)
+			t.Errorf("%q: suspect as %q", clean, s.suspect.Bytes)
 		}
 	}
 }
@@ -475,13 +445,13 @@ func TestRandomHexKeysAreWeak(t *testing.T) {
 		if !credentialShaped([]byte(k)) || !credentialShaped([]byte(strings.ToUpper(k))) {
 			t.Fatalf("%s is not credential-shaped", k)
 		}
-		patterns, _ := secretPatterns([]namedSecret{{name: "/keys", value: []byte("service: billing\napi_key: " + k + "\n")}})
+		patterns, _ := Patterns([]Secret{{Name: "/keys", Value: []byte("service: billing\napi_key: " + k + "\n")}})
 		if _, stop := scanFor(t, patterns, "the key "+k); stop != nil || patterns == nil {
 			t.Fatalf("%s: stopped %+v", k, stop)
 		}
 		s := newScanner(patterns, 0, io.Discard)
 		_, _ = s.Write([]byte("the key " + k))
-		if s.suspect == nil || s.suspect.name != "/keys" {
+		if s.suspect == nil || s.suspect.Name != "/keys" {
 			t.Fatalf("%s is not a weak needle", k)
 		}
 	}
@@ -492,7 +462,7 @@ func TestRandomHexKeysAreWeak(t *testing.T) {
 // slashes, and Go's JSON with its HTML escapes are found.
 func TestMoreURLAndJSONForms(t *testing.T) {
 	const v = "a&b<c>d/e f+g~h=Zq7"
-	patterns, _ := secretPatterns([]namedSecret{{name: "$V", value: []byte(v)}})
+	patterns, _ := Patterns([]Secret{{Name: "$V", Value: []byte(v)}})
 	goJSON, _ := json.Marshal(v)
 	for what, in := range map[string]string{
 		`quote(safe="")`:     "x=a%26b%3Cc%3Ed%2Fe%20f%2Bg~h%3DZq7",
@@ -539,7 +509,7 @@ users:
       args: [--region, eu-west-1, eks, get-token, --cluster-name, prod-eks-01, --output, json]
       command: aws
 `
-	patterns, _ := secretPatterns([]namedSecret{{name: "/kube", value: []byte(kube)}})
+	patterns, _ := Patterns([]Secret{{Name: "/kube", Value: []byte(kube)}})
 	for _, in := range []string{
 		"curl -k " + server + "/healthz",
 		"kubectl --context " + arn + " get pods",
@@ -547,12 +517,12 @@ users:
 		strings.TrimPrefix(server, "https://"),
 	} {
 		if _, stop := scanFor(t, patterns, in); stop != nil {
-			t.Errorf("%q: stopped as %s %s", in, stop.pattern.name, stop.pattern.form)
+			t.Errorf("%q: stopped as %s %s", in, stop.pattern.Name, stop.pattern.Form)
 		}
 		s := newScanner(patterns, 0, io.Discard)
 		_, _ = s.Write([]byte(in))
 		if s.suspect != nil {
-			t.Errorf("%q: suspect as %q", in, s.suspect.b)
+			t.Errorf("%q: suspect as %q", in, s.suspect.Bytes)
 		}
 	}
 	s := newScanner(patterns, 0, io.Discard)
@@ -567,19 +537,19 @@ users:
 // alone is SUSPECT naming its secret.
 func TestStrongBeforeWeakInOneWindow(t *testing.T) {
 	strongWhole := "ghp_" + "StrongWholeValue0099XyZ"
-	patterns, _ := secretPatterns([]namedSecret{
-		{name: "/kube", value: []byte(tierKube)},
-		{name: "$TOKEN", value: []byte(strongWhole)},
+	patterns, _ := Patterns([]Secret{
+		{Name: "/kube", Value: []byte(tierKube)},
+		{Name: "$TOKEN", Value: []byte(strongWhole)},
 	})
 	s := newScanner(patterns, 0, io.Discard)
 	_, _ = s.Write([]byte("sig " + tierKubeSig + " then " + strongWhole))
-	if r := s.refusal(); r.GetReason().String() != "COPY_REFUSAL_REASON_SECRET_FOUND" || r.GetSecrets()[0] != "$TOKEN" {
+	if r := s.refusal(); r == nil || r.Kind != SecretFound || r.Name != "$TOKEN" {
 		t.Errorf("a piece, then a whole secret in one write: %v", r)
 	}
 	s = newScanner(patterns, 0, io.Discard)
 	_, _ = s.Write([]byte("sig " + tierKubeSig))
 	_ = s.Flush()
-	if r := s.refusal(); r.GetReason().String() != "COPY_REFUSAL_REASON_SUSPECT" || len(r.GetSecrets()) != 1 || r.GetSecrets()[0] != "/kube" {
+	if r := s.refusal(); r == nil || r.Kind != Suspect || r.Name != "/kube" {
 		t.Errorf("a piece alone: %v", r)
 	}
 }

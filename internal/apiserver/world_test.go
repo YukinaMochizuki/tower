@@ -49,6 +49,8 @@ type worldOption struct {
 	hangar bool
 	// second adds t2, a hostd target of a fake of its own (world.fake2).
 	second bool
+	// wrap, if set, makes t1's provider of its fake.
+	wrap func(*fake.Fake) provider.Provider
 }
 
 func newWorld(t *testing.T, opts ...worldOption) *world {
@@ -62,12 +64,19 @@ func newWorld(t *testing.T, opts ...worldOption) *world {
 		o.unplaced = o.unplaced || opt.unplaced
 		o.hangar = o.hangar || opt.hangar
 		o.second = o.second || opt.second
+		if opt.wrap != nil {
+			o.wrap = opt.wrap
+		}
 		if opt.config != nil {
 			o.config = opt.config
 		}
 	}
 	clock := clockwork.NewFakeClock()
 	w.fake = fake.New("t1", clock)
+	var p1 provider.Provider = w.fake
+	if o.wrap != nil {
+		p1 = o.wrap(w.fake)
+	}
 	if o.second {
 		w.fake2 = fake.New("t2", clock)
 	}
@@ -77,7 +86,7 @@ func newWorld(t *testing.T, opts ...worldOption) *world {
 		c.Providers = func(target string) (provider.Provider, error) {
 			switch {
 			case target == "t1":
-				return w.fake, nil
+				return p1, nil
 			case target == "t2" && w.fake2 != nil:
 				return w.fake2, nil
 			}

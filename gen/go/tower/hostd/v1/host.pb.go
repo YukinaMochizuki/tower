@@ -30,6 +30,61 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ScanRefusalKind int32
+
+const (
+	ScanRefusalKind_SCAN_REFUSAL_KIND_UNSPECIFIED ScanRefusalKind = 0
+	// A strong pattern found.
+	ScanRefusalKind_SCAN_REFUSAL_KIND_SECRET_FOUND ScanRefusalKind = 1
+	// A weak pattern found, and no strong one.
+	ScanRefusalKind_SCAN_REFUSAL_KIND_SUSPECT ScanRefusalKind = 2
+	// The stream passed its cap.
+	ScanRefusalKind_SCAN_REFUSAL_KIND_TOO_LARGE ScanRefusalKind = 3
+)
+
+// Enum value maps for ScanRefusalKind.
+var (
+	ScanRefusalKind_name = map[int32]string{
+		0: "SCAN_REFUSAL_KIND_UNSPECIFIED",
+		1: "SCAN_REFUSAL_KIND_SECRET_FOUND",
+		2: "SCAN_REFUSAL_KIND_SUSPECT",
+		3: "SCAN_REFUSAL_KIND_TOO_LARGE",
+	}
+	ScanRefusalKind_value = map[string]int32{
+		"SCAN_REFUSAL_KIND_UNSPECIFIED":  0,
+		"SCAN_REFUSAL_KIND_SECRET_FOUND": 1,
+		"SCAN_REFUSAL_KIND_SUSPECT":      2,
+		"SCAN_REFUSAL_KIND_TOO_LARGE":    3,
+	}
+)
+
+func (x ScanRefusalKind) Enum() *ScanRefusalKind {
+	p := new(ScanRefusalKind)
+	*p = x
+	return p
+}
+
+func (x ScanRefusalKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ScanRefusalKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_tower_hostd_v1_host_proto_enumTypes[0].Descriptor()
+}
+
+func (ScanRefusalKind) Type() protoreflect.EnumType {
+	return &file_tower_hostd_v1_host_proto_enumTypes[0]
+}
+
+func (x ScanRefusalKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ScanRefusalKind.Descriptor instead.
+func (ScanRefusalKind) EnumDescriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{0}
+}
+
 // OutputStream is which output a chunk was written to.
 type OutputStream int32
 
@@ -64,11 +119,11 @@ func (x OutputStream) String() string {
 }
 
 func (OutputStream) Descriptor() protoreflect.EnumDescriptor {
-	return file_tower_hostd_v1_host_proto_enumTypes[0].Descriptor()
+	return file_tower_hostd_v1_host_proto_enumTypes[1].Descriptor()
 }
 
 func (OutputStream) Type() protoreflect.EnumType {
-	return &file_tower_hostd_v1_host_proto_enumTypes[0]
+	return &file_tower_hostd_v1_host_proto_enumTypes[1]
 }
 
 func (x OutputStream) Number() protoreflect.EnumNumber {
@@ -77,7 +132,7 @@ func (x OutputStream) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OutputStream.Descriptor instead.
 func (OutputStream) EnumDescriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{0}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{1}
 }
 
 // Signal is what a process's group can be sent.
@@ -117,11 +172,11 @@ func (x Signal) String() string {
 }
 
 func (Signal) Descriptor() protoreflect.EnumDescriptor {
-	return file_tower_hostd_v1_host_proto_enumTypes[1].Descriptor()
+	return file_tower_hostd_v1_host_proto_enumTypes[2].Descriptor()
 }
 
 func (Signal) Type() protoreflect.EnumType {
-	return &file_tower_hostd_v1_host_proto_enumTypes[1]
+	return &file_tower_hostd_v1_host_proto_enumTypes[2]
 }
 
 func (x Signal) Number() protoreflect.EnumNumber {
@@ -130,7 +185,7 @@ func (x Signal) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Signal.Descriptor instead.
 func (Signal) EnumDescriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{1}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{2}
 }
 
 // Instance names an Instance object of the target.
@@ -843,6 +898,522 @@ func (*CopyResponse) Descriptor() ([]byte, []int) {
 	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{10}
 }
 
+type ScanCopyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Request:
+	//
+	//	*ScanCopyRequest_Start
+	//	*ScanCopyRequest_Pattern
+	Request       isScanCopyRequest_Request `protobuf_oneof:"request"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScanCopyRequest) Reset() {
+	*x = ScanCopyRequest{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScanCopyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScanCopyRequest) ProtoMessage() {}
+
+func (x *ScanCopyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScanCopyRequest.ProtoReflect.Descriptor instead.
+func (*ScanCopyRequest) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ScanCopyRequest) GetRequest() isScanCopyRequest_Request {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+func (x *ScanCopyRequest) GetStart() *ScanCopyStart {
+	if x != nil {
+		if x, ok := x.Request.(*ScanCopyRequest_Start); ok {
+			return x.Start
+		}
+	}
+	return nil
+}
+
+func (x *ScanCopyRequest) GetPattern() *ScanPattern {
+	if x != nil {
+		if x, ok := x.Request.(*ScanCopyRequest_Pattern); ok {
+			return x.Pattern
+		}
+	}
+	return nil
+}
+
+type isScanCopyRequest_Request interface {
+	isScanCopyRequest_Request()
+}
+
+type ScanCopyRequest_Start struct {
+	// The first request, and only it.
+	Start *ScanCopyStart `protobuf:"bytes,1,opt,name=start,proto3,oneof"`
+}
+
+type ScanCopyRequest_Pattern struct {
+	// A pattern scanned for.
+	Pattern *ScanPattern `protobuf:"bytes,2,opt,name=pattern,proto3,oneof"`
+}
+
+func (*ScanCopyRequest_Start) isScanCopyRequest_Request() {}
+
+func (*ScanCopyRequest_Pattern) isScanCopyRequest_Request() {}
+
+// ScanCopyStart says what a scanned copy streams, and where.
+type ScanCopyStart struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	From  *Instance              `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
+	// The command writing the tar to its stdout, and the directory it runs
+	// in.
+	Command []string  `protobuf:"bytes,2,rep,name=command,proto3" json:"command,omitempty"`
+	Dir     string    `protobuf:"bytes,3,opt,name=dir,proto3" json:"dir,omitempty"`
+	To      *Instance `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	// The file the stream is written to, and its mode.
+	Part string `protobuf:"bytes,5,opt,name=part,proto3" json:"part,omitempty"`
+	Mode uint32 `protobuf:"varint,6,opt,name=mode,proto3" json:"mode,omitempty"`
+	// The name the tar holds alone.
+	Base string `protobuf:"bytes,7,opt,name=base,proto3" json:"base,omitempty"`
+	// The most bytes the stream may hold; 0 caps nothing.
+	MaxBytes      int64 `protobuf:"varint,8,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScanCopyStart) Reset() {
+	*x = ScanCopyStart{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScanCopyStart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScanCopyStart) ProtoMessage() {}
+
+func (x *ScanCopyStart) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScanCopyStart.ProtoReflect.Descriptor instead.
+func (*ScanCopyStart) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ScanCopyStart) GetFrom() *Instance {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *ScanCopyStart) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *ScanCopyStart) GetDir() string {
+	if x != nil {
+		return x.Dir
+	}
+	return ""
+}
+
+func (x *ScanCopyStart) GetTo() *Instance {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+func (x *ScanCopyStart) GetPart() string {
+	if x != nil {
+		return x.Part
+	}
+	return ""
+}
+
+func (x *ScanCopyStart) GetMode() uint32 {
+	if x != nil {
+		return x.Mode
+	}
+	return 0
+}
+
+func (x *ScanCopyStart) GetBase() string {
+	if x != nil {
+		return x.Base
+	}
+	return ""
+}
+
+func (x *ScanCopyStart) GetMaxBytes() int64 {
+	if x != nil {
+		return x.MaxBytes
+	}
+	return 0
+}
+
+// ScanPattern is one form of a secret value: a secret itself.
+type ScanPattern struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What a refusal calls the secret: "$NAME" or a path.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The form the value takes here, such as "raw" or "base64".
+	Form string `protobuf:"bytes,2,opt,name=form,proto3" json:"form,omitempty"`
+	// At least 8 bytes.
+	Value []byte `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
+	// A strong pattern stops the stream; a weak one makes it suspect.
+	Strong        bool `protobuf:"varint,4,opt,name=strong,proto3" json:"strong,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScanPattern) Reset() {
+	*x = ScanPattern{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScanPattern) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScanPattern) ProtoMessage() {}
+
+func (x *ScanPattern) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScanPattern.ProtoReflect.Descriptor instead.
+func (*ScanPattern) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ScanPattern) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ScanPattern) GetForm() string {
+	if x != nil {
+		return x.Form
+	}
+	return ""
+}
+
+func (x *ScanPattern) GetValue() []byte {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *ScanPattern) GetStrong() bool {
+	if x != nil {
+		return x.Strong
+	}
+	return false
+}
+
+// ScanCopyResponse is how a scanned copy's stream ended.
+type ScanCopyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How much of the stream the scan read.
+	ScannedBytes int64 `protobuf:"varint,1,opt,name=scanned_bytes,json=scannedBytes,proto3" json:"scanned_bytes,omitempty"`
+	// Why the scan stopped the stream; unset if it did not.
+	Refusal *ScanRefusal `protobuf:"bytes,2,opt,name=refusal,proto3" json:"refusal,omitempty"`
+	// The tar check refused the stream as it streamed.
+	TarRefused bool `protobuf:"varint,3,opt,name=tar_refused,json=tarRefused,proto3" json:"tar_refused,omitempty"`
+	// The tar check refused the stream, as it streamed or once it ended.
+	NotATar bool `protobuf:"varint,4,opt,name=not_a_tar,json=notATar,proto3" json:"not_a_tar,omitempty"`
+	// The command's failure to run, or to pass on the stream's end.
+	SourceError *ProviderError `protobuf:"bytes,5,opt,name=source_error,json=sourceError,proto3" json:"source_error,omitempty"`
+	ExitCode    int32          `protobuf:"varint,6,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	// The command's stderr said "No such file".
+	NoSuchFile bool `protobuf:"varint,7,opt,name=no_such_file,json=noSuchFile,proto3" json:"no_such_file,omitempty"`
+	// The destination's failure, unless it failed as the stream was
+	// stopped, which write_stopped says.
+	WriteError    *ProviderError `protobuf:"bytes,8,opt,name=write_error,json=writeError,proto3" json:"write_error,omitempty"`
+	WriteStopped  bool           `protobuf:"varint,9,opt,name=write_stopped,json=writeStopped,proto3" json:"write_stopped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScanCopyResponse) Reset() {
+	*x = ScanCopyResponse{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScanCopyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScanCopyResponse) ProtoMessage() {}
+
+func (x *ScanCopyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScanCopyResponse.ProtoReflect.Descriptor instead.
+func (*ScanCopyResponse) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ScanCopyResponse) GetScannedBytes() int64 {
+	if x != nil {
+		return x.ScannedBytes
+	}
+	return 0
+}
+
+func (x *ScanCopyResponse) GetRefusal() *ScanRefusal {
+	if x != nil {
+		return x.Refusal
+	}
+	return nil
+}
+
+func (x *ScanCopyResponse) GetTarRefused() bool {
+	if x != nil {
+		return x.TarRefused
+	}
+	return false
+}
+
+func (x *ScanCopyResponse) GetNotATar() bool {
+	if x != nil {
+		return x.NotATar
+	}
+	return false
+}
+
+func (x *ScanCopyResponse) GetSourceError() *ProviderError {
+	if x != nil {
+		return x.SourceError
+	}
+	return nil
+}
+
+func (x *ScanCopyResponse) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *ScanCopyResponse) GetNoSuchFile() bool {
+	if x != nil {
+		return x.NoSuchFile
+	}
+	return false
+}
+
+func (x *ScanCopyResponse) GetWriteError() *ProviderError {
+	if x != nil {
+		return x.WriteError
+	}
+	return nil
+}
+
+func (x *ScanCopyResponse) GetWriteStopped() bool {
+	if x != nil {
+		return x.WriteStopped
+	}
+	return false
+}
+
+// ScanRefusal is why a scan stopped a stream.
+type ScanRefusal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Kind  ScanRefusalKind        `protobuf:"varint,1,opt,name=kind,proto3,enum=tower.hostd.v1.ScanRefusalKind" json:"kind,omitempty"`
+	// The secret's name and the form it was found in, for SECRET_FOUND and
+	// SUSPECT.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Form string `protobuf:"bytes,3,opt,name=form,proto3" json:"form,omitempty"`
+	// The cap passed, for TOO_LARGE.
+	MaxBytes      int64 `protobuf:"varint,4,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScanRefusal) Reset() {
+	*x = ScanRefusal{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScanRefusal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScanRefusal) ProtoMessage() {}
+
+func (x *ScanRefusal) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScanRefusal.ProtoReflect.Descriptor instead.
+func (*ScanRefusal) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ScanRefusal) GetKind() ScanRefusalKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ScanRefusalKind_SCAN_REFUSAL_KIND_UNSPECIFIED
+}
+
+func (x *ScanRefusal) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ScanRefusal) GetForm() string {
+	if x != nil {
+		return x.Form
+	}
+	return ""
+}
+
+func (x *ScanRefusal) GetMaxBytes() int64 {
+	if x != nil {
+		return x.MaxBytes
+	}
+	return 0
+}
+
+// ProviderError is a provider's error carried in an answer, as a failed
+// call's error carries it.
+type ProviderError struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Connect code the call would have failed with.
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
+	// The provider error's kind, empty for none.
+	Kind          string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Message       string `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProviderError) Reset() {
+	*x = ProviderError{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProviderError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProviderError) ProtoMessage() {}
+
+func (x *ProviderError) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProviderError.ProtoReflect.Descriptor instead.
+func (*ProviderError) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ProviderError) GetCode() int32 {
+	if x != nil {
+		return x.Code
+	}
+	return 0
+}
+
+func (x *ProviderError) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ProviderError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type BuildImageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Request:
@@ -856,7 +1427,7 @@ type BuildImageRequest struct {
 
 func (x *BuildImageRequest) Reset() {
 	*x = BuildImageRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[11]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -868,7 +1439,7 @@ func (x *BuildImageRequest) String() string {
 func (*BuildImageRequest) ProtoMessage() {}
 
 func (x *BuildImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[11]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -881,7 +1452,7 @@ func (x *BuildImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildImageRequest.ProtoReflect.Descriptor instead.
 func (*BuildImageRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{11}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *BuildImageRequest) GetRequest() isBuildImageRequest_Request {
@@ -948,7 +1519,7 @@ type BuildImageStart struct {
 
 func (x *BuildImageStart) Reset() {
 	*x = BuildImageStart{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[12]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -960,7 +1531,7 @@ func (x *BuildImageStart) String() string {
 func (*BuildImageStart) ProtoMessage() {}
 
 func (x *BuildImageStart) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[12]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -973,7 +1544,7 @@ func (x *BuildImageStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildImageStart.ProtoReflect.Descriptor instead.
 func (*BuildImageStart) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{12}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *BuildImageStart) GetRepository() string {
@@ -1016,7 +1587,7 @@ type MirrorSource struct {
 
 func (x *MirrorSource) Reset() {
 	*x = MirrorSource{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[13]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1028,7 +1599,7 @@ func (x *MirrorSource) String() string {
 func (*MirrorSource) ProtoMessage() {}
 
 func (x *MirrorSource) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[13]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1041,7 +1612,7 @@ func (x *MirrorSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MirrorSource.ProtoReflect.Descriptor instead.
 func (*MirrorSource) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{13}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *MirrorSource) GetMirror() string {
@@ -1067,7 +1638,7 @@ type ResolveImageRequest struct {
 
 func (x *ResolveImageRequest) Reset() {
 	*x = ResolveImageRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[14]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1079,7 +1650,7 @@ func (x *ResolveImageRequest) String() string {
 func (*ResolveImageRequest) ProtoMessage() {}
 
 func (x *ResolveImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[14]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1092,7 +1663,7 @@ func (x *ResolveImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveImageRequest.ProtoReflect.Descriptor instead.
 func (*ResolveImageRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{14}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ResolveImageRequest) GetRef() string {
@@ -1116,7 +1687,7 @@ type ResolveImageResponse struct {
 
 func (x *ResolveImageResponse) Reset() {
 	*x = ResolveImageResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[15]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1128,7 +1699,7 @@ func (x *ResolveImageResponse) String() string {
 func (*ResolveImageResponse) ProtoMessage() {}
 
 func (x *ResolveImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[15]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1141,7 +1712,7 @@ func (x *ResolveImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveImageResponse.ProtoReflect.Descriptor instead.
 func (*ResolveImageResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{15}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ResolveImageResponse) GetDigest() string {
@@ -1175,7 +1746,7 @@ type BuildImageResponse struct {
 
 func (x *BuildImageResponse) Reset() {
 	*x = BuildImageResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[16]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1187,7 +1758,7 @@ func (x *BuildImageResponse) String() string {
 func (*BuildImageResponse) ProtoMessage() {}
 
 func (x *BuildImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[16]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1200,7 +1771,7 @@ func (x *BuildImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildImageResponse.ProtoReflect.Descriptor instead.
 func (*BuildImageResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{16}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *BuildImageResponse) GetImage() string {
@@ -1219,7 +1790,7 @@ type CaptureRequest struct {
 
 func (x *CaptureRequest) Reset() {
 	*x = CaptureRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[17]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1231,7 +1802,7 @@ func (x *CaptureRequest) String() string {
 func (*CaptureRequest) ProtoMessage() {}
 
 func (x *CaptureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[17]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1244,7 +1815,7 @@ func (x *CaptureRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaptureRequest.ProtoReflect.Descriptor instead.
 func (*CaptureRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{17}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CaptureRequest) GetInstance() *Instance {
@@ -1265,7 +1836,7 @@ type CaptureResponse struct {
 
 func (x *CaptureResponse) Reset() {
 	*x = CaptureResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[18]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1277,7 +1848,7 @@ func (x *CaptureResponse) String() string {
 func (*CaptureResponse) ProtoMessage() {}
 
 func (x *CaptureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[18]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1290,7 +1861,7 @@ func (x *CaptureResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaptureResponse.ProtoReflect.Descriptor instead.
 func (*CaptureResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{18}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CaptureResponse) GetArtifact() string {
@@ -1316,7 +1887,7 @@ type DeleteArtifactRequest struct {
 
 func (x *DeleteArtifactRequest) Reset() {
 	*x = DeleteArtifactRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[19]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1328,7 +1899,7 @@ func (x *DeleteArtifactRequest) String() string {
 func (*DeleteArtifactRequest) ProtoMessage() {}
 
 func (x *DeleteArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[19]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1341,7 +1912,7 @@ func (x *DeleteArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteArtifactRequest.ProtoReflect.Descriptor instead.
 func (*DeleteArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{19}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeleteArtifactRequest) GetArtifact() string {
@@ -1359,7 +1930,7 @@ type DeleteArtifactResponse struct {
 
 func (x *DeleteArtifactResponse) Reset() {
 	*x = DeleteArtifactResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[20]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1371,7 +1942,7 @@ func (x *DeleteArtifactResponse) String() string {
 func (*DeleteArtifactResponse) ProtoMessage() {}
 
 func (x *DeleteArtifactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[20]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1384,7 +1955,7 @@ func (x *DeleteArtifactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteArtifactResponse.ProtoReflect.Descriptor instead.
 func (*DeleteArtifactResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{20}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{26}
 }
 
 type FetchRequest struct {
@@ -1402,7 +1973,7 @@ type FetchRequest struct {
 
 func (x *FetchRequest) Reset() {
 	*x = FetchRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[21]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1414,7 +1985,7 @@ func (x *FetchRequest) String() string {
 func (*FetchRequest) ProtoMessage() {}
 
 func (x *FetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[21]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1427,7 +1998,7 @@ func (x *FetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchRequest.ProtoReflect.Descriptor instead.
 func (*FetchRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{21}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *FetchRequest) GetMirror() string {
@@ -1468,7 +2039,7 @@ type FetchResponse struct {
 
 func (x *FetchResponse) Reset() {
 	*x = FetchResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[22]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1480,7 +2051,7 @@ func (x *FetchResponse) String() string {
 func (*FetchResponse) ProtoMessage() {}
 
 func (x *FetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[22]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1493,7 +2064,7 @@ func (x *FetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchResponse.ProtoReflect.Descriptor instead.
 func (*FetchResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{22}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *FetchResponse) GetHead() string {
@@ -1516,7 +2087,7 @@ type CheckoutRequest struct {
 
 func (x *CheckoutRequest) Reset() {
 	*x = CheckoutRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[23]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1528,7 +2099,7 @@ func (x *CheckoutRequest) String() string {
 func (*CheckoutRequest) ProtoMessage() {}
 
 func (x *CheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[23]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1541,7 +2112,7 @@ func (x *CheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckoutRequest.ProtoReflect.Descriptor instead.
 func (*CheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{23}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CheckoutRequest) GetInstance() *Instance {
@@ -1581,7 +2152,7 @@ type CheckoutResponse struct {
 
 func (x *CheckoutResponse) Reset() {
 	*x = CheckoutResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[24]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1593,7 +2164,7 @@ func (x *CheckoutResponse) String() string {
 func (*CheckoutResponse) ProtoMessage() {}
 
 func (x *CheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[24]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1606,7 +2177,7 @@ func (x *CheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckoutResponse.ProtoReflect.Descriptor instead.
 func (*CheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{24}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CheckoutResponse) GetCommit() string {
@@ -1628,7 +2199,7 @@ type UpdateOriginRequest struct {
 
 func (x *UpdateOriginRequest) Reset() {
 	*x = UpdateOriginRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[25]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1640,7 +2211,7 @@ func (x *UpdateOriginRequest) String() string {
 func (*UpdateOriginRequest) ProtoMessage() {}
 
 func (x *UpdateOriginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[25]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1653,7 +2224,7 @@ func (x *UpdateOriginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOriginRequest.ProtoReflect.Descriptor instead.
 func (*UpdateOriginRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{25}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UpdateOriginRequest) GetInstance() *Instance {
@@ -1685,7 +2256,7 @@ type UpdateOriginResponse struct {
 
 func (x *UpdateOriginResponse) Reset() {
 	*x = UpdateOriginResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[26]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1697,7 +2268,7 @@ func (x *UpdateOriginResponse) String() string {
 func (*UpdateOriginResponse) ProtoMessage() {}
 
 func (x *UpdateOriginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[26]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1710,7 +2281,7 @@ func (x *UpdateOriginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOriginResponse.ProtoReflect.Descriptor instead.
 func (*UpdateOriginResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{26}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{32}
 }
 
 type CommitsBehindRequest struct {
@@ -1724,7 +2295,7 @@ type CommitsBehindRequest struct {
 
 func (x *CommitsBehindRequest) Reset() {
 	*x = CommitsBehindRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[27]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1736,7 +2307,7 @@ func (x *CommitsBehindRequest) String() string {
 func (*CommitsBehindRequest) ProtoMessage() {}
 
 func (x *CommitsBehindRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[27]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1749,7 +2320,7 @@ func (x *CommitsBehindRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitsBehindRequest.ProtoReflect.Descriptor instead.
 func (*CommitsBehindRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{27}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *CommitsBehindRequest) GetMirror() string {
@@ -1782,7 +2353,7 @@ type CommitsBehindResponse struct {
 
 func (x *CommitsBehindResponse) Reset() {
 	*x = CommitsBehindResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[28]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1794,7 +2365,7 @@ func (x *CommitsBehindResponse) String() string {
 func (*CommitsBehindResponse) ProtoMessage() {}
 
 func (x *CommitsBehindResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[28]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1807,7 +2378,7 @@ func (x *CommitsBehindResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitsBehindResponse.ProtoReflect.Descriptor instead.
 func (*CommitsBehindResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{28}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CommitsBehindResponse) GetCommits() int32 {
@@ -1830,7 +2401,7 @@ type ReadMirrorRequest struct {
 
 func (x *ReadMirrorRequest) Reset() {
 	*x = ReadMirrorRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[29]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1842,7 +2413,7 @@ func (x *ReadMirrorRequest) String() string {
 func (*ReadMirrorRequest) ProtoMessage() {}
 
 func (x *ReadMirrorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[29]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1855,7 +2426,7 @@ func (x *ReadMirrorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadMirrorRequest.ProtoReflect.Descriptor instead.
 func (*ReadMirrorRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{29}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ReadMirrorRequest) GetSource() *MirrorSource {
@@ -1891,7 +2462,7 @@ type ReadMirrorResponse struct {
 
 func (x *ReadMirrorResponse) Reset() {
 	*x = ReadMirrorResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[30]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1903,7 +2474,7 @@ func (x *ReadMirrorResponse) String() string {
 func (*ReadMirrorResponse) ProtoMessage() {}
 
 func (x *ReadMirrorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[30]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1916,7 +2487,7 @@ func (x *ReadMirrorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadMirrorResponse.ProtoReflect.Descriptor instead.
 func (*ReadMirrorResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{30}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ReadMirrorResponse) GetCommit() string {
@@ -1948,7 +2519,7 @@ type MirrorEntry struct {
 
 func (x *MirrorEntry) Reset() {
 	*x = MirrorEntry{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[31]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1960,7 +2531,7 @@ func (x *MirrorEntry) String() string {
 func (*MirrorEntry) ProtoMessage() {}
 
 func (x *MirrorEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[31]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1973,7 +2544,7 @@ func (x *MirrorEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MirrorEntry.ProtoReflect.Descriptor instead.
 func (*MirrorEntry) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{31}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *MirrorEntry) GetObject() string {
@@ -2026,7 +2597,7 @@ type PushRequest struct {
 
 func (x *PushRequest) Reset() {
 	*x = PushRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[32]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2038,7 +2609,7 @@ func (x *PushRequest) String() string {
 func (*PushRequest) ProtoMessage() {}
 
 func (x *PushRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[32]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2051,7 +2622,7 @@ func (x *PushRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushRequest.ProtoReflect.Descriptor instead.
 func (*PushRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{32}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *PushRequest) GetInstance() *Instance {
@@ -2118,7 +2689,7 @@ type PushResponse struct {
 
 func (x *PushResponse) Reset() {
 	*x = PushResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[33]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2130,7 +2701,7 @@ func (x *PushResponse) String() string {
 func (*PushResponse) ProtoMessage() {}
 
 func (x *PushResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[33]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2143,7 +2714,7 @@ func (x *PushResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushResponse.ProtoReflect.Descriptor instead.
 func (*PushResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{33}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{39}
 }
 
 type TicketRequest struct {
@@ -2156,7 +2727,7 @@ type TicketRequest struct {
 
 func (x *TicketRequest) Reset() {
 	*x = TicketRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[34]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2168,7 +2739,7 @@ func (x *TicketRequest) String() string {
 func (*TicketRequest) ProtoMessage() {}
 
 func (x *TicketRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[34]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2181,7 +2752,7 @@ func (x *TicketRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TicketRequest.ProtoReflect.Descriptor instead.
 func (*TicketRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{34}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *TicketRequest) GetInstance() *Instance {
@@ -2209,7 +2780,7 @@ type JoinTailnetRequest struct {
 
 func (x *JoinTailnetRequest) Reset() {
 	*x = JoinTailnetRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[35]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2221,7 +2792,7 @@ func (x *JoinTailnetRequest) String() string {
 func (*JoinTailnetRequest) ProtoMessage() {}
 
 func (x *JoinTailnetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[35]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2234,7 +2805,7 @@ func (x *JoinTailnetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinTailnetRequest.ProtoReflect.Descriptor instead.
 func (*JoinTailnetRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{35}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *JoinTailnetRequest) GetInstance() *Instance {
@@ -2259,7 +2830,7 @@ type JoinTailnetResponse struct {
 
 func (x *JoinTailnetResponse) Reset() {
 	*x = JoinTailnetResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[36]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2271,7 +2842,7 @@ func (x *JoinTailnetResponse) String() string {
 func (*JoinTailnetResponse) ProtoMessage() {}
 
 func (x *JoinTailnetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[36]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2284,7 +2855,7 @@ func (x *JoinTailnetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinTailnetResponse.ProtoReflect.Descriptor instead.
 func (*JoinTailnetResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{36}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{42}
 }
 
 type StartProcessRequest struct {
@@ -2305,7 +2876,7 @@ type StartProcessRequest struct {
 
 func (x *StartProcessRequest) Reset() {
 	*x = StartProcessRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[37]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2317,7 +2888,7 @@ func (x *StartProcessRequest) String() string {
 func (*StartProcessRequest) ProtoMessage() {}
 
 func (x *StartProcessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[37]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2330,7 +2901,7 @@ func (x *StartProcessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartProcessRequest.ProtoReflect.Descriptor instead.
 func (*StartProcessRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{37}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *StartProcessRequest) GetInstance() *Instance {
@@ -2378,7 +2949,7 @@ type StartProcessResponse struct {
 
 func (x *StartProcessResponse) Reset() {
 	*x = StartProcessResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[38]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2390,7 +2961,7 @@ func (x *StartProcessResponse) String() string {
 func (*StartProcessResponse) ProtoMessage() {}
 
 func (x *StartProcessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[38]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2403,7 +2974,7 @@ func (x *StartProcessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartProcessResponse.ProtoReflect.Descriptor instead.
 func (*StartProcessResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{38}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *StartProcessResponse) GetProcess() string {
@@ -2425,7 +2996,7 @@ type AttachProcessRequest struct {
 
 func (x *AttachProcessRequest) Reset() {
 	*x = AttachProcessRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[39]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2437,7 +3008,7 @@ func (x *AttachProcessRequest) String() string {
 func (*AttachProcessRequest) ProtoMessage() {}
 
 func (x *AttachProcessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[39]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2450,7 +3021,7 @@ func (x *AttachProcessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachProcessRequest.ProtoReflect.Descriptor instead.
 func (*AttachProcessRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{39}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *AttachProcessRequest) GetInstance() *Instance {
@@ -2494,7 +3065,7 @@ type AttachProcessResponse struct {
 
 func (x *AttachProcessResponse) Reset() {
 	*x = AttachProcessResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[40]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2506,7 +3077,7 @@ func (x *AttachProcessResponse) String() string {
 func (*AttachProcessResponse) ProtoMessage() {}
 
 func (x *AttachProcessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[40]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2519,7 +3090,7 @@ func (x *AttachProcessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachProcessResponse.ProtoReflect.Descriptor instead.
 func (*AttachProcessResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{40}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *AttachProcessResponse) GetResponse() isAttachProcessResponse_Response {
@@ -2577,7 +3148,7 @@ type ProcessOutput struct {
 
 func (x *ProcessOutput) Reset() {
 	*x = ProcessOutput{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[41]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2589,7 +3160,7 @@ func (x *ProcessOutput) String() string {
 func (*ProcessOutput) ProtoMessage() {}
 
 func (x *ProcessOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[41]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2602,7 +3173,7 @@ func (x *ProcessOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessOutput.ProtoReflect.Descriptor instead.
 func (*ProcessOutput) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{41}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ProcessOutput) GetStream() OutputStream {
@@ -2641,7 +3212,7 @@ type ProcessEnd struct {
 
 func (x *ProcessEnd) Reset() {
 	*x = ProcessEnd{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[42]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2653,7 +3224,7 @@ func (x *ProcessEnd) String() string {
 func (*ProcessEnd) ProtoMessage() {}
 
 func (x *ProcessEnd) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[42]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2666,7 +3237,7 @@ func (x *ProcessEnd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessEnd.ProtoReflect.Descriptor instead.
 func (*ProcessEnd) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{42}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ProcessEnd) GetHeldFrom() int64 {
@@ -2703,7 +3274,7 @@ type ProcessExit struct {
 
 func (x *ProcessExit) Reset() {
 	*x = ProcessExit{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[43]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2715,7 +3286,7 @@ func (x *ProcessExit) String() string {
 func (*ProcessExit) ProtoMessage() {}
 
 func (x *ProcessExit) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[43]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2728,7 +3299,7 @@ func (x *ProcessExit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessExit.ProtoReflect.Descriptor instead.
 func (*ProcessExit) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{43}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ProcessExit) GetCode() int32 {
@@ -2756,7 +3327,7 @@ type SignalProcessRequest struct {
 
 func (x *SignalProcessRequest) Reset() {
 	*x = SignalProcessRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[44]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2768,7 +3339,7 @@ func (x *SignalProcessRequest) String() string {
 func (*SignalProcessRequest) ProtoMessage() {}
 
 func (x *SignalProcessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[44]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2781,7 +3352,7 @@ func (x *SignalProcessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignalProcessRequest.ProtoReflect.Descriptor instead.
 func (*SignalProcessRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{44}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *SignalProcessRequest) GetInstance() *Instance {
@@ -2813,7 +3384,7 @@ type SignalProcessResponse struct {
 
 func (x *SignalProcessResponse) Reset() {
 	*x = SignalProcessResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[45]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2825,7 +3396,7 @@ func (x *SignalProcessResponse) String() string {
 func (*SignalProcessResponse) ProtoMessage() {}
 
 func (x *SignalProcessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[45]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2838,7 +3409,7 @@ func (x *SignalProcessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignalProcessResponse.ProtoReflect.Descriptor instead.
 func (*SignalProcessResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{45}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{51}
 }
 
 type ListProcessesRequest struct {
@@ -2850,7 +3421,7 @@ type ListProcessesRequest struct {
 
 func (x *ListProcessesRequest) Reset() {
 	*x = ListProcessesRequest{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[46]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2862,7 +3433,7 @@ func (x *ListProcessesRequest) String() string {
 func (*ListProcessesRequest) ProtoMessage() {}
 
 func (x *ListProcessesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[46]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2875,7 +3446,7 @@ func (x *ListProcessesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProcessesRequest.ProtoReflect.Descriptor instead.
 func (*ListProcessesRequest) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{46}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ListProcessesRequest) GetInstance() *Instance {
@@ -2894,7 +3465,7 @@ type ListProcessesResponse struct {
 
 func (x *ListProcessesResponse) Reset() {
 	*x = ListProcessesResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[47]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2906,7 +3477,7 @@ func (x *ListProcessesResponse) String() string {
 func (*ListProcessesResponse) ProtoMessage() {}
 
 func (x *ListProcessesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[47]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2919,7 +3490,7 @@ func (x *ListProcessesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProcessesResponse.ProtoReflect.Descriptor instead.
 func (*ListProcessesResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{47}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ListProcessesResponse) GetProcesses() []*Process {
@@ -2944,7 +3515,7 @@ type Process struct {
 
 func (x *Process) Reset() {
 	*x = Process{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[48]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2956,7 +3527,7 @@ func (x *Process) String() string {
 func (*Process) ProtoMessage() {}
 
 func (x *Process) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[48]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2969,7 +3540,7 @@ func (x *Process) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Process.ProtoReflect.Descriptor instead.
 func (*Process) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{48}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *Process) GetProcess() string {
@@ -3019,7 +3590,7 @@ type TicketResponse struct {
 
 func (x *TicketResponse) Reset() {
 	*x = TicketResponse{}
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[49]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3031,7 +3602,7 @@ func (x *TicketResponse) String() string {
 func (*TicketResponse) ProtoMessage() {}
 
 func (x *TicketResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_hostd_v1_host_proto_msgTypes[49]
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3044,7 +3615,7 @@ func (x *TicketResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TicketResponse.ProtoReflect.Descriptor instead.
 func (*TicketResponse) Descriptor() ([]byte, []int) {
-	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{49}
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *TicketResponse) GetUrl() string {
@@ -3108,7 +3679,47 @@ const file_tower_hostd_v1_host_proto_rawDesc = "" +
 	"\tfrom_path\x18\x02 \x01(\tR\bfromPath\x12(\n" +
 	"\x02to\x18\x03 \x01(\v2\x18.tower.hostd.v1.InstanceR\x02to\x12\x17\n" +
 	"\ato_path\x18\x04 \x01(\tR\x06toPath\"\x0e\n" +
-	"\fCopyResponse\"s\n" +
+	"\fCopyResponse\"\x8c\x01\n" +
+	"\x0fScanCopyRequest\x125\n" +
+	"\x05start\x18\x01 \x01(\v2\x1d.tower.hostd.v1.ScanCopyStartH\x00R\x05start\x127\n" +
+	"\apattern\x18\x02 \x01(\v2\x1b.tower.hostd.v1.ScanPatternH\x00R\apatternB\t\n" +
+	"\arequest\"\xec\x01\n" +
+	"\rScanCopyStart\x12,\n" +
+	"\x04from\x18\x01 \x01(\v2\x18.tower.hostd.v1.InstanceR\x04from\x12\x18\n" +
+	"\acommand\x18\x02 \x03(\tR\acommand\x12\x10\n" +
+	"\x03dir\x18\x03 \x01(\tR\x03dir\x12(\n" +
+	"\x02to\x18\x04 \x01(\v2\x18.tower.hostd.v1.InstanceR\x02to\x12\x12\n" +
+	"\x04part\x18\x05 \x01(\tR\x04part\x12\x12\n" +
+	"\x04mode\x18\x06 \x01(\rR\x04mode\x12\x12\n" +
+	"\x04base\x18\a \x01(\tR\x04base\x12\x1b\n" +
+	"\tmax_bytes\x18\b \x01(\x03R\bmaxBytes\"c\n" +
+	"\vScanPattern\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04form\x18\x02 \x01(\tR\x04form\x12\x14\n" +
+	"\x05value\x18\x03 \x01(\fR\x05value\x12\x16\n" +
+	"\x06strong\x18\x04 \x01(\bR\x06strong\"\x91\x03\n" +
+	"\x10ScanCopyResponse\x12#\n" +
+	"\rscanned_bytes\x18\x01 \x01(\x03R\fscannedBytes\x125\n" +
+	"\arefusal\x18\x02 \x01(\v2\x1b.tower.hostd.v1.ScanRefusalR\arefusal\x12\x1f\n" +
+	"\vtar_refused\x18\x03 \x01(\bR\n" +
+	"tarRefused\x12\x1a\n" +
+	"\tnot_a_tar\x18\x04 \x01(\bR\anotATar\x12@\n" +
+	"\fsource_error\x18\x05 \x01(\v2\x1d.tower.hostd.v1.ProviderErrorR\vsourceError\x12\x1b\n" +
+	"\texit_code\x18\x06 \x01(\x05R\bexitCode\x12 \n" +
+	"\fno_such_file\x18\a \x01(\bR\n" +
+	"noSuchFile\x12>\n" +
+	"\vwrite_error\x18\b \x01(\v2\x1d.tower.hostd.v1.ProviderErrorR\n" +
+	"writeError\x12#\n" +
+	"\rwrite_stopped\x18\t \x01(\bR\fwriteStopped\"\x87\x01\n" +
+	"\vScanRefusal\x123\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x1f.tower.hostd.v1.ScanRefusalKindR\x04kind\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04form\x18\x03 \x01(\tR\x04form\x12\x1b\n" +
+	"\tmax_bytes\x18\x04 \x01(\x03R\bmaxBytes\"Q\n" +
+	"\rProviderError\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"s\n" +
 	"\x11BuildImageRequest\x127\n" +
 	"\x05start\x18\x01 \x01(\v2\x1f.tower.hostd.v1.BuildImageStartH\x00R\x05start\x12\x1a\n" +
 	"\acontext\x18\x02 \x01(\fH\x00R\acontextB\t\n" +
@@ -3251,7 +3862,12 @@ const file_tower_hostd_v1_host_proto_rawDesc = "" +
 	"\x0eTicketResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12;\n" +
 	"\vexpire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expireTime*a\n" +
+	"expireTime*\x98\x01\n" +
+	"\x0fScanRefusalKind\x12!\n" +
+	"\x1dSCAN_REFUSAL_KIND_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eSCAN_REFUSAL_KIND_SECRET_FOUND\x10\x01\x12\x1d\n" +
+	"\x19SCAN_REFUSAL_KIND_SUSPECT\x10\x02\x12\x1f\n" +
+	"\x1bSCAN_REFUSAL_KIND_TOO_LARGE\x10\x03*a\n" +
 	"\fOutputStream\x12\x1d\n" +
 	"\x19OUTPUT_STREAM_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14OUTPUT_STREAM_STDOUT\x10\x01\x12\x18\n" +
@@ -3261,12 +3877,13 @@ const file_tower_hostd_v1_host_proto_rawDesc = "" +
 	"\vSIGNAL_TERM\x10\x01\x12\x0f\n" +
 	"\vSIGNAL_KILL\x10\x02\x12\x0e\n" +
 	"\n" +
-	"SIGNAL_INT\x10\x032\x99\r\n" +
+	"SIGNAL_INT\x10\x032\xea\r\n" +
 	"\vHostService\x12E\n" +
 	"\x04Exec\x12\x1b.tower.hostd.v1.ExecRequest\x1a\x1c.tower.hostd.v1.ExecResponse(\x010\x01\x12O\n" +
 	"\bReadFile\x12\x1f.tower.hostd.v1.ReadFileRequest\x1a .tower.hostd.v1.ReadFileResponse0\x01\x12R\n" +
 	"\tWriteFile\x12 .tower.hostd.v1.WriteFileRequest\x1a!.tower.hostd.v1.WriteFileResponse(\x01\x12A\n" +
-	"\x04Copy\x12\x1b.tower.hostd.v1.CopyRequest\x1a\x1c.tower.hostd.v1.CopyResponse\x12U\n" +
+	"\x04Copy\x12\x1b.tower.hostd.v1.CopyRequest\x1a\x1c.tower.hostd.v1.CopyResponse\x12O\n" +
+	"\bScanCopy\x12\x1f.tower.hostd.v1.ScanCopyRequest\x1a .tower.hostd.v1.ScanCopyResponse(\x01\x12U\n" +
 	"\n" +
 	"BuildImage\x12!.tower.hostd.v1.BuildImageRequest\x1a\".tower.hostd.v1.BuildImageResponse(\x01\x12Y\n" +
 	"\fResolveImage\x12#.tower.hostd.v1.ResolveImageRequest\x1a$.tower.hostd.v1.ResolveImageResponse\x12J\n" +
@@ -3299,146 +3916,163 @@ func file_tower_hostd_v1_host_proto_rawDescGZIP() []byte {
 	return file_tower_hostd_v1_host_proto_rawDescData
 }
 
-var file_tower_hostd_v1_host_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_tower_hostd_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
+var file_tower_hostd_v1_host_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_tower_hostd_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
 var file_tower_hostd_v1_host_proto_goTypes = []any{
-	(OutputStream)(0),              // 0: tower.hostd.v1.OutputStream
-	(Signal)(0),                    // 1: tower.hostd.v1.Signal
-	(*Instance)(nil),               // 2: tower.hostd.v1.Instance
-	(*ExecRequest)(nil),            // 3: tower.hostd.v1.ExecRequest
-	(*ExecStart)(nil),              // 4: tower.hostd.v1.ExecStart
-	(*ExecResponse)(nil),           // 5: tower.hostd.v1.ExecResponse
-	(*ReadFileRequest)(nil),        // 6: tower.hostd.v1.ReadFileRequest
-	(*ReadFileResponse)(nil),       // 7: tower.hostd.v1.ReadFileResponse
-	(*WriteFileRequest)(nil),       // 8: tower.hostd.v1.WriteFileRequest
-	(*WriteFileStart)(nil),         // 9: tower.hostd.v1.WriteFileStart
-	(*WriteFileResponse)(nil),      // 10: tower.hostd.v1.WriteFileResponse
-	(*CopyRequest)(nil),            // 11: tower.hostd.v1.CopyRequest
-	(*CopyResponse)(nil),           // 12: tower.hostd.v1.CopyResponse
-	(*BuildImageRequest)(nil),      // 13: tower.hostd.v1.BuildImageRequest
-	(*BuildImageStart)(nil),        // 14: tower.hostd.v1.BuildImageStart
-	(*MirrorSource)(nil),           // 15: tower.hostd.v1.MirrorSource
-	(*ResolveImageRequest)(nil),    // 16: tower.hostd.v1.ResolveImageRequest
-	(*ResolveImageResponse)(nil),   // 17: tower.hostd.v1.ResolveImageResponse
-	(*BuildImageResponse)(nil),     // 18: tower.hostd.v1.BuildImageResponse
-	(*CaptureRequest)(nil),         // 19: tower.hostd.v1.CaptureRequest
-	(*CaptureResponse)(nil),        // 20: tower.hostd.v1.CaptureResponse
-	(*DeleteArtifactRequest)(nil),  // 21: tower.hostd.v1.DeleteArtifactRequest
-	(*DeleteArtifactResponse)(nil), // 22: tower.hostd.v1.DeleteArtifactResponse
-	(*FetchRequest)(nil),           // 23: tower.hostd.v1.FetchRequest
-	(*FetchResponse)(nil),          // 24: tower.hostd.v1.FetchResponse
-	(*CheckoutRequest)(nil),        // 25: tower.hostd.v1.CheckoutRequest
-	(*CheckoutResponse)(nil),       // 26: tower.hostd.v1.CheckoutResponse
-	(*UpdateOriginRequest)(nil),    // 27: tower.hostd.v1.UpdateOriginRequest
-	(*UpdateOriginResponse)(nil),   // 28: tower.hostd.v1.UpdateOriginResponse
-	(*CommitsBehindRequest)(nil),   // 29: tower.hostd.v1.CommitsBehindRequest
-	(*CommitsBehindResponse)(nil),  // 30: tower.hostd.v1.CommitsBehindResponse
-	(*ReadMirrorRequest)(nil),      // 31: tower.hostd.v1.ReadMirrorRequest
-	(*ReadMirrorResponse)(nil),     // 32: tower.hostd.v1.ReadMirrorResponse
-	(*MirrorEntry)(nil),            // 33: tower.hostd.v1.MirrorEntry
-	(*PushRequest)(nil),            // 34: tower.hostd.v1.PushRequest
-	(*PushResponse)(nil),           // 35: tower.hostd.v1.PushResponse
-	(*TicketRequest)(nil),          // 36: tower.hostd.v1.TicketRequest
-	(*JoinTailnetRequest)(nil),     // 37: tower.hostd.v1.JoinTailnetRequest
-	(*JoinTailnetResponse)(nil),    // 38: tower.hostd.v1.JoinTailnetResponse
-	(*StartProcessRequest)(nil),    // 39: tower.hostd.v1.StartProcessRequest
-	(*StartProcessResponse)(nil),   // 40: tower.hostd.v1.StartProcessResponse
-	(*AttachProcessRequest)(nil),   // 41: tower.hostd.v1.AttachProcessRequest
-	(*AttachProcessResponse)(nil),  // 42: tower.hostd.v1.AttachProcessResponse
-	(*ProcessOutput)(nil),          // 43: tower.hostd.v1.ProcessOutput
-	(*ProcessEnd)(nil),             // 44: tower.hostd.v1.ProcessEnd
-	(*ProcessExit)(nil),            // 45: tower.hostd.v1.ProcessExit
-	(*SignalProcessRequest)(nil),   // 46: tower.hostd.v1.SignalProcessRequest
-	(*SignalProcessResponse)(nil),  // 47: tower.hostd.v1.SignalProcessResponse
-	(*ListProcessesRequest)(nil),   // 48: tower.hostd.v1.ListProcessesRequest
-	(*ListProcessesResponse)(nil),  // 49: tower.hostd.v1.ListProcessesResponse
-	(*Process)(nil),                // 50: tower.hostd.v1.Process
-	(*TicketResponse)(nil),         // 51: tower.hostd.v1.TicketResponse
-	nil,                            // 52: tower.hostd.v1.ExecStart.EnvEntry
-	nil,                            // 53: tower.hostd.v1.ReadMirrorResponse.EntriesEntry
-	nil,                            // 54: tower.hostd.v1.StartProcessRequest.EnvEntry
-	(*timestamppb.Timestamp)(nil),  // 55: google.protobuf.Timestamp
+	(ScanRefusalKind)(0),           // 0: tower.hostd.v1.ScanRefusalKind
+	(OutputStream)(0),              // 1: tower.hostd.v1.OutputStream
+	(Signal)(0),                    // 2: tower.hostd.v1.Signal
+	(*Instance)(nil),               // 3: tower.hostd.v1.Instance
+	(*ExecRequest)(nil),            // 4: tower.hostd.v1.ExecRequest
+	(*ExecStart)(nil),              // 5: tower.hostd.v1.ExecStart
+	(*ExecResponse)(nil),           // 6: tower.hostd.v1.ExecResponse
+	(*ReadFileRequest)(nil),        // 7: tower.hostd.v1.ReadFileRequest
+	(*ReadFileResponse)(nil),       // 8: tower.hostd.v1.ReadFileResponse
+	(*WriteFileRequest)(nil),       // 9: tower.hostd.v1.WriteFileRequest
+	(*WriteFileStart)(nil),         // 10: tower.hostd.v1.WriteFileStart
+	(*WriteFileResponse)(nil),      // 11: tower.hostd.v1.WriteFileResponse
+	(*CopyRequest)(nil),            // 12: tower.hostd.v1.CopyRequest
+	(*CopyResponse)(nil),           // 13: tower.hostd.v1.CopyResponse
+	(*ScanCopyRequest)(nil),        // 14: tower.hostd.v1.ScanCopyRequest
+	(*ScanCopyStart)(nil),          // 15: tower.hostd.v1.ScanCopyStart
+	(*ScanPattern)(nil),            // 16: tower.hostd.v1.ScanPattern
+	(*ScanCopyResponse)(nil),       // 17: tower.hostd.v1.ScanCopyResponse
+	(*ScanRefusal)(nil),            // 18: tower.hostd.v1.ScanRefusal
+	(*ProviderError)(nil),          // 19: tower.hostd.v1.ProviderError
+	(*BuildImageRequest)(nil),      // 20: tower.hostd.v1.BuildImageRequest
+	(*BuildImageStart)(nil),        // 21: tower.hostd.v1.BuildImageStart
+	(*MirrorSource)(nil),           // 22: tower.hostd.v1.MirrorSource
+	(*ResolveImageRequest)(nil),    // 23: tower.hostd.v1.ResolveImageRequest
+	(*ResolveImageResponse)(nil),   // 24: tower.hostd.v1.ResolveImageResponse
+	(*BuildImageResponse)(nil),     // 25: tower.hostd.v1.BuildImageResponse
+	(*CaptureRequest)(nil),         // 26: tower.hostd.v1.CaptureRequest
+	(*CaptureResponse)(nil),        // 27: tower.hostd.v1.CaptureResponse
+	(*DeleteArtifactRequest)(nil),  // 28: tower.hostd.v1.DeleteArtifactRequest
+	(*DeleteArtifactResponse)(nil), // 29: tower.hostd.v1.DeleteArtifactResponse
+	(*FetchRequest)(nil),           // 30: tower.hostd.v1.FetchRequest
+	(*FetchResponse)(nil),          // 31: tower.hostd.v1.FetchResponse
+	(*CheckoutRequest)(nil),        // 32: tower.hostd.v1.CheckoutRequest
+	(*CheckoutResponse)(nil),       // 33: tower.hostd.v1.CheckoutResponse
+	(*UpdateOriginRequest)(nil),    // 34: tower.hostd.v1.UpdateOriginRequest
+	(*UpdateOriginResponse)(nil),   // 35: tower.hostd.v1.UpdateOriginResponse
+	(*CommitsBehindRequest)(nil),   // 36: tower.hostd.v1.CommitsBehindRequest
+	(*CommitsBehindResponse)(nil),  // 37: tower.hostd.v1.CommitsBehindResponse
+	(*ReadMirrorRequest)(nil),      // 38: tower.hostd.v1.ReadMirrorRequest
+	(*ReadMirrorResponse)(nil),     // 39: tower.hostd.v1.ReadMirrorResponse
+	(*MirrorEntry)(nil),            // 40: tower.hostd.v1.MirrorEntry
+	(*PushRequest)(nil),            // 41: tower.hostd.v1.PushRequest
+	(*PushResponse)(nil),           // 42: tower.hostd.v1.PushResponse
+	(*TicketRequest)(nil),          // 43: tower.hostd.v1.TicketRequest
+	(*JoinTailnetRequest)(nil),     // 44: tower.hostd.v1.JoinTailnetRequest
+	(*JoinTailnetResponse)(nil),    // 45: tower.hostd.v1.JoinTailnetResponse
+	(*StartProcessRequest)(nil),    // 46: tower.hostd.v1.StartProcessRequest
+	(*StartProcessResponse)(nil),   // 47: tower.hostd.v1.StartProcessResponse
+	(*AttachProcessRequest)(nil),   // 48: tower.hostd.v1.AttachProcessRequest
+	(*AttachProcessResponse)(nil),  // 49: tower.hostd.v1.AttachProcessResponse
+	(*ProcessOutput)(nil),          // 50: tower.hostd.v1.ProcessOutput
+	(*ProcessEnd)(nil),             // 51: tower.hostd.v1.ProcessEnd
+	(*ProcessExit)(nil),            // 52: tower.hostd.v1.ProcessExit
+	(*SignalProcessRequest)(nil),   // 53: tower.hostd.v1.SignalProcessRequest
+	(*SignalProcessResponse)(nil),  // 54: tower.hostd.v1.SignalProcessResponse
+	(*ListProcessesRequest)(nil),   // 55: tower.hostd.v1.ListProcessesRequest
+	(*ListProcessesResponse)(nil),  // 56: tower.hostd.v1.ListProcessesResponse
+	(*Process)(nil),                // 57: tower.hostd.v1.Process
+	(*TicketResponse)(nil),         // 58: tower.hostd.v1.TicketResponse
+	nil,                            // 59: tower.hostd.v1.ExecStart.EnvEntry
+	nil,                            // 60: tower.hostd.v1.ReadMirrorResponse.EntriesEntry
+	nil,                            // 61: tower.hostd.v1.StartProcessRequest.EnvEntry
+	(*timestamppb.Timestamp)(nil),  // 62: google.protobuf.Timestamp
 }
 var file_tower_hostd_v1_host_proto_depIdxs = []int32{
-	4,  // 0: tower.hostd.v1.ExecRequest.start:type_name -> tower.hostd.v1.ExecStart
-	2,  // 1: tower.hostd.v1.ExecStart.instance:type_name -> tower.hostd.v1.Instance
-	52, // 2: tower.hostd.v1.ExecStart.env:type_name -> tower.hostd.v1.ExecStart.EnvEntry
-	2,  // 3: tower.hostd.v1.ReadFileRequest.instance:type_name -> tower.hostd.v1.Instance
-	9,  // 4: tower.hostd.v1.WriteFileRequest.start:type_name -> tower.hostd.v1.WriteFileStart
-	2,  // 5: tower.hostd.v1.WriteFileStart.instance:type_name -> tower.hostd.v1.Instance
-	2,  // 6: tower.hostd.v1.CopyRequest.from:type_name -> tower.hostd.v1.Instance
-	2,  // 7: tower.hostd.v1.CopyRequest.to:type_name -> tower.hostd.v1.Instance
-	14, // 8: tower.hostd.v1.BuildImageRequest.start:type_name -> tower.hostd.v1.BuildImageStart
-	15, // 9: tower.hostd.v1.BuildImageStart.mirror:type_name -> tower.hostd.v1.MirrorSource
-	2,  // 10: tower.hostd.v1.CaptureRequest.instance:type_name -> tower.hostd.v1.Instance
-	2,  // 11: tower.hostd.v1.CheckoutRequest.instance:type_name -> tower.hostd.v1.Instance
-	2,  // 12: tower.hostd.v1.UpdateOriginRequest.instance:type_name -> tower.hostd.v1.Instance
-	15, // 13: tower.hostd.v1.ReadMirrorRequest.source:type_name -> tower.hostd.v1.MirrorSource
-	53, // 14: tower.hostd.v1.ReadMirrorResponse.entries:type_name -> tower.hostd.v1.ReadMirrorResponse.EntriesEntry
-	2,  // 15: tower.hostd.v1.PushRequest.instance:type_name -> tower.hostd.v1.Instance
-	2,  // 16: tower.hostd.v1.TicketRequest.instance:type_name -> tower.hostd.v1.Instance
-	2,  // 17: tower.hostd.v1.JoinTailnetRequest.instance:type_name -> tower.hostd.v1.Instance
-	2,  // 18: tower.hostd.v1.StartProcessRequest.instance:type_name -> tower.hostd.v1.Instance
-	54, // 19: tower.hostd.v1.StartProcessRequest.env:type_name -> tower.hostd.v1.StartProcessRequest.EnvEntry
-	2,  // 20: tower.hostd.v1.AttachProcessRequest.instance:type_name -> tower.hostd.v1.Instance
-	43, // 21: tower.hostd.v1.AttachProcessResponse.output:type_name -> tower.hostd.v1.ProcessOutput
-	44, // 22: tower.hostd.v1.AttachProcessResponse.end:type_name -> tower.hostd.v1.ProcessEnd
-	0,  // 23: tower.hostd.v1.ProcessOutput.stream:type_name -> tower.hostd.v1.OutputStream
-	45, // 24: tower.hostd.v1.ProcessEnd.exit:type_name -> tower.hostd.v1.ProcessExit
-	1,  // 25: tower.hostd.v1.ProcessExit.signal:type_name -> tower.hostd.v1.Signal
-	2,  // 26: tower.hostd.v1.SignalProcessRequest.instance:type_name -> tower.hostd.v1.Instance
-	1,  // 27: tower.hostd.v1.SignalProcessRequest.signal:type_name -> tower.hostd.v1.Signal
-	2,  // 28: tower.hostd.v1.ListProcessesRequest.instance:type_name -> tower.hostd.v1.Instance
-	50, // 29: tower.hostd.v1.ListProcessesResponse.processes:type_name -> tower.hostd.v1.Process
-	55, // 30: tower.hostd.v1.Process.start_time:type_name -> google.protobuf.Timestamp
-	45, // 31: tower.hostd.v1.Process.exit:type_name -> tower.hostd.v1.ProcessExit
-	55, // 32: tower.hostd.v1.TicketResponse.expire_time:type_name -> google.protobuf.Timestamp
-	33, // 33: tower.hostd.v1.ReadMirrorResponse.EntriesEntry.value:type_name -> tower.hostd.v1.MirrorEntry
-	3,  // 34: tower.hostd.v1.HostService.Exec:input_type -> tower.hostd.v1.ExecRequest
-	6,  // 35: tower.hostd.v1.HostService.ReadFile:input_type -> tower.hostd.v1.ReadFileRequest
-	8,  // 36: tower.hostd.v1.HostService.WriteFile:input_type -> tower.hostd.v1.WriteFileRequest
-	11, // 37: tower.hostd.v1.HostService.Copy:input_type -> tower.hostd.v1.CopyRequest
-	13, // 38: tower.hostd.v1.HostService.BuildImage:input_type -> tower.hostd.v1.BuildImageRequest
-	16, // 39: tower.hostd.v1.HostService.ResolveImage:input_type -> tower.hostd.v1.ResolveImageRequest
-	19, // 40: tower.hostd.v1.HostService.Capture:input_type -> tower.hostd.v1.CaptureRequest
-	21, // 41: tower.hostd.v1.HostService.DeleteArtifact:input_type -> tower.hostd.v1.DeleteArtifactRequest
-	23, // 42: tower.hostd.v1.HostService.Fetch:input_type -> tower.hostd.v1.FetchRequest
-	25, // 43: tower.hostd.v1.HostService.Checkout:input_type -> tower.hostd.v1.CheckoutRequest
-	27, // 44: tower.hostd.v1.HostService.UpdateOrigin:input_type -> tower.hostd.v1.UpdateOriginRequest
-	29, // 45: tower.hostd.v1.HostService.CommitsBehind:input_type -> tower.hostd.v1.CommitsBehindRequest
-	31, // 46: tower.hostd.v1.HostService.ReadMirror:input_type -> tower.hostd.v1.ReadMirrorRequest
-	34, // 47: tower.hostd.v1.HostService.Push:input_type -> tower.hostd.v1.PushRequest
-	36, // 48: tower.hostd.v1.HostService.Ticket:input_type -> tower.hostd.v1.TicketRequest
-	39, // 49: tower.hostd.v1.HostService.StartProcess:input_type -> tower.hostd.v1.StartProcessRequest
-	41, // 50: tower.hostd.v1.HostService.AttachProcess:input_type -> tower.hostd.v1.AttachProcessRequest
-	46, // 51: tower.hostd.v1.HostService.SignalProcess:input_type -> tower.hostd.v1.SignalProcessRequest
-	48, // 52: tower.hostd.v1.HostService.ListProcesses:input_type -> tower.hostd.v1.ListProcessesRequest
-	37, // 53: tower.hostd.v1.HostService.JoinTailnet:input_type -> tower.hostd.v1.JoinTailnetRequest
-	5,  // 54: tower.hostd.v1.HostService.Exec:output_type -> tower.hostd.v1.ExecResponse
-	7,  // 55: tower.hostd.v1.HostService.ReadFile:output_type -> tower.hostd.v1.ReadFileResponse
-	10, // 56: tower.hostd.v1.HostService.WriteFile:output_type -> tower.hostd.v1.WriteFileResponse
-	12, // 57: tower.hostd.v1.HostService.Copy:output_type -> tower.hostd.v1.CopyResponse
-	18, // 58: tower.hostd.v1.HostService.BuildImage:output_type -> tower.hostd.v1.BuildImageResponse
-	17, // 59: tower.hostd.v1.HostService.ResolveImage:output_type -> tower.hostd.v1.ResolveImageResponse
-	20, // 60: tower.hostd.v1.HostService.Capture:output_type -> tower.hostd.v1.CaptureResponse
-	22, // 61: tower.hostd.v1.HostService.DeleteArtifact:output_type -> tower.hostd.v1.DeleteArtifactResponse
-	24, // 62: tower.hostd.v1.HostService.Fetch:output_type -> tower.hostd.v1.FetchResponse
-	26, // 63: tower.hostd.v1.HostService.Checkout:output_type -> tower.hostd.v1.CheckoutResponse
-	28, // 64: tower.hostd.v1.HostService.UpdateOrigin:output_type -> tower.hostd.v1.UpdateOriginResponse
-	30, // 65: tower.hostd.v1.HostService.CommitsBehind:output_type -> tower.hostd.v1.CommitsBehindResponse
-	32, // 66: tower.hostd.v1.HostService.ReadMirror:output_type -> tower.hostd.v1.ReadMirrorResponse
-	35, // 67: tower.hostd.v1.HostService.Push:output_type -> tower.hostd.v1.PushResponse
-	51, // 68: tower.hostd.v1.HostService.Ticket:output_type -> tower.hostd.v1.TicketResponse
-	40, // 69: tower.hostd.v1.HostService.StartProcess:output_type -> tower.hostd.v1.StartProcessResponse
-	42, // 70: tower.hostd.v1.HostService.AttachProcess:output_type -> tower.hostd.v1.AttachProcessResponse
-	47, // 71: tower.hostd.v1.HostService.SignalProcess:output_type -> tower.hostd.v1.SignalProcessResponse
-	49, // 72: tower.hostd.v1.HostService.ListProcesses:output_type -> tower.hostd.v1.ListProcessesResponse
-	38, // 73: tower.hostd.v1.HostService.JoinTailnet:output_type -> tower.hostd.v1.JoinTailnetResponse
-	54, // [54:74] is the sub-list for method output_type
-	34, // [34:54] is the sub-list for method input_type
-	34, // [34:34] is the sub-list for extension type_name
-	34, // [34:34] is the sub-list for extension extendee
-	0,  // [0:34] is the sub-list for field type_name
+	5,  // 0: tower.hostd.v1.ExecRequest.start:type_name -> tower.hostd.v1.ExecStart
+	3,  // 1: tower.hostd.v1.ExecStart.instance:type_name -> tower.hostd.v1.Instance
+	59, // 2: tower.hostd.v1.ExecStart.env:type_name -> tower.hostd.v1.ExecStart.EnvEntry
+	3,  // 3: tower.hostd.v1.ReadFileRequest.instance:type_name -> tower.hostd.v1.Instance
+	10, // 4: tower.hostd.v1.WriteFileRequest.start:type_name -> tower.hostd.v1.WriteFileStart
+	3,  // 5: tower.hostd.v1.WriteFileStart.instance:type_name -> tower.hostd.v1.Instance
+	3,  // 6: tower.hostd.v1.CopyRequest.from:type_name -> tower.hostd.v1.Instance
+	3,  // 7: tower.hostd.v1.CopyRequest.to:type_name -> tower.hostd.v1.Instance
+	15, // 8: tower.hostd.v1.ScanCopyRequest.start:type_name -> tower.hostd.v1.ScanCopyStart
+	16, // 9: tower.hostd.v1.ScanCopyRequest.pattern:type_name -> tower.hostd.v1.ScanPattern
+	3,  // 10: tower.hostd.v1.ScanCopyStart.from:type_name -> tower.hostd.v1.Instance
+	3,  // 11: tower.hostd.v1.ScanCopyStart.to:type_name -> tower.hostd.v1.Instance
+	18, // 12: tower.hostd.v1.ScanCopyResponse.refusal:type_name -> tower.hostd.v1.ScanRefusal
+	19, // 13: tower.hostd.v1.ScanCopyResponse.source_error:type_name -> tower.hostd.v1.ProviderError
+	19, // 14: tower.hostd.v1.ScanCopyResponse.write_error:type_name -> tower.hostd.v1.ProviderError
+	0,  // 15: tower.hostd.v1.ScanRefusal.kind:type_name -> tower.hostd.v1.ScanRefusalKind
+	21, // 16: tower.hostd.v1.BuildImageRequest.start:type_name -> tower.hostd.v1.BuildImageStart
+	22, // 17: tower.hostd.v1.BuildImageStart.mirror:type_name -> tower.hostd.v1.MirrorSource
+	3,  // 18: tower.hostd.v1.CaptureRequest.instance:type_name -> tower.hostd.v1.Instance
+	3,  // 19: tower.hostd.v1.CheckoutRequest.instance:type_name -> tower.hostd.v1.Instance
+	3,  // 20: tower.hostd.v1.UpdateOriginRequest.instance:type_name -> tower.hostd.v1.Instance
+	22, // 21: tower.hostd.v1.ReadMirrorRequest.source:type_name -> tower.hostd.v1.MirrorSource
+	60, // 22: tower.hostd.v1.ReadMirrorResponse.entries:type_name -> tower.hostd.v1.ReadMirrorResponse.EntriesEntry
+	3,  // 23: tower.hostd.v1.PushRequest.instance:type_name -> tower.hostd.v1.Instance
+	3,  // 24: tower.hostd.v1.TicketRequest.instance:type_name -> tower.hostd.v1.Instance
+	3,  // 25: tower.hostd.v1.JoinTailnetRequest.instance:type_name -> tower.hostd.v1.Instance
+	3,  // 26: tower.hostd.v1.StartProcessRequest.instance:type_name -> tower.hostd.v1.Instance
+	61, // 27: tower.hostd.v1.StartProcessRequest.env:type_name -> tower.hostd.v1.StartProcessRequest.EnvEntry
+	3,  // 28: tower.hostd.v1.AttachProcessRequest.instance:type_name -> tower.hostd.v1.Instance
+	50, // 29: tower.hostd.v1.AttachProcessResponse.output:type_name -> tower.hostd.v1.ProcessOutput
+	51, // 30: tower.hostd.v1.AttachProcessResponse.end:type_name -> tower.hostd.v1.ProcessEnd
+	1,  // 31: tower.hostd.v1.ProcessOutput.stream:type_name -> tower.hostd.v1.OutputStream
+	52, // 32: tower.hostd.v1.ProcessEnd.exit:type_name -> tower.hostd.v1.ProcessExit
+	2,  // 33: tower.hostd.v1.ProcessExit.signal:type_name -> tower.hostd.v1.Signal
+	3,  // 34: tower.hostd.v1.SignalProcessRequest.instance:type_name -> tower.hostd.v1.Instance
+	2,  // 35: tower.hostd.v1.SignalProcessRequest.signal:type_name -> tower.hostd.v1.Signal
+	3,  // 36: tower.hostd.v1.ListProcessesRequest.instance:type_name -> tower.hostd.v1.Instance
+	57, // 37: tower.hostd.v1.ListProcessesResponse.processes:type_name -> tower.hostd.v1.Process
+	62, // 38: tower.hostd.v1.Process.start_time:type_name -> google.protobuf.Timestamp
+	52, // 39: tower.hostd.v1.Process.exit:type_name -> tower.hostd.v1.ProcessExit
+	62, // 40: tower.hostd.v1.TicketResponse.expire_time:type_name -> google.protobuf.Timestamp
+	40, // 41: tower.hostd.v1.ReadMirrorResponse.EntriesEntry.value:type_name -> tower.hostd.v1.MirrorEntry
+	4,  // 42: tower.hostd.v1.HostService.Exec:input_type -> tower.hostd.v1.ExecRequest
+	7,  // 43: tower.hostd.v1.HostService.ReadFile:input_type -> tower.hostd.v1.ReadFileRequest
+	9,  // 44: tower.hostd.v1.HostService.WriteFile:input_type -> tower.hostd.v1.WriteFileRequest
+	12, // 45: tower.hostd.v1.HostService.Copy:input_type -> tower.hostd.v1.CopyRequest
+	14, // 46: tower.hostd.v1.HostService.ScanCopy:input_type -> tower.hostd.v1.ScanCopyRequest
+	20, // 47: tower.hostd.v1.HostService.BuildImage:input_type -> tower.hostd.v1.BuildImageRequest
+	23, // 48: tower.hostd.v1.HostService.ResolveImage:input_type -> tower.hostd.v1.ResolveImageRequest
+	26, // 49: tower.hostd.v1.HostService.Capture:input_type -> tower.hostd.v1.CaptureRequest
+	28, // 50: tower.hostd.v1.HostService.DeleteArtifact:input_type -> tower.hostd.v1.DeleteArtifactRequest
+	30, // 51: tower.hostd.v1.HostService.Fetch:input_type -> tower.hostd.v1.FetchRequest
+	32, // 52: tower.hostd.v1.HostService.Checkout:input_type -> tower.hostd.v1.CheckoutRequest
+	34, // 53: tower.hostd.v1.HostService.UpdateOrigin:input_type -> tower.hostd.v1.UpdateOriginRequest
+	36, // 54: tower.hostd.v1.HostService.CommitsBehind:input_type -> tower.hostd.v1.CommitsBehindRequest
+	38, // 55: tower.hostd.v1.HostService.ReadMirror:input_type -> tower.hostd.v1.ReadMirrorRequest
+	41, // 56: tower.hostd.v1.HostService.Push:input_type -> tower.hostd.v1.PushRequest
+	43, // 57: tower.hostd.v1.HostService.Ticket:input_type -> tower.hostd.v1.TicketRequest
+	46, // 58: tower.hostd.v1.HostService.StartProcess:input_type -> tower.hostd.v1.StartProcessRequest
+	48, // 59: tower.hostd.v1.HostService.AttachProcess:input_type -> tower.hostd.v1.AttachProcessRequest
+	53, // 60: tower.hostd.v1.HostService.SignalProcess:input_type -> tower.hostd.v1.SignalProcessRequest
+	55, // 61: tower.hostd.v1.HostService.ListProcesses:input_type -> tower.hostd.v1.ListProcessesRequest
+	44, // 62: tower.hostd.v1.HostService.JoinTailnet:input_type -> tower.hostd.v1.JoinTailnetRequest
+	6,  // 63: tower.hostd.v1.HostService.Exec:output_type -> tower.hostd.v1.ExecResponse
+	8,  // 64: tower.hostd.v1.HostService.ReadFile:output_type -> tower.hostd.v1.ReadFileResponse
+	11, // 65: tower.hostd.v1.HostService.WriteFile:output_type -> tower.hostd.v1.WriteFileResponse
+	13, // 66: tower.hostd.v1.HostService.Copy:output_type -> tower.hostd.v1.CopyResponse
+	17, // 67: tower.hostd.v1.HostService.ScanCopy:output_type -> tower.hostd.v1.ScanCopyResponse
+	25, // 68: tower.hostd.v1.HostService.BuildImage:output_type -> tower.hostd.v1.BuildImageResponse
+	24, // 69: tower.hostd.v1.HostService.ResolveImage:output_type -> tower.hostd.v1.ResolveImageResponse
+	27, // 70: tower.hostd.v1.HostService.Capture:output_type -> tower.hostd.v1.CaptureResponse
+	29, // 71: tower.hostd.v1.HostService.DeleteArtifact:output_type -> tower.hostd.v1.DeleteArtifactResponse
+	31, // 72: tower.hostd.v1.HostService.Fetch:output_type -> tower.hostd.v1.FetchResponse
+	33, // 73: tower.hostd.v1.HostService.Checkout:output_type -> tower.hostd.v1.CheckoutResponse
+	35, // 74: tower.hostd.v1.HostService.UpdateOrigin:output_type -> tower.hostd.v1.UpdateOriginResponse
+	37, // 75: tower.hostd.v1.HostService.CommitsBehind:output_type -> tower.hostd.v1.CommitsBehindResponse
+	39, // 76: tower.hostd.v1.HostService.ReadMirror:output_type -> tower.hostd.v1.ReadMirrorResponse
+	42, // 77: tower.hostd.v1.HostService.Push:output_type -> tower.hostd.v1.PushResponse
+	58, // 78: tower.hostd.v1.HostService.Ticket:output_type -> tower.hostd.v1.TicketResponse
+	47, // 79: tower.hostd.v1.HostService.StartProcess:output_type -> tower.hostd.v1.StartProcessResponse
+	49, // 80: tower.hostd.v1.HostService.AttachProcess:output_type -> tower.hostd.v1.AttachProcessResponse
+	54, // 81: tower.hostd.v1.HostService.SignalProcess:output_type -> tower.hostd.v1.SignalProcessResponse
+	56, // 82: tower.hostd.v1.HostService.ListProcesses:output_type -> tower.hostd.v1.ListProcessesResponse
+	45, // 83: tower.hostd.v1.HostService.JoinTailnet:output_type -> tower.hostd.v1.JoinTailnetResponse
+	63, // [63:84] is the sub-list for method output_type
+	42, // [42:63] is the sub-list for method input_type
+	42, // [42:42] is the sub-list for extension type_name
+	42, // [42:42] is the sub-list for extension extendee
+	0,  // [0:42] is the sub-list for field type_name
 }
 
 func init() { file_tower_hostd_v1_host_proto_init() }
@@ -3460,10 +4094,14 @@ func file_tower_hostd_v1_host_proto_init() {
 		(*WriteFileRequest_Data)(nil),
 	}
 	file_tower_hostd_v1_host_proto_msgTypes[11].OneofWrappers = []any{
+		(*ScanCopyRequest_Start)(nil),
+		(*ScanCopyRequest_Pattern)(nil),
+	}
+	file_tower_hostd_v1_host_proto_msgTypes[17].OneofWrappers = []any{
 		(*BuildImageRequest_Start)(nil),
 		(*BuildImageRequest_Context)(nil),
 	}
-	file_tower_hostd_v1_host_proto_msgTypes[40].OneofWrappers = []any{
+	file_tower_hostd_v1_host_proto_msgTypes[46].OneofWrappers = []any{
 		(*AttachProcessResponse_Output)(nil),
 		(*AttachProcessResponse_End)(nil),
 	}
@@ -3472,8 +4110,8 @@ func file_tower_hostd_v1_host_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_hostd_v1_host_proto_rawDesc), len(file_tower_hostd_v1_host_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   53,
+			NumEnums:      3,
+			NumMessages:   59,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
