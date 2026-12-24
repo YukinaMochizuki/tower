@@ -160,8 +160,17 @@ target (`repositories.md`), and builds on the target (`images.md`).
     built from the head that fetch finds, not from the last periodic
     fetch's (`MirrorFetchEvery`), which may predate the merge that made it
     stale. A fetch that fails builds from what the mirror has.
-  - A change of the image golden under it is not a trigger: it rebuilds a
-    warm golden at its next rebuild.
+  - A golden made on another image than a box of the head is made of
+    counts as one whose inputs changed, and is rebuilt once the image has
+    settled (decided with the human, 2026-12-24; until then it waited for
+    the golden's next rebuild). A box is cloned only from a golden of its
+    own image, so after a change to a Dockerfile alone every box would
+    start without one, for up to `warm_max_age`. What a box of the head is
+    made of is resolved once a head, and again each `warm_settle`, which
+    finds a base tag moved under it. So a devcontainer whose build context
+    is the repository's root rebuilds its golden for every settled head:
+    keep the context to `.devcontainer`. Boxes with add-ons are of another
+    image still, and start without a golden.
   - A box cloned from a golden behind has its checkout unpacked over the
     golden's `/workspace`, which adds and replaces files but removes none,
     so tower then runs `git clean -fd` there (after `/.ws-cache/` is in

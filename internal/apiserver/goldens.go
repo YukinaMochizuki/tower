@@ -467,7 +467,7 @@ func (s *Server) convergeGolden(ctx context.Context, p provider.Provider, g *env
 				return s.setGolden(ctx, g, envv1alpha1.GoldenPhase_GOLDEN_PHASE_FAILED, "BuildFailed", "its image did not build", nil)
 			}
 			if goldenPhase(parent) != envv1alpha1.GoldenPhase_GOLDEN_PHASE_READY {
-				return nil // the parent's change queues it
+				return nil // the parent queues it once READY (queueGoldensOn)
 			}
 			spec.Kind, spec.Image = envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER, parent.GetStatus().GetArtifact()
 			// As a box of the image is made: its disks, and its environment,
@@ -963,15 +963,17 @@ func goldenLastUse(g *envv1alpha1.Golden) time.Time {
 	return since
 }
 
-// queueGoldensOn queues the FAILED goldens made on the golden key, which
-// wait for it while it is there and not built (retryGolden).
+// queueGoldensOn queues the goldens made on the golden key that are not
+// READY: a BUILDING one waits for it to be built before its builder is made
+// (convergeGolden), a FAILED one while it is there and not built
+// (retryGolden).
 func (s *Server) queueGoldensOn(ctx context.Context, key controller.Key) error {
 	goldens, err := listTyped[*envv1alpha1.Golden](ctx, s, registry.Golden, key.Project)
 	if err != nil {
 		return err
 	}
 	for _, g := range goldens {
-		if g.GetSpec().GetParent() == key.Name && goldenPhase(g) == envv1alpha1.GoldenPhase_GOLDEN_PHASE_FAILED {
+		if g.GetSpec().GetParent() == key.Name && goldenPhase(g) != envv1alpha1.GoldenPhase_GOLDEN_PHASE_READY {
 			enqueue(s.goldenCtrl, controller.Key{Project: key.Project, Name: g.GetMetadata().GetName()})
 		}
 	}

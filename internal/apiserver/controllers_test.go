@@ -1160,6 +1160,79 @@ func TestAWarmGoldenIsRebuiltOnceItsInputsSettle(t *testing.T) {
 	}
 }
 
+// TestAWarmGoldenIsRebuiltOnceItsImageSettles: a box is cloned only from a
+// warm golden made on its own image, so one whose branch head's Dockerfile
+// changed, and nothing else, is rebuilt outside the off-peak window once
+// the image has settled, one change after another built once, and the next
+// box is cloned from it. A base tag that moves under the same head counts
+// too; a head whose devcontainer names no image leaves the golden be.
+func TestAWarmGoldenIsRebuiltOnceItsImageSettles(t *testing.T) {
+	t.Parallel()
+	opt := realResolver()
+	opt.settings = &targetsv1alpha1.TargetSettings{IdleStopAfter: durationpb.New(1000 * time.Hour)}
+	w := newWorld(t, opt)
+	w.setOffPeak(12*time.Hour, 13*time.Hour) // later than all that follows
+	url := "https://git.example.com/api.git"
+	built := func() []string { return w.goldensEverMadeFor("api") }
+	dockerfile := func(tool string) map[string]string {
+		return map[string]string{
+			".devcontainer/devcontainer.json": `{"build": {"dockerfile": "Dockerfile"}}`,
+			".devcontainer/Dockerfile":        "FROM debian:13\nRUN install " + tool + "\n",
+		}
+	}
+	w.fake.SetRemote(url, "main", dockerfile("a"), "c1")
+	w.readyBox("dev")
+	w.advance(5 * time.Minute)
+	first := w.waitWarm("api", "c1")
+
+	w.fake.SetRemote(url, "main", dockerfile("b"), "c1", "c2")
+	w.advanceFetching(10 * time.Minute) // fetched: another image from here
+	w.advanceFetching(10 * time.Minute)
+	w.fake.SetRemote(url, "main", dockerfile("c"), "c1", "c2", "c3")
+	w.advanceFetching(10 * time.Minute) // fetched: another again
+	w.advanceFetching(20 * time.Minute)
+	if got := built(); len(got) != 1 {
+		t.Fatalf("a warm golden was rebuilt 40 minutes after its image first changed, 20 after it last did: %v", got)
+	}
+	w.advance(15 * time.Minute)
+	second := w.waitWarm("api", "c3")
+	if second == first {
+		t.Fatal("the warm golden is still the first image's")
+	}
+	if b := w.readyBox("next"); b.GetStatus().GetWarmGolden() != second {
+		t.Errorf("a box of the new image was cloned from warm golden %q, want %q", b.GetStatus().GetWarmGolden(), second)
+	}
+	// Gone, or its golden is kept for it beside the next one.
+	if _, err := w.asSystem().generic.Delete(t.Context(), registry.Box, client.Key{Project: "web", Name: "next"}); err != nil {
+		t.Fatal(err)
+	}
+
+	named := map[string]string{".devcontainer/devcontainer.json": `{"image": "registry.example.com/base:1"}`}
+	w.fake.SetImage("registry.example.com/base:1", provider.ImageConfig{Digest: "sha256:b1"})
+	w.fake.SetRemote(url, "main", named, "c1", "c2", "c3", "c4")
+	w.advanceFetching(10 * time.Minute)
+	w.advance(apiserver.DefaultWarmSettle + time.Minute)
+	third := w.waitWarm("api", "c4")
+	w.fake.SetImage("registry.example.com/base:1", provider.ImageConfig{Digest: "sha256:b1-moved"})
+	w.advanceFetching(apiserver.DefaultWarmSettle + time.Minute) // looked at again: it moved
+	w.advanceFetching(apiserver.DefaultWarmSettle + time.Minute) // and settled
+	testutil.Eventually(t, "a warm golden on the moved base", func() (bool, string) {
+		got := w.warmOf()["api"]
+		return len(got) == 1 && got[0] != third, fmt.Sprint(got)
+	})
+
+	made := len(built())
+	w.fake.SetRemote(url, "main", map[string]string{".devcontainer/devcontainer.json": `{}`}, "c1", "c2", "c3", "c4", "c5")
+	w.advanceFetching(10 * time.Minute)
+	w.advance(2 * time.Hour)
+	if got := built(); len(got) != made {
+		t.Errorf("warm goldens made %v, want the %d before the head named no image", got, made)
+	}
+	if got := w.warmOf()["api"]; len(got) != 1 {
+		t.Errorf("the ready warm golden was let go for a head that names no image: %v", got)
+	}
+}
+
 // TestAStaleWarmGoldenIsRebuiltOffPeak: with an off-peak window, a warm
 // golden only behind its branch, or only aged, is rebuilt within it alone;
 // a repository with none gets one at once.
@@ -1212,7 +1285,7 @@ func TestAWarmGoldenIsBuiltFromTheBranchAsItIs(t *testing.T) {
 	w.advance(5 * time.Minute)
 	w.waitWarm("api", "c1")
 	w.fake.SetRemote(url, "main", lockfile("b"), "c1", "c2")
-	w.advance(10 * time.Minute) // fetched: c2, its inputs settling for 25 minutes
+	w.advanceFetching(10 * time.Minute) // fetched: c2, its inputs settling for 25 minutes
 	w.advance(10 * time.Minute)
 	w.advance(10 * time.Minute) // fetched again, c2 still
 	if head := w.mirrorHead("api"); head != "c2" {
