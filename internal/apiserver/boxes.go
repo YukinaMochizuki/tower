@@ -487,6 +487,31 @@ func (s *Server) boxImageGolden(ctx context.Context, p provider.Provider, projec
 // resolveBoxImageGolden is boxImageGolden of the image as it resolves
 // now, whatever a WarmImage keeps of it.
 func (s *Server) resolveBoxImageGolden(ctx context.Context, p provider.Provider, project, target string, spec *envv1alpha1.BoxSpec, useFallback bool) (name, reason, why string, err error) {
+	r, reason, err := s.resolveBoxImage(ctx, p, project, target, spec, useFallback)
+	if err != nil || reason != "" {
+		return "", reason, "", err
+	}
+	_, err = s.ensureGolden(ctx, project, r.name, &envv1alpha1.GoldenSpec{
+		Target: target, InputHash: r.hash, Inputs: &envv1alpha1.GoldenSpec_BoxImage{BoxImage: r.inputs},
+	}, buildSpec{Image: &r.req, Env: r.img.Env}, nil)
+	if err != nil {
+		return "", "", "", err
+	}
+	return r.name, "", r.img.FellBack, nil
+}
+
+// boxImage is a box's image as it resolves: the golden of its inputs, by
+// name, there or not, and what that is made with.
+type boxImage struct {
+	name, hash string
+	inputs     *envv1alpha1.BoxImageInputs
+	req        devcontainer.Request
+	img        devcontainer.Image
+}
+
+// resolveBoxImage resolves the box's image and makes nothing; a reason
+// while what it is resolved from is not there yet.
+func (s *Server) resolveBoxImage(ctx context.Context, p provider.Provider, project, target string, spec *envv1alpha1.BoxSpec, useFallback bool) (r boxImage, reason string, err error) {
 	req := devcontainer.Request{Target: target, Image: spec.GetImage(), FallbackImage: s.fallbackImage(spec), UseFallback: useFallback, Addons: spec.GetAddons()}
 	if b := spec.GetImageBuild(); b != nil {
 		req.Build = &devcontainer.Build{Dockerfile: b.GetDockerfile(), Files: b.GetFiles()}
@@ -495,15 +520,15 @@ func (s *Server) resolveBoxImageGolden(ctx context.Context, p provider.Provider,
 		first := spec.GetCheckouts()[0]
 		repo, ok, err := getTyped[*envv1alpha1.Repository](ctx, s, registry.Repository, resource.Key{Project: project, Name: first.GetRepository()})
 		if err != nil {
-			return "", "", "", err
+			return boxImage{}, "", err
 		}
 		if !ok {
-			return "", "RepositoryMissing", "", nil
+			return boxImage{}, "RepositoryMissing", nil
 		}
 		head := mirrorHead(repo, target)
 		if head == "" {
 			s.fetchNow(controller.Key{Project: project, Name: first.GetRepository()}, target)
-			return "", "WaitingForMirror", "", nil
+			return boxImage{}, "WaitingForMirror", nil
 		}
 		req.Mirror, req.Commit = mirrorName(project, first.GetRepository()), head
 		if first.GetRef() != "" {
@@ -512,7 +537,7 @@ func (s *Server) resolveBoxImageGolden(ctx context.Context, p provider.Provider,
 	}
 	img, err := s.cfg.Resolver.Image(ctx, p, req)
 	if err != nil {
-		return "", "", "", err
+		return boxImage{}, "", err
 	}
 	// Built from the commit read, not from a branch read again later.
 	if img.Commit != "" {
@@ -520,14 +545,7 @@ func (s *Server) resolveBoxImageGolden(ctx context.Context, p provider.Provider,
 	}
 	inputs, parts := boxImageInputs(target, img)
 	hash := inputHash(parts...)
-	name = goldenName("img", hash)
-	_, err = s.ensureGolden(ctx, project, name, &envv1alpha1.GoldenSpec{
-		Target: target, InputHash: hash, Inputs: &envv1alpha1.GoldenSpec_BoxImage{BoxImage: inputs},
-	}, buildSpec{Image: &req, Env: img.Env}, nil)
-	if err != nil {
-		return "", "", "", err
-	}
-	return name, "", img.FellBack, nil
+	return boxImage{name: goldenName("img", hash), hash: hash, inputs: inputs, req: req, img: img}, "", nil
 }
 
 // boxRepository is the repository a box's devcontainer is read from: its

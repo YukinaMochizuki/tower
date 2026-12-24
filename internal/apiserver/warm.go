@@ -530,17 +530,56 @@ func (s *Server) warmAt(ctx context.Context, p provider.Provider, mirror, commit
 	return w, nil
 }
 
-// inputsSettled says whether the head's pre-build inputs, w, differ from
-// the ready golden's, and if so whether the head has had them for the
-// settle period. Since when is recorded, so every reconcile, and one
-// after a restart, reads the same; inputs that change again start it over.
-func (s *Server) inputsSettled(ctx context.Context, c warmCandidate, target string, ready *envv1alpha1.Golden, w devcontainer.Warm, settle time.Duration) (differ, settled bool, err error) {
+// headImageCache holds, per target and repository, the image a box of its
+// last head looked at is made of: keepWarm asks on every reconcile.
+type headImageCache struct {
+	mu sync.Mutex
+	by map[string]headImageAt
+}
+
+type headImageAt struct {
+	head, image string
+	at          time.Time
+}
+
+// headImage is the image golden, by name, that a box of the repository at
+// head is made of, which it does not make; "" for a devcontainer that
+// resolves to none. The same head is resolved again once each lookEvery,
+// for a base tag moved under it.
+func (s *Server) headImage(ctx context.Context, p provider.Provider, c warmCandidate, target, head string, lookEvery time.Duration) (string, error) {
+	cache, key, now := &s.headImages, target+"/"+c.project+"/"+c.name(), s.clock.Now()
+	cache.mu.Lock()
+	last, ok := cache.by[key]
+	cache.mu.Unlock()
+	if ok && last.head == head && now.Sub(last.at) < lookEvery {
+		return last.image, nil
+	}
+	r, _, err := s.resolveBoxImage(ctx, p, c.project, target, &envv1alpha1.BoxSpec{Checkouts: []*envv1alpha1.Checkout{{Repository: c.name(), Ref: head}}}, false)
+	if err != nil && (!errors.Is(err, devcontainer.ErrUnresolvable) || errors.Is(err, devcontainer.ErrCommitMissing)) {
+		return "", err
+	}
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	if cache.by == nil {
+		cache.by = map[string]headImageAt{}
+	}
+	cache.by[key] = headImageAt{head: head, image: r.name, at: now}
+	return r.name, nil
+}
+
+// inputsSettled says whether the head's pre-build inputs, w, or image, if
+// it has one, differ from the ready golden's, and if so whether the head
+// has had them for the settle period. Since when is recorded, so every
+// reconcile, and one after a restart, reads the same; inputs that change
+// again start it over.
+func (s *Server) inputsSettled(ctx context.Context, c warmCandidate, target string, ready *envv1alpha1.Golden, w devcontainer.Warm, image string, settle time.Duration) (differ, settled bool, err error) {
 	key := warmRecordKey(warmInputsKind, c, target)
 	r := ready.GetSpec().GetBoxWarm()
-	if r.GetToolchainHash() == w.ToolchainHash && r.GetLockfilesHash() == w.LockfilesHash && r.GetPrebuildHash() == w.PrebuildHash {
+	if r.GetToolchainHash() == w.ToolchainHash && r.GetLockfilesHash() == w.LockfilesHash && r.GetPrebuildHash() == w.PrebuildHash &&
+		(image == "" || ready.GetSpec().GetParent() == image) {
 		return false, false, s.deleteRecord(ctx, key)
 	}
-	inputs := w.ToolchainHash + "/" + w.LockfilesHash + "/" + w.PrebuildHash
+	inputs := w.ToolchainHash + "/" + w.LockfilesHash + "/" + w.PrebuildHash + "/" + image
 	var rec warmInputsRecord
 	found, err := s.getRecord(ctx, key, &rec)
 	if err != nil {
@@ -551,15 +590,16 @@ func (s *Server) inputsSettled(ctx context.Context, c warmCandidate, target stri
 		if err := s.putRecord(ctx, key, rec); err != nil {
 			return true, false, err
 		}
-		s.log.Info("a warm golden's pre-build inputs changed; settling before it is rebuilt",
-			"project", c.project, "repository", c.name(), "until", rec.Since.Add(settle))
+		s.log.Info("a warm golden's inputs changed; settling before it is rebuilt",
+			"project", c.project, "repository", c.name(), "image", image, "until", rec.Since.Add(settle))
 	}
 	return true, !s.clock.Now().Before(rec.Since.Add(settle)), nil
 }
 
 // keepWarm gives the repository a warm golden of its branch's head, unless
 // a fresh one is ready, and drops the older ones once it is. One whose
-// pre-build inputs differ from the head's is rebuilt once they settle; one
+// pre-build inputs or image differ from the head's is rebuilt once they
+// settle (no box of another image is cloned from it: readyWarm); one
 // only aged or behind is rebuilt within the off-peak window; one that has
 // none is built at once. Each is built after a fetch of the mirror.
 func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set settings, c warmCandidate) error {
@@ -609,7 +649,14 @@ func (s *Server) keepWarm(ctx context.Context, t *targetsv1alpha1.Target, set se
 		if err != nil {
 			return waiting(err)
 		}
-		differ, settled, err := s.inputsSettled(ctx, c, target, ready, w, set.warmSettle)
+		image, err := s.headImage(ctx, p, c, target, head, set.warmSettle)
+		if errors.Is(err, devcontainer.ErrCommitMissing) {
+			return missing(err)
+		}
+		if err != nil {
+			return waiting(err)
+		}
+		differ, settled, err := s.inputsSettled(ctx, c, target, ready, w, image, set.warmSettle)
 		switch {
 		case err != nil:
 			return err
