@@ -627,9 +627,7 @@ func asUserWorld(t *testing.T, id guest.Identity) (root, work, cmd string) {
 		t.Fatal(err)
 	}
 	cmd = filepath.Join(dir, "guestbin.test")
-	if err := os.WriteFile(cmd, b, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	writeProgram(t, cmd, b)
 	return root, work, cmd
 }
 
