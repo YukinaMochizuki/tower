@@ -372,11 +372,16 @@ install -d -m 0700 "$bak"
 systemctl stop tower-apiserver
 cp -a /usr/local/bin/tower-apiserver /usr/local/bin/tower /usr/local/lib/tower/tower-guest \
   /etc/systemd/system/tower-apiserver.service /etc/tower/apiserver.env "$bak"/
-sqlite3 /var/lib/tower/tower.db ".backup '$bak/tower.db'"
+sqlite3 /var/lib/tower/tower.db "VACUUM INTO '$bak/tower.db'"
 install -m 0755 "$dir"/bin/tower-apiserver "$dir"/bin/tower /usr/local/bin/
 install -m 0755 "$dir"/bin/tower-guest /usr/local/lib/tower/tower-guest
 install -m 0644 "$dir"/deploy/tower/tower-apiserver.service /etc/systemd/system/
 ```
+
+`VACUUM INTO` copies the rows alone, not the pages the database has freed,
+which can be most of its file, and leaves the live file as it is. It fails
+if `$bak/tower.db` is already there, from an earlier try at the same tag:
+move that one away first.
 
 If the release's system image changed (its notes say so, or its
 `tower-system_TAG_linux_amd64.tar`'s digest differs from the one
@@ -401,13 +406,35 @@ minutes, and a hangar target's facts show its system container Ready.
 The key-encryption key and the ticket key are untouched by an upgrade;
 the KEK's copy in the vault is still the one that restores a backup.
 
+**Then remove what older upgrades left**, once every target is Reachable
+and Reporting and not before: until then a rollback may need it. The
+3 backups and the 3 releases with the latest dates stay, this upgrade's
+among them.
+First see what would go:
+
+```sh
+older() { ls -dt "$@" | tail -n +4; }
+older /var/lib/tower-backup/pre-*/
+older /usr/local/lib/tower/releases/v*/
+```
+
+and if every line may go, delete them:
+
+```sh
+{ older /var/lib/tower-backup/pre-*/; older /usr/local/lib/tower/releases/v*/; } | xargs -r rm -r --
+```
+
+Anything else in the two directories is not an upgrade's, and stays.
+
 **Rolling back** is the same in reverse: stop the apiserver, put the
 binaries, unit and env back from `$bak`, and start it. Put the database
 back from `$bak/tower.db` only if the new release changed it in a way the
 old one cannot read (its notes say so), minding what "4. Backing up the
 store" says of a restored one's goldens; otherwise keep the current one,
 which holds everything done since. litestream ("4. Backing up the store")
-goes on replicating whichever is in place.
+goes on replicating whichever is in place. The backups kept go 3 upgrades
+back. An older release can still be installed again
+(`docs/runbook/release.md`), but not with the database it had.
 
 ## On each hostd host
 

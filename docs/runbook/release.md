@@ -46,4 +46,5 @@ so the downloads need a token that reads it (`curl -H "Authorization: Bearer
 checks).
 
 An upgrade is the same download into a directory of its own, then
-`docs/runbook/deploy.md`'s "Upgrading".
+`docs/runbook/deploy.md`'s "Upgrading", which on tower's machine ends by
+removing all but the newest 3 of these directories.
