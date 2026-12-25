@@ -1087,6 +1087,14 @@ func (f *Fake) running(ref provider.Instance) (*instance, error) {
 	return local, nil
 }
 
+// orEmpty is r, or nothing to read for nil.
+func orEmpty(r io.Reader) io.Reader {
+	if r == nil {
+		return strings.NewReader("")
+	}
+	return r
+}
+
 func (f *Fake) Exec(ctx context.Context, req provider.ExecRequest) (int, error) {
 	f.mu.Lock()
 	local, err := f.running(req.Instance)
@@ -1144,6 +1152,11 @@ func (f *Fake) Exec(ctx context.Context, req provider.ExecRequest) (int, error) 
 	}
 	if args, ok := f.ws.guestArgs(req.Instance, req.Command); ok {
 		guest := f.ws.guest
+		if carry := f.ws.carry; strings.HasPrefix(args[0], "carry-") {
+			guest = func(args []string, stdout, stderr io.Writer) int {
+				return carry(args, orEmpty(req.Stdin), stdout, stderr)
+			}
+		}
 		f.mu.Unlock()
 		stdout, stderr := req.Stdout, req.Stderr
 		if stdout == nil {

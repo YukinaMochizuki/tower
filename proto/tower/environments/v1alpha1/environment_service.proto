@@ -38,6 +38,17 @@ service EnvironmentService {
   // itself, and refuses a copy that fails either with FAILED_PRECONDITION
   // carrying a CopyRefusal detail (docs/decisions/copy-out-scan.md).
   rpc CopyFile(CopyFileRequest) returns (CopyFileResponse);
+  // CarryTrees makes one box's /workspace and /repos another's, of the same
+  // workstream, on whichever target each is: every file, .git and ignored
+  // ones too, but /workspace/.ws-cache. It sends what differs, through
+  // tower, until both sides hold the same contents, and fails if they do
+  // not come to. What the destination held besides is deleted. A box with
+  // privileged secrets or secret files is refused on either side. One that
+  // has run since before tower could do this answers UNIMPLEMENTED, as a
+  // tower without the capability "carry.trees.v1" does: stop the box and
+  // start it again. It says how far it is as it goes. See
+  // docs/decisions/traffic.md.
+  rpc CarryTrees(CarryTreesRequest) returns (stream CarryTreesResponse);
   // GetCapabilities names what this tower does that an older one did not
   // and that a caller cannot otherwise tell: a field an older tower would
   // drop unread. A tower without it answers UNIMPLEMENTED, which is to
@@ -191,11 +202,51 @@ message CopyFileRequest {
   repeated string allow_suspect_for = 8;
 }
 
+message CarryTreesRequest {
+  // A box each.
+  Environment from = 1;
+  Environment to = 2;
+}
+
+message CarryTreesResponse {
+  oneof response {
+    CarryProgress progress = 1;
+    // The last response: both sides hold the same.
+    CarryDone done = 2;
+  }
+}
+
+// CarryProgress is how far a carry is, said every few seconds.
+message CarryProgress {
+  // From 1. A round after the first reads both sides again and sends what
+  // still differs; the last finds nothing to send.
+  int32 round = 1;
+  // What this round has sent, and is to send; the totals are 0 until both
+  // sides are read.
+  int64 files = 2;
+  int64 bytes = 3;
+  int64 total_files = 4;
+  int64 total_bytes = 5;
+}
+
+message CarryDone {
+  // 1 when both sides held the same already, so nothing was changed: how a
+  // caller that carried before learns that nothing was written since.
+  int32 rounds = 1;
+  // What every round sent, as files' contents.
+  int64 files = 2;
+  int64 bytes = 3;
+  // Paths not carried, as only a running process gives them meaning:
+  // sockets, pipes and devices. At most 100, the last then "and N more".
+  repeated string skipped = 4;
+}
+
 message GetCapabilitiesRequest {}
 
 message GetCapabilitiesResponse {
   // Each a name and a version, as "copy.refuse_secrets.v1": CopyFile's
   // refuse_secrets, max_bytes and allow_suspect, and its CopyRefusal.
+  // "carry.trees.v1": CarryTrees, and a box's net_alias.
   repeated string capabilities = 1;
 }
 

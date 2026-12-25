@@ -125,6 +125,16 @@ func TestOnlyWorkstreamUsesEnvironments(t *testing.T) {
 			_, err := c.CopyFile(ctx, connect.NewRequest(&envv1alpha1.CopyFileRequest{From: env, FromPath: "/a", To: env, ToPath: "/b"}))
 			return err
 		},
+		"CarryTrees": func(c environmentsv1alpha1connect.EnvironmentServiceClient, env *envv1alpha1.Environment) error {
+			s, err := c.CarryTrees(ctx, connect.NewRequest(&envv1alpha1.CarryTreesRequest{From: env, To: boxEnv("another")}))
+			if err != nil {
+				return err
+			}
+			defer func() { _ = s.Close() }()
+			for s.Receive() {
+			}
+			return s.Err()
+		},
 		"FetchOrigin": func(c environmentsv1alpha1connect.EnvironmentServiceClient, env *envv1alpha1.Environment) error {
 			_, err := c.FetchOrigin(ctx, connect.NewRequest(&envv1alpha1.FetchOriginRequest{Environment: env}))
 			return err

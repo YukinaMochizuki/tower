@@ -20,6 +20,8 @@ import (
 type workspaces struct {
 	root  string
 	guest func(args []string, stdout, stderr io.Writer) int
+	// carry runs tower-guest's carry subcommands (RealCarries).
+	carry func(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 	// real is the real commit of each mirror's fake commit, fake the
 	// fake commit of each real one.
 	real, fake map[string]string
@@ -37,8 +39,16 @@ func (f *Fake) RealWorkspaces(root string, guest func(args []string, stdout, std
 	f.ws = &workspaces{root: root, guest: guest, real: map[string]string{}, fake: map[string]string{}}
 }
 
+// RealCarries has Exec run tower-guest's carry subcommands in-process by
+// carry, on the real directories RealWorkspaces made.
+func (f *Fake) RealCarries(carry func(args []string, stdin io.Reader, stdout, stderr io.Writer) int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.ws.carry = carry
+}
+
 // WorkspaceDir is the real directory of an instance's path p under
-// /workspace, "" without RealWorkspaces or for a path outside it.
+// /workspace or /repos, "" without RealWorkspaces or for a path outside it.
 func (f *Fake) WorkspaceDir(in provider.Instance, p string) string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -50,7 +60,7 @@ func (w *workspaces) path(in provider.Instance, p string) string {
 		return ""
 	}
 	p = path.Clean(p)
-	if p != "/workspace" && !strings.HasPrefix(p, "/workspace/") {
+	if p != "/workspace" && p != "/repos" && !strings.HasPrefix(p, "/workspace/") && !strings.HasPrefix(p, "/repos/") {
 		return ""
 	}
 	return filepath.Join(w.root, in.Project, in.Name, filepath.FromSlash(p))
@@ -153,10 +163,14 @@ func (w *workspaces) checkout(in provider.Instance, mirror string, m *repo, comm
 	return real, nil
 }
 
-// guestArgs is a tower-guest command's arguments with each /workspace
-// path the instance's real one.
+// guestArgs is a tower-guest command's arguments with each /workspace or
+// /repos path the instance's real one.
 func (w *workspaces) guestArgs(in provider.Instance, command []string) ([]string, bool) {
-	if w == nil || len(command) < 2 || command[0] != provider.GuestBinary || !strings.HasPrefix(command[1], "boost-") {
+	if w == nil || len(command) < 2 || command[0] != provider.GuestBinary {
+		return nil, false
+	}
+	carries := w.carry != nil && strings.HasPrefix(command[1], "carry-")
+	if !carries && !strings.HasPrefix(command[1], "boost-") {
 		return nil, false
 	}
 	args := slices.Clone(command[1:])

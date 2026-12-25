@@ -1159,6 +1159,296 @@ func (x *CopyFileRequest) GetAllowSuspectFor() []string {
 	return nil
 }
 
+type CarryTreesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A box each.
+	From          *Environment `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
+	To            *Environment `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CarryTreesRequest) Reset() {
+	*x = CarryTreesRequest{}
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CarryTreesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CarryTreesRequest) ProtoMessage() {}
+
+func (x *CarryTreesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CarryTreesRequest.ProtoReflect.Descriptor instead.
+func (*CarryTreesRequest) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CarryTreesRequest) GetFrom() *Environment {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *CarryTreesRequest) GetTo() *Environment {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+type CarryTreesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Response:
+	//
+	//	*CarryTreesResponse_Progress
+	//	*CarryTreesResponse_Done
+	Response      isCarryTreesResponse_Response `protobuf_oneof:"response"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CarryTreesResponse) Reset() {
+	*x = CarryTreesResponse{}
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CarryTreesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CarryTreesResponse) ProtoMessage() {}
+
+func (x *CarryTreesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CarryTreesResponse.ProtoReflect.Descriptor instead.
+func (*CarryTreesResponse) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CarryTreesResponse) GetResponse() isCarryTreesResponse_Response {
+	if x != nil {
+		return x.Response
+	}
+	return nil
+}
+
+func (x *CarryTreesResponse) GetProgress() *CarryProgress {
+	if x != nil {
+		if x, ok := x.Response.(*CarryTreesResponse_Progress); ok {
+			return x.Progress
+		}
+	}
+	return nil
+}
+
+func (x *CarryTreesResponse) GetDone() *CarryDone {
+	if x != nil {
+		if x, ok := x.Response.(*CarryTreesResponse_Done); ok {
+			return x.Done
+		}
+	}
+	return nil
+}
+
+type isCarryTreesResponse_Response interface {
+	isCarryTreesResponse_Response()
+}
+
+type CarryTreesResponse_Progress struct {
+	Progress *CarryProgress `protobuf:"bytes,1,opt,name=progress,proto3,oneof"`
+}
+
+type CarryTreesResponse_Done struct {
+	// The last response: both sides hold the same.
+	Done *CarryDone `protobuf:"bytes,2,opt,name=done,proto3,oneof"`
+}
+
+func (*CarryTreesResponse_Progress) isCarryTreesResponse_Response() {}
+
+func (*CarryTreesResponse_Done) isCarryTreesResponse_Response() {}
+
+// CarryProgress is how far a carry is, said every few seconds.
+type CarryProgress struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// From 1. A round after the first reads both sides again and sends what
+	// still differs; the last finds nothing to send.
+	Round int32 `protobuf:"varint,1,opt,name=round,proto3" json:"round,omitempty"`
+	// What this round has sent, and is to send; the totals are 0 until both
+	// sides are read.
+	Files         int64 `protobuf:"varint,2,opt,name=files,proto3" json:"files,omitempty"`
+	Bytes         int64 `protobuf:"varint,3,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	TotalFiles    int64 `protobuf:"varint,4,opt,name=total_files,json=totalFiles,proto3" json:"total_files,omitempty"`
+	TotalBytes    int64 `protobuf:"varint,5,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CarryProgress) Reset() {
+	*x = CarryProgress{}
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CarryProgress) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CarryProgress) ProtoMessage() {}
+
+func (x *CarryProgress) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CarryProgress.ProtoReflect.Descriptor instead.
+func (*CarryProgress) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CarryProgress) GetRound() int32 {
+	if x != nil {
+		return x.Round
+	}
+	return 0
+}
+
+func (x *CarryProgress) GetFiles() int64 {
+	if x != nil {
+		return x.Files
+	}
+	return 0
+}
+
+func (x *CarryProgress) GetBytes() int64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
+func (x *CarryProgress) GetTotalFiles() int64 {
+	if x != nil {
+		return x.TotalFiles
+	}
+	return 0
+}
+
+func (x *CarryProgress) GetTotalBytes() int64 {
+	if x != nil {
+		return x.TotalBytes
+	}
+	return 0
+}
+
+type CarryDone struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1 when both sides held the same already, so nothing was changed: how a
+	// caller that carried before learns that nothing was written since.
+	Rounds int32 `protobuf:"varint,1,opt,name=rounds,proto3" json:"rounds,omitempty"`
+	// What every round sent, as files' contents.
+	Files int64 `protobuf:"varint,2,opt,name=files,proto3" json:"files,omitempty"`
+	Bytes int64 `protobuf:"varint,3,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	// Paths not carried, as only a running process gives them meaning:
+	// sockets, pipes and devices. At most 100, the last then "and N more".
+	Skipped       []string `protobuf:"bytes,4,rep,name=skipped,proto3" json:"skipped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CarryDone) Reset() {
+	*x = CarryDone{}
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CarryDone) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CarryDone) ProtoMessage() {}
+
+func (x *CarryDone) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CarryDone.ProtoReflect.Descriptor instead.
+func (*CarryDone) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CarryDone) GetRounds() int32 {
+	if x != nil {
+		return x.Rounds
+	}
+	return 0
+}
+
+func (x *CarryDone) GetFiles() int64 {
+	if x != nil {
+		return x.Files
+	}
+	return 0
+}
+
+func (x *CarryDone) GetBytes() int64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
+func (x *CarryDone) GetSkipped() []string {
+	if x != nil {
+		return x.Skipped
+	}
+	return nil
+}
+
 type GetCapabilitiesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1167,7 +1457,7 @@ type GetCapabilitiesRequest struct {
 
 func (x *GetCapabilitiesRequest) Reset() {
 	*x = GetCapabilitiesRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[11]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1179,7 +1469,7 @@ func (x *GetCapabilitiesRequest) String() string {
 func (*GetCapabilitiesRequest) ProtoMessage() {}
 
 func (x *GetCapabilitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[11]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1192,13 +1482,14 @@ func (x *GetCapabilitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCapabilitiesRequest.ProtoReflect.Descriptor instead.
 func (*GetCapabilitiesRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{11}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{15}
 }
 
 type GetCapabilitiesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Each a name and a version, as "copy.refuse_secrets.v1": CopyFile's
 	// refuse_secrets, max_bytes and allow_suspect, and its CopyRefusal.
+	// "carry.trees.v1": CarryTrees, and a box's net_alias.
 	Capabilities  []string `protobuf:"bytes,1,rep,name=capabilities,proto3" json:"capabilities,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1206,7 +1497,7 @@ type GetCapabilitiesResponse struct {
 
 func (x *GetCapabilitiesResponse) Reset() {
 	*x = GetCapabilitiesResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[12]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1218,7 +1509,7 @@ func (x *GetCapabilitiesResponse) String() string {
 func (*GetCapabilitiesResponse) ProtoMessage() {}
 
 func (x *GetCapabilitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[12]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1231,7 +1522,7 @@ func (x *GetCapabilitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCapabilitiesResponse.ProtoReflect.Descriptor instead.
 func (*GetCapabilitiesResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{12}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetCapabilitiesResponse) GetCapabilities() []string {
@@ -1264,7 +1555,7 @@ type CopyRefusal struct {
 
 func (x *CopyRefusal) Reset() {
 	*x = CopyRefusal{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[13]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1276,7 +1567,7 @@ func (x *CopyRefusal) String() string {
 func (*CopyRefusal) ProtoMessage() {}
 
 func (x *CopyRefusal) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[13]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1289,7 +1580,7 @@ func (x *CopyRefusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopyRefusal.ProtoReflect.Descriptor instead.
 func (*CopyRefusal) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{13}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CopyRefusal) GetReason() CopyRefusalReason {
@@ -1333,7 +1624,7 @@ type CopyFileResponse struct {
 
 func (x *CopyFileResponse) Reset() {
 	*x = CopyFileResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[14]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1345,7 +1636,7 @@ func (x *CopyFileResponse) String() string {
 func (*CopyFileResponse) ProtoMessage() {}
 
 func (x *CopyFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[14]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1358,7 +1649,7 @@ func (x *CopyFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopyFileResponse.ProtoReflect.Descriptor instead.
 func (*CopyFileResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{14}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *CopyFileResponse) GetScanned() bool {
@@ -1378,7 +1669,7 @@ type FetchOriginRequest struct {
 
 func (x *FetchOriginRequest) Reset() {
 	*x = FetchOriginRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[15]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1390,7 +1681,7 @@ func (x *FetchOriginRequest) String() string {
 func (*FetchOriginRequest) ProtoMessage() {}
 
 func (x *FetchOriginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[15]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1403,7 +1694,7 @@ func (x *FetchOriginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchOriginRequest.ProtoReflect.Descriptor instead.
 func (*FetchOriginRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{15}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *FetchOriginRequest) GetEnvironment() *Environment {
@@ -1422,7 +1713,7 @@ type FetchOriginResponse struct {
 
 func (x *FetchOriginResponse) Reset() {
 	*x = FetchOriginResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[16]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1434,7 +1725,7 @@ func (x *FetchOriginResponse) String() string {
 func (*FetchOriginResponse) ProtoMessage() {}
 
 func (x *FetchOriginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[16]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1447,7 +1738,7 @@ func (x *FetchOriginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchOriginResponse.ProtoReflect.Descriptor instead.
 func (*FetchOriginResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{16}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *FetchOriginResponse) GetCheckouts() []*FetchedCheckout {
@@ -1469,7 +1760,7 @@ type FetchedCheckout struct {
 
 func (x *FetchedCheckout) Reset() {
 	*x = FetchedCheckout{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[17]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1481,7 +1772,7 @@ func (x *FetchedCheckout) String() string {
 func (*FetchedCheckout) ProtoMessage() {}
 
 func (x *FetchedCheckout) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[17]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1494,7 +1785,7 @@ func (x *FetchedCheckout) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchedCheckout.ProtoReflect.Descriptor instead.
 func (*FetchedCheckout) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{17}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *FetchedCheckout) GetRepository() string {
@@ -1532,7 +1823,7 @@ type PushRequest struct {
 
 func (x *PushRequest) Reset() {
 	*x = PushRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[18]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1544,7 +1835,7 @@ func (x *PushRequest) String() string {
 func (*PushRequest) ProtoMessage() {}
 
 func (x *PushRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[18]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1557,7 +1848,7 @@ func (x *PushRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushRequest.ProtoReflect.Descriptor instead.
 func (*PushRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{18}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *PushRequest) GetEnvironment() *Environment {
@@ -1603,7 +1894,7 @@ type PushResponse struct {
 
 func (x *PushResponse) Reset() {
 	*x = PushResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[19]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1615,7 +1906,7 @@ func (x *PushResponse) String() string {
 func (*PushResponse) ProtoMessage() {}
 
 func (x *PushResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[19]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1628,7 +1919,7 @@ func (x *PushResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushResponse.ProtoReflect.Descriptor instead.
 func (*PushResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{19}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{23}
 }
 
 type IssueTicketRequest struct {
@@ -1641,7 +1932,7 @@ type IssueTicketRequest struct {
 
 func (x *IssueTicketRequest) Reset() {
 	*x = IssueTicketRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[20]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1653,7 +1944,7 @@ func (x *IssueTicketRequest) String() string {
 func (*IssueTicketRequest) ProtoMessage() {}
 
 func (x *IssueTicketRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[20]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1666,7 +1957,7 @@ func (x *IssueTicketRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueTicketRequest.ProtoReflect.Descriptor instead.
 func (*IssueTicketRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{20}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *IssueTicketRequest) GetEnvironment() *Environment {
@@ -1723,7 +2014,7 @@ type StartProcessRequest struct {
 
 func (x *StartProcessRequest) Reset() {
 	*x = StartProcessRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[21]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1735,7 +2026,7 @@ func (x *StartProcessRequest) String() string {
 func (*StartProcessRequest) ProtoMessage() {}
 
 func (x *StartProcessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[21]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1748,7 +2039,7 @@ func (x *StartProcessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartProcessRequest.ProtoReflect.Descriptor instead.
 func (*StartProcessRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{21}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *StartProcessRequest) GetEnvironment() *Environment {
@@ -1860,7 +2151,7 @@ type BoostIntent struct {
 
 func (x *BoostIntent) Reset() {
 	*x = BoostIntent{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[22]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1872,7 +2163,7 @@ func (x *BoostIntent) String() string {
 func (*BoostIntent) ProtoMessage() {}
 
 func (x *BoostIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[22]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1885,7 +2176,7 @@ func (x *BoostIntent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoostIntent.ProtoReflect.Descriptor instead.
 func (*BoostIntent) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{22}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *BoostIntent) GetSize() isBoostIntent_Size {
@@ -1990,7 +2281,7 @@ type StartProcessResponse struct {
 
 func (x *StartProcessResponse) Reset() {
 	*x = StartProcessResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[23]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2002,7 +2293,7 @@ func (x *StartProcessResponse) String() string {
 func (*StartProcessResponse) ProtoMessage() {}
 
 func (x *StartProcessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[23]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2015,7 +2306,7 @@ func (x *StartProcessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartProcessResponse.ProtoReflect.Descriptor instead.
 func (*StartProcessResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{23}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *StartProcessResponse) GetProcess() string {
@@ -2090,7 +2381,7 @@ type BoostRun struct {
 
 func (x *BoostRun) Reset() {
 	*x = BoostRun{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[24]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2102,7 +2393,7 @@ func (x *BoostRun) String() string {
 func (*BoostRun) ProtoMessage() {}
 
 func (x *BoostRun) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[24]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2115,7 +2406,7 @@ func (x *BoostRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoostRun.ProtoReflect.Descriptor instead.
 func (*BoostRun) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{24}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *BoostRun) GetSync() *durationpb.Duration {
@@ -2226,7 +2517,7 @@ type WriteBack struct {
 
 func (x *WriteBack) Reset() {
 	*x = WriteBack{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[25]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2238,7 +2529,7 @@ func (x *WriteBack) String() string {
 func (*WriteBack) ProtoMessage() {}
 
 func (x *WriteBack) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[25]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2251,7 +2542,7 @@ func (x *WriteBack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteBack.ProtoReflect.Descriptor instead.
 func (*WriteBack) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{25}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *WriteBack) GetTook() *durationpb.Duration {
@@ -2343,7 +2634,7 @@ type MovedFile struct {
 
 func (x *MovedFile) Reset() {
 	*x = MovedFile{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[26]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2355,7 +2646,7 @@ func (x *MovedFile) String() string {
 func (*MovedFile) ProtoMessage() {}
 
 func (x *MovedFile) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[26]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2368,7 +2659,7 @@ func (x *MovedFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MovedFile.ProtoReflect.Descriptor instead.
 func (*MovedFile) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{26}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *MovedFile) GetPath() string {
@@ -2403,7 +2694,7 @@ type OverCap struct {
 
 func (x *OverCap) Reset() {
 	*x = OverCap{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[27]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2415,7 +2706,7 @@ func (x *OverCap) String() string {
 func (*OverCap) ProtoMessage() {}
 
 func (x *OverCap) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[27]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2428,7 +2719,7 @@ func (x *OverCap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverCap.ProtoReflect.Descriptor instead.
 func (*OverCap) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{27}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *OverCap) GetPath() string {
@@ -2464,7 +2755,7 @@ type PendingStart struct {
 
 func (x *PendingStart) Reset() {
 	*x = PendingStart{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[28]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2476,7 +2767,7 @@ func (x *PendingStart) String() string {
 func (*PendingStart) ProtoMessage() {}
 
 func (x *PendingStart) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[28]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2489,7 +2780,7 @@ func (x *PendingStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PendingStart.ProtoReflect.Descriptor instead.
 func (*PendingStart) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{28}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PendingStart) GetTicket() string {
@@ -2539,7 +2830,7 @@ type RanOn struct {
 
 func (x *RanOn) Reset() {
 	*x = RanOn{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[29]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2551,7 +2842,7 @@ func (x *RanOn) String() string {
 func (*RanOn) ProtoMessage() {}
 
 func (x *RanOn) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[29]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2564,7 +2855,7 @@ func (x *RanOn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RanOn.ProtoReflect.Descriptor instead.
 func (*RanOn) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{29}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RanOn) GetKind() RanOnKind {
@@ -2598,7 +2889,7 @@ type AttachProcessRequest struct {
 
 func (x *AttachProcessRequest) Reset() {
 	*x = AttachProcessRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[30]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2610,7 +2901,7 @@ func (x *AttachProcessRequest) String() string {
 func (*AttachProcessRequest) ProtoMessage() {}
 
 func (x *AttachProcessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[30]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2623,7 +2914,7 @@ func (x *AttachProcessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachProcessRequest.ProtoReflect.Descriptor instead.
 func (*AttachProcessRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{30}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *AttachProcessRequest) GetEnvironment() *Environment {
@@ -2667,7 +2958,7 @@ type AttachProcessResponse struct {
 
 func (x *AttachProcessResponse) Reset() {
 	*x = AttachProcessResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[31]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2679,7 +2970,7 @@ func (x *AttachProcessResponse) String() string {
 func (*AttachProcessResponse) ProtoMessage() {}
 
 func (x *AttachProcessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[31]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2692,7 +2983,7 @@ func (x *AttachProcessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachProcessResponse.ProtoReflect.Descriptor instead.
 func (*AttachProcessResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{31}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *AttachProcessResponse) GetResponse() isAttachProcessResponse_Response {
@@ -2751,7 +3042,7 @@ type ProcessOutput struct {
 
 func (x *ProcessOutput) Reset() {
 	*x = ProcessOutput{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[32]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2763,7 +3054,7 @@ func (x *ProcessOutput) String() string {
 func (*ProcessOutput) ProtoMessage() {}
 
 func (x *ProcessOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[32]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2776,7 +3067,7 @@ func (x *ProcessOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessOutput.ProtoReflect.Descriptor instead.
 func (*ProcessOutput) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{32}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ProcessOutput) GetStream() OutputStream {
@@ -2817,7 +3108,7 @@ type ProcessEnd struct {
 
 func (x *ProcessEnd) Reset() {
 	*x = ProcessEnd{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[33]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2829,7 +3120,7 @@ func (x *ProcessEnd) String() string {
 func (*ProcessEnd) ProtoMessage() {}
 
 func (x *ProcessEnd) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[33]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2842,7 +3133,7 @@ func (x *ProcessEnd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessEnd.ProtoReflect.Descriptor instead.
 func (*ProcessEnd) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{33}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ProcessEnd) GetHeldFrom() int64 {
@@ -2909,7 +3200,7 @@ type ProcessExit struct {
 
 func (x *ProcessExit) Reset() {
 	*x = ProcessExit{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[34]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2921,7 +3212,7 @@ func (x *ProcessExit) String() string {
 func (*ProcessExit) ProtoMessage() {}
 
 func (x *ProcessExit) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[34]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2934,7 +3225,7 @@ func (x *ProcessExit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessExit.ProtoReflect.Descriptor instead.
 func (*ProcessExit) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{34}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ProcessExit) GetCode() int32 {
@@ -3019,7 +3310,7 @@ type SignalProcessRequest struct {
 
 func (x *SignalProcessRequest) Reset() {
 	*x = SignalProcessRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[35]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3031,7 +3322,7 @@ func (x *SignalProcessRequest) String() string {
 func (*SignalProcessRequest) ProtoMessage() {}
 
 func (x *SignalProcessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[35]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3044,7 +3335,7 @@ func (x *SignalProcessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignalProcessRequest.ProtoReflect.Descriptor instead.
 func (*SignalProcessRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{35}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *SignalProcessRequest) GetEnvironment() *Environment {
@@ -3076,7 +3367,7 @@ type SignalProcessResponse struct {
 
 func (x *SignalProcessResponse) Reset() {
 	*x = SignalProcessResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[36]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3088,7 +3379,7 @@ func (x *SignalProcessResponse) String() string {
 func (*SignalProcessResponse) ProtoMessage() {}
 
 func (x *SignalProcessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[36]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3101,7 +3392,7 @@ func (x *SignalProcessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignalProcessResponse.ProtoReflect.Descriptor instead.
 func (*SignalProcessResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{36}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{40}
 }
 
 type ListProcessesRequest struct {
@@ -3114,7 +3405,7 @@ type ListProcessesRequest struct {
 
 func (x *ListProcessesRequest) Reset() {
 	*x = ListProcessesRequest{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[37]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3126,7 +3417,7 @@ func (x *ListProcessesRequest) String() string {
 func (*ListProcessesRequest) ProtoMessage() {}
 
 func (x *ListProcessesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[37]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3139,7 +3430,7 @@ func (x *ListProcessesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProcessesRequest.ProtoReflect.Descriptor instead.
 func (*ListProcessesRequest) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{37}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListProcessesRequest) GetEnvironment() *Environment {
@@ -3161,7 +3452,7 @@ type ListProcessesResponse struct {
 
 func (x *ListProcessesResponse) Reset() {
 	*x = ListProcessesResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[38]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3173,7 +3464,7 @@ func (x *ListProcessesResponse) String() string {
 func (*ListProcessesResponse) ProtoMessage() {}
 
 func (x *ListProcessesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[38]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3186,7 +3477,7 @@ func (x *ListProcessesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProcessesResponse.ProtoReflect.Descriptor instead.
 func (*ListProcessesResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{38}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ListProcessesResponse) GetProcesses() []*ProcessInfo {
@@ -3217,7 +3508,7 @@ type ProcessInfo struct {
 
 func (x *ProcessInfo) Reset() {
 	*x = ProcessInfo{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[39]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3229,7 +3520,7 @@ func (x *ProcessInfo) String() string {
 func (*ProcessInfo) ProtoMessage() {}
 
 func (x *ProcessInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[39]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3242,7 +3533,7 @@ func (x *ProcessInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessInfo.ProtoReflect.Descriptor instead.
 func (*ProcessInfo) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{39}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ProcessInfo) GetProcess() string {
@@ -3307,7 +3598,7 @@ type IssueTicketResponse struct {
 
 func (x *IssueTicketResponse) Reset() {
 	*x = IssueTicketResponse{}
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[40]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3319,7 +3610,7 @@ func (x *IssueTicketResponse) String() string {
 func (*IssueTicketResponse) ProtoMessage() {}
 
 func (x *IssueTicketResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[40]
+	mi := &file_tower_environments_v1alpha1_environment_service_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3332,7 +3623,7 @@ func (x *IssueTicketResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueTicketResponse.ProtoReflect.Descriptor instead.
 func (*IssueTicketResponse) Descriptor() ([]byte, []int) {
-	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{40}
+	return file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *IssueTicketResponse) GetUrl() string {
@@ -3414,7 +3705,28 @@ const file_tower_environments_v1alpha1_environment_service_proto_rawDesc = "" +
 	"\ato_path\x18\x04 \x01(\tR\x06toPath\x12%\n" +
 	"\x0erefuse_secrets\x18\x05 \x01(\bR\rrefuseSecrets\x12\x1b\n" +
 	"\tmax_bytes\x18\x06 \x01(\x03R\bmaxBytes\x12*\n" +
-	"\x11allow_suspect_for\x18\b \x03(\tR\x0fallowSuspectForJ\x04\b\a\x10\bR\rallow_suspect\"\x18\n" +
+	"\x11allow_suspect_for\x18\b \x03(\tR\x0fallowSuspectForJ\x04\b\a\x10\bR\rallow_suspect\"\x8b\x01\n" +
+	"\x11CarryTreesRequest\x12<\n" +
+	"\x04from\x18\x01 \x01(\v2(.tower.environments.v1alpha1.EnvironmentR\x04from\x128\n" +
+	"\x02to\x18\x02 \x01(\v2(.tower.environments.v1alpha1.EnvironmentR\x02to\"\xa8\x01\n" +
+	"\x12CarryTreesResponse\x12H\n" +
+	"\bprogress\x18\x01 \x01(\v2*.tower.environments.v1alpha1.CarryProgressH\x00R\bprogress\x12<\n" +
+	"\x04done\x18\x02 \x01(\v2&.tower.environments.v1alpha1.CarryDoneH\x00R\x04doneB\n" +
+	"\n" +
+	"\bresponse\"\x93\x01\n" +
+	"\rCarryProgress\x12\x14\n" +
+	"\x05round\x18\x01 \x01(\x05R\x05round\x12\x14\n" +
+	"\x05files\x18\x02 \x01(\x03R\x05files\x12\x14\n" +
+	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\x12\x1f\n" +
+	"\vtotal_files\x18\x04 \x01(\x03R\n" +
+	"totalFiles\x12\x1f\n" +
+	"\vtotal_bytes\x18\x05 \x01(\x03R\n" +
+	"totalBytes\"i\n" +
+	"\tCarryDone\x12\x16\n" +
+	"\x06rounds\x18\x01 \x01(\x05R\x06rounds\x12\x14\n" +
+	"\x05files\x18\x02 \x01(\x03R\x05files\x12\x14\n" +
+	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\x12\x18\n" +
+	"\askipped\x18\x04 \x03(\tR\askipped\"\x18\n" +
 	"\x16GetCapabilitiesRequest\"=\n" +
 	"\x17GetCapabilitiesResponse\x12\"\n" +
 	"\fcapabilities\x18\x01 \x03(\tR\fcapabilities\"\xa0\x01\n" +
@@ -3603,13 +3915,14 @@ const file_tower_environments_v1alpha1_environment_service_proto_rawDesc = "" +
 	"\vSIGNAL_TERM\x10\x01\x12\x0f\n" +
 	"\vSIGNAL_KILL\x10\x02\x12\x0e\n" +
 	"\n" +
-	"SIGNAL_INT\x10\x032\xd1\n" +
-	"\n" +
+	"SIGNAL_INT\x10\x032\xc2\v\n" +
 	"\x12EnvironmentService\x12]\n" +
 	"\x04Exec\x12(.tower.environments.v1alpha1.ExecRequest\x1a).tower.environments.v1alpha1.ExecResponse0\x01\x12i\n" +
 	"\bReadFile\x12,.tower.environments.v1alpha1.ReadFileRequest\x1a-.tower.environments.v1alpha1.ReadFileResponse0\x01\x12j\n" +
 	"\tWriteFile\x12-.tower.environments.v1alpha1.WriteFileRequest\x1a..tower.environments.v1alpha1.WriteFileResponse\x12g\n" +
-	"\bCopyFile\x12,.tower.environments.v1alpha1.CopyFileRequest\x1a-.tower.environments.v1alpha1.CopyFileResponse\x12|\n" +
+	"\bCopyFile\x12,.tower.environments.v1alpha1.CopyFileRequest\x1a-.tower.environments.v1alpha1.CopyFileResponse\x12o\n" +
+	"\n" +
+	"CarryTrees\x12..tower.environments.v1alpha1.CarryTreesRequest\x1a/.tower.environments.v1alpha1.CarryTreesResponse0\x01\x12|\n" +
 	"\x0fGetCapabilities\x123.tower.environments.v1alpha1.GetCapabilitiesRequest\x1a4.tower.environments.v1alpha1.GetCapabilitiesResponse\x12p\n" +
 	"\vFetchOrigin\x12/.tower.environments.v1alpha1.FetchOriginRequest\x1a0.tower.environments.v1alpha1.FetchOriginResponse\x12[\n" +
 	"\x04Push\x12(.tower.environments.v1alpha1.PushRequest\x1a).tower.environments.v1alpha1.PushResponse\x12p\n" +
@@ -3633,7 +3946,7 @@ func file_tower_environments_v1alpha1_environment_service_proto_rawDescGZIP() []
 }
 
 var file_tower_environments_v1alpha1_environment_service_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_tower_environments_v1alpha1_environment_service_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_tower_environments_v1alpha1_environment_service_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_tower_environments_v1alpha1_environment_service_proto_goTypes = []any{
 	(CopyRefusalReason)(0),          // 0: tower.environments.v1alpha1.CopyRefusalReason
 	(PendingReason)(0),              // 1: tower.environments.v1alpha1.PendingReason
@@ -3651,123 +3964,133 @@ var file_tower_environments_v1alpha1_environment_service_proto_goTypes = []any{
 	(*WriteFileRequest)(nil),        // 13: tower.environments.v1alpha1.WriteFileRequest
 	(*WriteFileResponse)(nil),       // 14: tower.environments.v1alpha1.WriteFileResponse
 	(*CopyFileRequest)(nil),         // 15: tower.environments.v1alpha1.CopyFileRequest
-	(*GetCapabilitiesRequest)(nil),  // 16: tower.environments.v1alpha1.GetCapabilitiesRequest
-	(*GetCapabilitiesResponse)(nil), // 17: tower.environments.v1alpha1.GetCapabilitiesResponse
-	(*CopyRefusal)(nil),             // 18: tower.environments.v1alpha1.CopyRefusal
-	(*CopyFileResponse)(nil),        // 19: tower.environments.v1alpha1.CopyFileResponse
-	(*FetchOriginRequest)(nil),      // 20: tower.environments.v1alpha1.FetchOriginRequest
-	(*FetchOriginResponse)(nil),     // 21: tower.environments.v1alpha1.FetchOriginResponse
-	(*FetchedCheckout)(nil),         // 22: tower.environments.v1alpha1.FetchedCheckout
-	(*PushRequest)(nil),             // 23: tower.environments.v1alpha1.PushRequest
-	(*PushResponse)(nil),            // 24: tower.environments.v1alpha1.PushResponse
-	(*IssueTicketRequest)(nil),      // 25: tower.environments.v1alpha1.IssueTicketRequest
-	(*StartProcessRequest)(nil),     // 26: tower.environments.v1alpha1.StartProcessRequest
-	(*BoostIntent)(nil),             // 27: tower.environments.v1alpha1.BoostIntent
-	(*StartProcessResponse)(nil),    // 28: tower.environments.v1alpha1.StartProcessResponse
-	(*BoostRun)(nil),                // 29: tower.environments.v1alpha1.BoostRun
-	(*WriteBack)(nil),               // 30: tower.environments.v1alpha1.WriteBack
-	(*MovedFile)(nil),               // 31: tower.environments.v1alpha1.MovedFile
-	(*OverCap)(nil),                 // 32: tower.environments.v1alpha1.OverCap
-	(*PendingStart)(nil),            // 33: tower.environments.v1alpha1.PendingStart
-	(*RanOn)(nil),                   // 34: tower.environments.v1alpha1.RanOn
-	(*AttachProcessRequest)(nil),    // 35: tower.environments.v1alpha1.AttachProcessRequest
-	(*AttachProcessResponse)(nil),   // 36: tower.environments.v1alpha1.AttachProcessResponse
-	(*ProcessOutput)(nil),           // 37: tower.environments.v1alpha1.ProcessOutput
-	(*ProcessEnd)(nil),              // 38: tower.environments.v1alpha1.ProcessEnd
-	(*ProcessExit)(nil),             // 39: tower.environments.v1alpha1.ProcessExit
-	(*SignalProcessRequest)(nil),    // 40: tower.environments.v1alpha1.SignalProcessRequest
-	(*SignalProcessResponse)(nil),   // 41: tower.environments.v1alpha1.SignalProcessResponse
-	(*ListProcessesRequest)(nil),    // 42: tower.environments.v1alpha1.ListProcessesRequest
-	(*ListProcessesResponse)(nil),   // 43: tower.environments.v1alpha1.ListProcessesResponse
-	(*ProcessInfo)(nil),             // 44: tower.environments.v1alpha1.ProcessInfo
-	(*IssueTicketResponse)(nil),     // 45: tower.environments.v1alpha1.IssueTicketResponse
-	nil,                             // 46: tower.environments.v1alpha1.ExecRequest.EnvEntry
-	nil,                             // 47: tower.environments.v1alpha1.StartProcessRequest.EnvEntry
-	(*durationpb.Duration)(nil),     // 48: google.protobuf.Duration
-	(*Resources)(nil),               // 49: tower.environments.v1alpha1.Resources
-	(*timestamppb.Timestamp)(nil),   // 50: google.protobuf.Timestamp
+	(*CarryTreesRequest)(nil),       // 16: tower.environments.v1alpha1.CarryTreesRequest
+	(*CarryTreesResponse)(nil),      // 17: tower.environments.v1alpha1.CarryTreesResponse
+	(*CarryProgress)(nil),           // 18: tower.environments.v1alpha1.CarryProgress
+	(*CarryDone)(nil),               // 19: tower.environments.v1alpha1.CarryDone
+	(*GetCapabilitiesRequest)(nil),  // 20: tower.environments.v1alpha1.GetCapabilitiesRequest
+	(*GetCapabilitiesResponse)(nil), // 21: tower.environments.v1alpha1.GetCapabilitiesResponse
+	(*CopyRefusal)(nil),             // 22: tower.environments.v1alpha1.CopyRefusal
+	(*CopyFileResponse)(nil),        // 23: tower.environments.v1alpha1.CopyFileResponse
+	(*FetchOriginRequest)(nil),      // 24: tower.environments.v1alpha1.FetchOriginRequest
+	(*FetchOriginResponse)(nil),     // 25: tower.environments.v1alpha1.FetchOriginResponse
+	(*FetchedCheckout)(nil),         // 26: tower.environments.v1alpha1.FetchedCheckout
+	(*PushRequest)(nil),             // 27: tower.environments.v1alpha1.PushRequest
+	(*PushResponse)(nil),            // 28: tower.environments.v1alpha1.PushResponse
+	(*IssueTicketRequest)(nil),      // 29: tower.environments.v1alpha1.IssueTicketRequest
+	(*StartProcessRequest)(nil),     // 30: tower.environments.v1alpha1.StartProcessRequest
+	(*BoostIntent)(nil),             // 31: tower.environments.v1alpha1.BoostIntent
+	(*StartProcessResponse)(nil),    // 32: tower.environments.v1alpha1.StartProcessResponse
+	(*BoostRun)(nil),                // 33: tower.environments.v1alpha1.BoostRun
+	(*WriteBack)(nil),               // 34: tower.environments.v1alpha1.WriteBack
+	(*MovedFile)(nil),               // 35: tower.environments.v1alpha1.MovedFile
+	(*OverCap)(nil),                 // 36: tower.environments.v1alpha1.OverCap
+	(*PendingStart)(nil),            // 37: tower.environments.v1alpha1.PendingStart
+	(*RanOn)(nil),                   // 38: tower.environments.v1alpha1.RanOn
+	(*AttachProcessRequest)(nil),    // 39: tower.environments.v1alpha1.AttachProcessRequest
+	(*AttachProcessResponse)(nil),   // 40: tower.environments.v1alpha1.AttachProcessResponse
+	(*ProcessOutput)(nil),           // 41: tower.environments.v1alpha1.ProcessOutput
+	(*ProcessEnd)(nil),              // 42: tower.environments.v1alpha1.ProcessEnd
+	(*ProcessExit)(nil),             // 43: tower.environments.v1alpha1.ProcessExit
+	(*SignalProcessRequest)(nil),    // 44: tower.environments.v1alpha1.SignalProcessRequest
+	(*SignalProcessResponse)(nil),   // 45: tower.environments.v1alpha1.SignalProcessResponse
+	(*ListProcessesRequest)(nil),    // 46: tower.environments.v1alpha1.ListProcessesRequest
+	(*ListProcessesResponse)(nil),   // 47: tower.environments.v1alpha1.ListProcessesResponse
+	(*ProcessInfo)(nil),             // 48: tower.environments.v1alpha1.ProcessInfo
+	(*IssueTicketResponse)(nil),     // 49: tower.environments.v1alpha1.IssueTicketResponse
+	nil,                             // 50: tower.environments.v1alpha1.ExecRequest.EnvEntry
+	nil,                             // 51: tower.environments.v1alpha1.StartProcessRequest.EnvEntry
+	(*durationpb.Duration)(nil),     // 52: google.protobuf.Duration
+	(*Resources)(nil),               // 53: tower.environments.v1alpha1.Resources
+	(*timestamppb.Timestamp)(nil),   // 54: google.protobuf.Timestamp
 }
 var file_tower_environments_v1alpha1_environment_service_proto_depIdxs = []int32{
 	5,  // 0: tower.environments.v1alpha1.ExecRequest.environment:type_name -> tower.environments.v1alpha1.Environment
 	7,  // 1: tower.environments.v1alpha1.ExecRequest.argv:type_name -> tower.environments.v1alpha1.Argv
-	46, // 2: tower.environments.v1alpha1.ExecRequest.env:type_name -> tower.environments.v1alpha1.ExecRequest.EnvEntry
-	48, // 3: tower.environments.v1alpha1.ExecRequest.timeout:type_name -> google.protobuf.Duration
+	50, // 2: tower.environments.v1alpha1.ExecRequest.env:type_name -> tower.environments.v1alpha1.ExecRequest.EnvEntry
+	52, // 3: tower.environments.v1alpha1.ExecRequest.timeout:type_name -> google.protobuf.Duration
 	9,  // 4: tower.environments.v1alpha1.ExecResponse.exit:type_name -> tower.environments.v1alpha1.ExecExit
 	5,  // 5: tower.environments.v1alpha1.ReadFileRequest.environment:type_name -> tower.environments.v1alpha1.Environment
 	12, // 6: tower.environments.v1alpha1.ReadFileResponse.end:type_name -> tower.environments.v1alpha1.ReadFileEnd
 	5,  // 7: tower.environments.v1alpha1.WriteFileRequest.environment:type_name -> tower.environments.v1alpha1.Environment
 	5,  // 8: tower.environments.v1alpha1.CopyFileRequest.from:type_name -> tower.environments.v1alpha1.Environment
 	5,  // 9: tower.environments.v1alpha1.CopyFileRequest.to:type_name -> tower.environments.v1alpha1.Environment
-	0,  // 10: tower.environments.v1alpha1.CopyRefusal.reason:type_name -> tower.environments.v1alpha1.CopyRefusalReason
-	5,  // 11: tower.environments.v1alpha1.FetchOriginRequest.environment:type_name -> tower.environments.v1alpha1.Environment
-	22, // 12: tower.environments.v1alpha1.FetchOriginResponse.checkouts:type_name -> tower.environments.v1alpha1.FetchedCheckout
-	5,  // 13: tower.environments.v1alpha1.PushRequest.environment:type_name -> tower.environments.v1alpha1.Environment
-	5,  // 14: tower.environments.v1alpha1.IssueTicketRequest.environment:type_name -> tower.environments.v1alpha1.Environment
-	5,  // 15: tower.environments.v1alpha1.StartProcessRequest.environment:type_name -> tower.environments.v1alpha1.Environment
-	7,  // 16: tower.environments.v1alpha1.StartProcessRequest.argv:type_name -> tower.environments.v1alpha1.Argv
-	47, // 17: tower.environments.v1alpha1.StartProcessRequest.env:type_name -> tower.environments.v1alpha1.StartProcessRequest.EnvEntry
-	27, // 18: tower.environments.v1alpha1.StartProcessRequest.boost:type_name -> tower.environments.v1alpha1.BoostIntent
-	49, // 19: tower.environments.v1alpha1.BoostIntent.resources:type_name -> tower.environments.v1alpha1.Resources
-	33, // 20: tower.environments.v1alpha1.StartProcessResponse.pending:type_name -> tower.environments.v1alpha1.PendingStart
-	34, // 21: tower.environments.v1alpha1.StartProcessResponse.ran_on:type_name -> tower.environments.v1alpha1.RanOn
-	29, // 22: tower.environments.v1alpha1.StartProcessResponse.boost:type_name -> tower.environments.v1alpha1.BoostRun
-	48, // 23: tower.environments.v1alpha1.BoostRun.sync:type_name -> google.protobuf.Duration
-	32, // 24: tower.environments.v1alpha1.BoostRun.sync_over_cap:type_name -> tower.environments.v1alpha1.OverCap
-	30, // 25: tower.environments.v1alpha1.BoostRun.back:type_name -> tower.environments.v1alpha1.WriteBack
-	48, // 26: tower.environments.v1alpha1.WriteBack.took:type_name -> google.protobuf.Duration
-	31, // 27: tower.environments.v1alpha1.WriteBack.moved:type_name -> tower.environments.v1alpha1.MovedFile
-	32, // 28: tower.environments.v1alpha1.WriteBack.over_cap:type_name -> tower.environments.v1alpha1.OverCap
-	1,  // 29: tower.environments.v1alpha1.PendingStart.reason:type_name -> tower.environments.v1alpha1.PendingReason
-	48, // 30: tower.environments.v1alpha1.PendingStart.estimated_wait:type_name -> google.protobuf.Duration
-	2,  // 31: tower.environments.v1alpha1.RanOn.kind:type_name -> tower.environments.v1alpha1.RanOnKind
-	49, // 32: tower.environments.v1alpha1.RanOn.resources:type_name -> tower.environments.v1alpha1.Resources
-	5,  // 33: tower.environments.v1alpha1.AttachProcessRequest.environment:type_name -> tower.environments.v1alpha1.Environment
-	37, // 34: tower.environments.v1alpha1.AttachProcessResponse.output:type_name -> tower.environments.v1alpha1.ProcessOutput
-	38, // 35: tower.environments.v1alpha1.AttachProcessResponse.end:type_name -> tower.environments.v1alpha1.ProcessEnd
-	3,  // 36: tower.environments.v1alpha1.ProcessOutput.stream:type_name -> tower.environments.v1alpha1.OutputStream
-	39, // 37: tower.environments.v1alpha1.ProcessEnd.exit:type_name -> tower.environments.v1alpha1.ProcessExit
-	4,  // 38: tower.environments.v1alpha1.ProcessExit.signal:type_name -> tower.environments.v1alpha1.Signal
-	48, // 39: tower.environments.v1alpha1.ProcessExit.cpu_usage:type_name -> google.protobuf.Duration
-	48, // 40: tower.environments.v1alpha1.ProcessExit.cpu_wait:type_name -> google.protobuf.Duration
-	48, // 41: tower.environments.v1alpha1.ProcessExit.wall:type_name -> google.protobuf.Duration
-	29, // 42: tower.environments.v1alpha1.ProcessExit.boost:type_name -> tower.environments.v1alpha1.BoostRun
-	5,  // 43: tower.environments.v1alpha1.SignalProcessRequest.environment:type_name -> tower.environments.v1alpha1.Environment
-	4,  // 44: tower.environments.v1alpha1.SignalProcessRequest.signal:type_name -> tower.environments.v1alpha1.Signal
-	5,  // 45: tower.environments.v1alpha1.ListProcessesRequest.environment:type_name -> tower.environments.v1alpha1.Environment
-	44, // 46: tower.environments.v1alpha1.ListProcessesResponse.processes:type_name -> tower.environments.v1alpha1.ProcessInfo
-	50, // 47: tower.environments.v1alpha1.ProcessInfo.start_time:type_name -> google.protobuf.Timestamp
-	39, // 48: tower.environments.v1alpha1.ProcessInfo.exit:type_name -> tower.environments.v1alpha1.ProcessExit
-	34, // 49: tower.environments.v1alpha1.ProcessInfo.ran_on:type_name -> tower.environments.v1alpha1.RanOn
-	50, // 50: tower.environments.v1alpha1.IssueTicketResponse.expire_time:type_name -> google.protobuf.Timestamp
-	6,  // 51: tower.environments.v1alpha1.EnvironmentService.Exec:input_type -> tower.environments.v1alpha1.ExecRequest
-	10, // 52: tower.environments.v1alpha1.EnvironmentService.ReadFile:input_type -> tower.environments.v1alpha1.ReadFileRequest
-	13, // 53: tower.environments.v1alpha1.EnvironmentService.WriteFile:input_type -> tower.environments.v1alpha1.WriteFileRequest
-	15, // 54: tower.environments.v1alpha1.EnvironmentService.CopyFile:input_type -> tower.environments.v1alpha1.CopyFileRequest
-	16, // 55: tower.environments.v1alpha1.EnvironmentService.GetCapabilities:input_type -> tower.environments.v1alpha1.GetCapabilitiesRequest
-	20, // 56: tower.environments.v1alpha1.EnvironmentService.FetchOrigin:input_type -> tower.environments.v1alpha1.FetchOriginRequest
-	23, // 57: tower.environments.v1alpha1.EnvironmentService.Push:input_type -> tower.environments.v1alpha1.PushRequest
-	25, // 58: tower.environments.v1alpha1.EnvironmentService.IssueTicket:input_type -> tower.environments.v1alpha1.IssueTicketRequest
-	26, // 59: tower.environments.v1alpha1.EnvironmentService.StartProcess:input_type -> tower.environments.v1alpha1.StartProcessRequest
-	35, // 60: tower.environments.v1alpha1.EnvironmentService.AttachProcess:input_type -> tower.environments.v1alpha1.AttachProcessRequest
-	40, // 61: tower.environments.v1alpha1.EnvironmentService.SignalProcess:input_type -> tower.environments.v1alpha1.SignalProcessRequest
-	42, // 62: tower.environments.v1alpha1.EnvironmentService.ListProcesses:input_type -> tower.environments.v1alpha1.ListProcessesRequest
-	8,  // 63: tower.environments.v1alpha1.EnvironmentService.Exec:output_type -> tower.environments.v1alpha1.ExecResponse
-	11, // 64: tower.environments.v1alpha1.EnvironmentService.ReadFile:output_type -> tower.environments.v1alpha1.ReadFileResponse
-	14, // 65: tower.environments.v1alpha1.EnvironmentService.WriteFile:output_type -> tower.environments.v1alpha1.WriteFileResponse
-	19, // 66: tower.environments.v1alpha1.EnvironmentService.CopyFile:output_type -> tower.environments.v1alpha1.CopyFileResponse
-	17, // 67: tower.environments.v1alpha1.EnvironmentService.GetCapabilities:output_type -> tower.environments.v1alpha1.GetCapabilitiesResponse
-	21, // 68: tower.environments.v1alpha1.EnvironmentService.FetchOrigin:output_type -> tower.environments.v1alpha1.FetchOriginResponse
-	24, // 69: tower.environments.v1alpha1.EnvironmentService.Push:output_type -> tower.environments.v1alpha1.PushResponse
-	45, // 70: tower.environments.v1alpha1.EnvironmentService.IssueTicket:output_type -> tower.environments.v1alpha1.IssueTicketResponse
-	28, // 71: tower.environments.v1alpha1.EnvironmentService.StartProcess:output_type -> tower.environments.v1alpha1.StartProcessResponse
-	36, // 72: tower.environments.v1alpha1.EnvironmentService.AttachProcess:output_type -> tower.environments.v1alpha1.AttachProcessResponse
-	41, // 73: tower.environments.v1alpha1.EnvironmentService.SignalProcess:output_type -> tower.environments.v1alpha1.SignalProcessResponse
-	43, // 74: tower.environments.v1alpha1.EnvironmentService.ListProcesses:output_type -> tower.environments.v1alpha1.ListProcessesResponse
-	63, // [63:75] is the sub-list for method output_type
-	51, // [51:63] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	5,  // 10: tower.environments.v1alpha1.CarryTreesRequest.from:type_name -> tower.environments.v1alpha1.Environment
+	5,  // 11: tower.environments.v1alpha1.CarryTreesRequest.to:type_name -> tower.environments.v1alpha1.Environment
+	18, // 12: tower.environments.v1alpha1.CarryTreesResponse.progress:type_name -> tower.environments.v1alpha1.CarryProgress
+	19, // 13: tower.environments.v1alpha1.CarryTreesResponse.done:type_name -> tower.environments.v1alpha1.CarryDone
+	0,  // 14: tower.environments.v1alpha1.CopyRefusal.reason:type_name -> tower.environments.v1alpha1.CopyRefusalReason
+	5,  // 15: tower.environments.v1alpha1.FetchOriginRequest.environment:type_name -> tower.environments.v1alpha1.Environment
+	26, // 16: tower.environments.v1alpha1.FetchOriginResponse.checkouts:type_name -> tower.environments.v1alpha1.FetchedCheckout
+	5,  // 17: tower.environments.v1alpha1.PushRequest.environment:type_name -> tower.environments.v1alpha1.Environment
+	5,  // 18: tower.environments.v1alpha1.IssueTicketRequest.environment:type_name -> tower.environments.v1alpha1.Environment
+	5,  // 19: tower.environments.v1alpha1.StartProcessRequest.environment:type_name -> tower.environments.v1alpha1.Environment
+	7,  // 20: tower.environments.v1alpha1.StartProcessRequest.argv:type_name -> tower.environments.v1alpha1.Argv
+	51, // 21: tower.environments.v1alpha1.StartProcessRequest.env:type_name -> tower.environments.v1alpha1.StartProcessRequest.EnvEntry
+	31, // 22: tower.environments.v1alpha1.StartProcessRequest.boost:type_name -> tower.environments.v1alpha1.BoostIntent
+	53, // 23: tower.environments.v1alpha1.BoostIntent.resources:type_name -> tower.environments.v1alpha1.Resources
+	37, // 24: tower.environments.v1alpha1.StartProcessResponse.pending:type_name -> tower.environments.v1alpha1.PendingStart
+	38, // 25: tower.environments.v1alpha1.StartProcessResponse.ran_on:type_name -> tower.environments.v1alpha1.RanOn
+	33, // 26: tower.environments.v1alpha1.StartProcessResponse.boost:type_name -> tower.environments.v1alpha1.BoostRun
+	52, // 27: tower.environments.v1alpha1.BoostRun.sync:type_name -> google.protobuf.Duration
+	36, // 28: tower.environments.v1alpha1.BoostRun.sync_over_cap:type_name -> tower.environments.v1alpha1.OverCap
+	34, // 29: tower.environments.v1alpha1.BoostRun.back:type_name -> tower.environments.v1alpha1.WriteBack
+	52, // 30: tower.environments.v1alpha1.WriteBack.took:type_name -> google.protobuf.Duration
+	35, // 31: tower.environments.v1alpha1.WriteBack.moved:type_name -> tower.environments.v1alpha1.MovedFile
+	36, // 32: tower.environments.v1alpha1.WriteBack.over_cap:type_name -> tower.environments.v1alpha1.OverCap
+	1,  // 33: tower.environments.v1alpha1.PendingStart.reason:type_name -> tower.environments.v1alpha1.PendingReason
+	52, // 34: tower.environments.v1alpha1.PendingStart.estimated_wait:type_name -> google.protobuf.Duration
+	2,  // 35: tower.environments.v1alpha1.RanOn.kind:type_name -> tower.environments.v1alpha1.RanOnKind
+	53, // 36: tower.environments.v1alpha1.RanOn.resources:type_name -> tower.environments.v1alpha1.Resources
+	5,  // 37: tower.environments.v1alpha1.AttachProcessRequest.environment:type_name -> tower.environments.v1alpha1.Environment
+	41, // 38: tower.environments.v1alpha1.AttachProcessResponse.output:type_name -> tower.environments.v1alpha1.ProcessOutput
+	42, // 39: tower.environments.v1alpha1.AttachProcessResponse.end:type_name -> tower.environments.v1alpha1.ProcessEnd
+	3,  // 40: tower.environments.v1alpha1.ProcessOutput.stream:type_name -> tower.environments.v1alpha1.OutputStream
+	43, // 41: tower.environments.v1alpha1.ProcessEnd.exit:type_name -> tower.environments.v1alpha1.ProcessExit
+	4,  // 42: tower.environments.v1alpha1.ProcessExit.signal:type_name -> tower.environments.v1alpha1.Signal
+	52, // 43: tower.environments.v1alpha1.ProcessExit.cpu_usage:type_name -> google.protobuf.Duration
+	52, // 44: tower.environments.v1alpha1.ProcessExit.cpu_wait:type_name -> google.protobuf.Duration
+	52, // 45: tower.environments.v1alpha1.ProcessExit.wall:type_name -> google.protobuf.Duration
+	33, // 46: tower.environments.v1alpha1.ProcessExit.boost:type_name -> tower.environments.v1alpha1.BoostRun
+	5,  // 47: tower.environments.v1alpha1.SignalProcessRequest.environment:type_name -> tower.environments.v1alpha1.Environment
+	4,  // 48: tower.environments.v1alpha1.SignalProcessRequest.signal:type_name -> tower.environments.v1alpha1.Signal
+	5,  // 49: tower.environments.v1alpha1.ListProcessesRequest.environment:type_name -> tower.environments.v1alpha1.Environment
+	48, // 50: tower.environments.v1alpha1.ListProcessesResponse.processes:type_name -> tower.environments.v1alpha1.ProcessInfo
+	54, // 51: tower.environments.v1alpha1.ProcessInfo.start_time:type_name -> google.protobuf.Timestamp
+	43, // 52: tower.environments.v1alpha1.ProcessInfo.exit:type_name -> tower.environments.v1alpha1.ProcessExit
+	38, // 53: tower.environments.v1alpha1.ProcessInfo.ran_on:type_name -> tower.environments.v1alpha1.RanOn
+	54, // 54: tower.environments.v1alpha1.IssueTicketResponse.expire_time:type_name -> google.protobuf.Timestamp
+	6,  // 55: tower.environments.v1alpha1.EnvironmentService.Exec:input_type -> tower.environments.v1alpha1.ExecRequest
+	10, // 56: tower.environments.v1alpha1.EnvironmentService.ReadFile:input_type -> tower.environments.v1alpha1.ReadFileRequest
+	13, // 57: tower.environments.v1alpha1.EnvironmentService.WriteFile:input_type -> tower.environments.v1alpha1.WriteFileRequest
+	15, // 58: tower.environments.v1alpha1.EnvironmentService.CopyFile:input_type -> tower.environments.v1alpha1.CopyFileRequest
+	16, // 59: tower.environments.v1alpha1.EnvironmentService.CarryTrees:input_type -> tower.environments.v1alpha1.CarryTreesRequest
+	20, // 60: tower.environments.v1alpha1.EnvironmentService.GetCapabilities:input_type -> tower.environments.v1alpha1.GetCapabilitiesRequest
+	24, // 61: tower.environments.v1alpha1.EnvironmentService.FetchOrigin:input_type -> tower.environments.v1alpha1.FetchOriginRequest
+	27, // 62: tower.environments.v1alpha1.EnvironmentService.Push:input_type -> tower.environments.v1alpha1.PushRequest
+	29, // 63: tower.environments.v1alpha1.EnvironmentService.IssueTicket:input_type -> tower.environments.v1alpha1.IssueTicketRequest
+	30, // 64: tower.environments.v1alpha1.EnvironmentService.StartProcess:input_type -> tower.environments.v1alpha1.StartProcessRequest
+	39, // 65: tower.environments.v1alpha1.EnvironmentService.AttachProcess:input_type -> tower.environments.v1alpha1.AttachProcessRequest
+	44, // 66: tower.environments.v1alpha1.EnvironmentService.SignalProcess:input_type -> tower.environments.v1alpha1.SignalProcessRequest
+	46, // 67: tower.environments.v1alpha1.EnvironmentService.ListProcesses:input_type -> tower.environments.v1alpha1.ListProcessesRequest
+	8,  // 68: tower.environments.v1alpha1.EnvironmentService.Exec:output_type -> tower.environments.v1alpha1.ExecResponse
+	11, // 69: tower.environments.v1alpha1.EnvironmentService.ReadFile:output_type -> tower.environments.v1alpha1.ReadFileResponse
+	14, // 70: tower.environments.v1alpha1.EnvironmentService.WriteFile:output_type -> tower.environments.v1alpha1.WriteFileResponse
+	23, // 71: tower.environments.v1alpha1.EnvironmentService.CopyFile:output_type -> tower.environments.v1alpha1.CopyFileResponse
+	17, // 72: tower.environments.v1alpha1.EnvironmentService.CarryTrees:output_type -> tower.environments.v1alpha1.CarryTreesResponse
+	21, // 73: tower.environments.v1alpha1.EnvironmentService.GetCapabilities:output_type -> tower.environments.v1alpha1.GetCapabilitiesResponse
+	25, // 74: tower.environments.v1alpha1.EnvironmentService.FetchOrigin:output_type -> tower.environments.v1alpha1.FetchOriginResponse
+	28, // 75: tower.environments.v1alpha1.EnvironmentService.Push:output_type -> tower.environments.v1alpha1.PushResponse
+	49, // 76: tower.environments.v1alpha1.EnvironmentService.IssueTicket:output_type -> tower.environments.v1alpha1.IssueTicketResponse
+	32, // 77: tower.environments.v1alpha1.EnvironmentService.StartProcess:output_type -> tower.environments.v1alpha1.StartProcessResponse
+	40, // 78: tower.environments.v1alpha1.EnvironmentService.AttachProcess:output_type -> tower.environments.v1alpha1.AttachProcessResponse
+	45, // 79: tower.environments.v1alpha1.EnvironmentService.SignalProcess:output_type -> tower.environments.v1alpha1.SignalProcessResponse
+	47, // 80: tower.environments.v1alpha1.EnvironmentService.ListProcesses:output_type -> tower.environments.v1alpha1.ListProcessesResponse
+	68, // [68:81] is the sub-list for method output_type
+	55, // [55:68] is the sub-list for method input_type
+	55, // [55:55] is the sub-list for extension type_name
+	55, // [55:55] is the sub-list for extension extendee
+	0,  // [0:55] is the sub-list for field type_name
 }
 
 func init() { file_tower_environments_v1alpha1_environment_service_proto_init() }
@@ -3793,27 +4116,31 @@ func file_tower_environments_v1alpha1_environment_service_proto_init() {
 		(*ReadFileResponse_Data)(nil),
 		(*ReadFileResponse_End)(nil),
 	}
-	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[21].OneofWrappers = []any{
+	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[12].OneofWrappers = []any{
+		(*CarryTreesResponse_Progress)(nil),
+		(*CarryTreesResponse_Done)(nil),
+	}
+	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[25].OneofWrappers = []any{
 		(*StartProcessRequest_Argv)(nil),
 		(*StartProcessRequest_Shell)(nil),
 	}
-	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[22].OneofWrappers = []any{
+	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[26].OneofWrappers = []any{
 		(*BoostIntent_On)(nil),
 		(*BoostIntent_Resources)(nil),
 		(*BoostIntent_Auto)(nil),
 	}
-	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[31].OneofWrappers = []any{
+	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[35].OneofWrappers = []any{
 		(*AttachProcessResponse_Output)(nil),
 		(*AttachProcessResponse_End)(nil),
 	}
-	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[34].OneofWrappers = []any{}
+	file_tower_environments_v1alpha1_environment_service_proto_msgTypes[38].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_environments_v1alpha1_environment_service_proto_rawDesc), len(file_tower_environments_v1alpha1_environment_service_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   43,
+			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

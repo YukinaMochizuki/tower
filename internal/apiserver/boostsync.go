@@ -336,14 +336,8 @@ func (s *Server) syncBoost(ctx context.Context, e *environment, b *envv1alpha1.B
 // instance; done says it was, or there is nothing to. Those still running
 // are lost with the boost, which the stop deletes.
 func (s *Server) writeBackBeforeStop(ctx context.Context, boxKey controller.Key) (done bool, err error) {
-	// Its boost, READY or going (the stop deletes it), while its instance
-	// runs.
-	b, ok, err := getTyped[*envv1alpha1.Boost](ctx, s, registry.Boost, resource.Key{Project: boxKey.Project, Name: boxKey.Name})
-	if err != nil || !ok {
-		return true, err
-	}
-	in, ok, err := getTyped[*envv1alpha1.Instance](ctx, s, registry.Instance, resource.Key{Project: boxKey.Project, Name: boostInstanceName(b.GetMetadata().GetName())})
-	if err != nil || !ok || !owns(registry.Boost, b, in) || in.GetStatus().GetPhase() != envv1alpha1.InstancePhase_INSTANCE_PHASE_RUNNING {
+	b, in, err := s.runningBoost(ctx, boxKey)
+	if err != nil || in == nil {
 		return true, err
 	}
 	uid := in.GetMetadata().GetUid()
@@ -370,6 +364,20 @@ func (s *Server) writeBackBeforeStop(ctx context.Context, boxKey controller.Key)
 		return nil
 	})
 	return false, nil
+}
+
+// runningBoost is the box's boost, READY or going (the box's stop deletes
+// it), and its instance while that runs, nil otherwise.
+func (s *Server) runningBoost(ctx context.Context, boxKey controller.Key) (*envv1alpha1.Boost, *envv1alpha1.Instance, error) {
+	b, ok, err := getTyped[*envv1alpha1.Boost](ctx, s, registry.Boost, resource.Key{Project: boxKey.Project, Name: boxKey.Name})
+	if err != nil || !ok {
+		return nil, nil, err
+	}
+	in, ok, err := getTyped[*envv1alpha1.Instance](ctx, s, registry.Instance, resource.Key{Project: boxKey.Project, Name: boostInstanceName(b.GetMetadata().GetName())})
+	if err != nil || !ok || !owns(registry.Boost, b, in) || in.GetStatus().GetPhase() != envv1alpha1.InstancePhase_INSTANCE_PHASE_RUNNING {
+		return nil, nil, err
+	}
+	return b, in, nil
 }
 
 // unsettled counts the box's processes on the boost's instance in whose

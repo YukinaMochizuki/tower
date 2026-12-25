@@ -44,6 +44,9 @@ const (
 	// EnvironmentServiceCopyFileProcedure is the fully-qualified name of the EnvironmentService's
 	// CopyFile RPC.
 	EnvironmentServiceCopyFileProcedure = "/tower.environments.v1alpha1.EnvironmentService/CopyFile"
+	// EnvironmentServiceCarryTreesProcedure is the fully-qualified name of the EnvironmentService's
+	// CarryTrees RPC.
+	EnvironmentServiceCarryTreesProcedure = "/tower.environments.v1alpha1.EnvironmentService/CarryTrees"
 	// EnvironmentServiceGetCapabilitiesProcedure is the fully-qualified name of the
 	// EnvironmentService's GetCapabilities RPC.
 	EnvironmentServiceGetCapabilitiesProcedure = "/tower.environments.v1alpha1.EnvironmentService/GetCapabilities"
@@ -88,6 +91,17 @@ type EnvironmentServiceClient interface {
 	// itself, and refuses a copy that fails either with FAILED_PRECONDITION
 	// carrying a CopyRefusal detail (docs/decisions/copy-out-scan.md).
 	CopyFile(context.Context, *connect.Request[v1alpha1.CopyFileRequest]) (*connect.Response[v1alpha1.CopyFileResponse], error)
+	// CarryTrees makes one box's /workspace and /repos another's, of the same
+	// workstream, on whichever target each is: every file, .git and ignored
+	// ones too, but /workspace/.ws-cache. It sends what differs, through
+	// tower, until both sides hold the same contents, and fails if they do
+	// not come to. What the destination held besides is deleted. A box with
+	// privileged secrets or secret files is refused on either side. One that
+	// has run since before tower could do this answers UNIMPLEMENTED, as a
+	// tower without the capability "carry.trees.v1" does: stop the box and
+	// start it again. It says how far it is as it goes. See
+	// docs/decisions/traffic.md.
+	CarryTrees(context.Context, *connect.Request[v1alpha1.CarryTreesRequest]) (*connect.ServerStreamForClient[v1alpha1.CarryTreesResponse], error)
 	// GetCapabilities names what this tower does that an older one did not
 	// and that a caller cannot otherwise tell: a field an older tower would
 	// drop unread. A tower without it answers UNIMPLEMENTED, which is to
@@ -160,6 +174,12 @@ func NewEnvironmentServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(environmentServiceMethods.ByName("CopyFile")),
 			connect.WithClientOptions(opts...),
 		),
+		carryTrees: connect.NewClient[v1alpha1.CarryTreesRequest, v1alpha1.CarryTreesResponse](
+			httpClient,
+			baseURL+EnvironmentServiceCarryTreesProcedure,
+			connect.WithSchema(environmentServiceMethods.ByName("CarryTrees")),
+			connect.WithClientOptions(opts...),
+		),
 		getCapabilities: connect.NewClient[v1alpha1.GetCapabilitiesRequest, v1alpha1.GetCapabilitiesResponse](
 			httpClient,
 			baseURL+EnvironmentServiceGetCapabilitiesProcedure,
@@ -217,6 +237,7 @@ type environmentServiceClient struct {
 	readFile        *connect.Client[v1alpha1.ReadFileRequest, v1alpha1.ReadFileResponse]
 	writeFile       *connect.Client[v1alpha1.WriteFileRequest, v1alpha1.WriteFileResponse]
 	copyFile        *connect.Client[v1alpha1.CopyFileRequest, v1alpha1.CopyFileResponse]
+	carryTrees      *connect.Client[v1alpha1.CarryTreesRequest, v1alpha1.CarryTreesResponse]
 	getCapabilities *connect.Client[v1alpha1.GetCapabilitiesRequest, v1alpha1.GetCapabilitiesResponse]
 	fetchOrigin     *connect.Client[v1alpha1.FetchOriginRequest, v1alpha1.FetchOriginResponse]
 	push            *connect.Client[v1alpha1.PushRequest, v1alpha1.PushResponse]
@@ -245,6 +266,11 @@ func (c *environmentServiceClient) WriteFile(ctx context.Context, req *connect.R
 // CopyFile calls tower.environments.v1alpha1.EnvironmentService.CopyFile.
 func (c *environmentServiceClient) CopyFile(ctx context.Context, req *connect.Request[v1alpha1.CopyFileRequest]) (*connect.Response[v1alpha1.CopyFileResponse], error) {
 	return c.copyFile.CallUnary(ctx, req)
+}
+
+// CarryTrees calls tower.environments.v1alpha1.EnvironmentService.CarryTrees.
+func (c *environmentServiceClient) CarryTrees(ctx context.Context, req *connect.Request[v1alpha1.CarryTreesRequest]) (*connect.ServerStreamForClient[v1alpha1.CarryTreesResponse], error) {
+	return c.carryTrees.CallServerStream(ctx, req)
 }
 
 // GetCapabilities calls tower.environments.v1alpha1.EnvironmentService.GetCapabilities.
@@ -306,6 +332,17 @@ type EnvironmentServiceHandler interface {
 	// itself, and refuses a copy that fails either with FAILED_PRECONDITION
 	// carrying a CopyRefusal detail (docs/decisions/copy-out-scan.md).
 	CopyFile(context.Context, *connect.Request[v1alpha1.CopyFileRequest]) (*connect.Response[v1alpha1.CopyFileResponse], error)
+	// CarryTrees makes one box's /workspace and /repos another's, of the same
+	// workstream, on whichever target each is: every file, .git and ignored
+	// ones too, but /workspace/.ws-cache. It sends what differs, through
+	// tower, until both sides hold the same contents, and fails if they do
+	// not come to. What the destination held besides is deleted. A box with
+	// privileged secrets or secret files is refused on either side. One that
+	// has run since before tower could do this answers UNIMPLEMENTED, as a
+	// tower without the capability "carry.trees.v1" does: stop the box and
+	// start it again. It says how far it is as it goes. See
+	// docs/decisions/traffic.md.
+	CarryTrees(context.Context, *connect.Request[v1alpha1.CarryTreesRequest], *connect.ServerStream[v1alpha1.CarryTreesResponse]) error
 	// GetCapabilities names what this tower does that an older one did not
 	// and that a caller cannot otherwise tell: a field an older tower would
 	// drop unread. A tower without it answers UNIMPLEMENTED, which is to
@@ -373,6 +410,12 @@ func NewEnvironmentServiceHandler(svc EnvironmentServiceHandler, opts ...connect
 		connect.WithSchema(environmentServiceMethods.ByName("CopyFile")),
 		connect.WithHandlerOptions(opts...),
 	)
+	environmentServiceCarryTreesHandler := connect.NewServerStreamHandler(
+		EnvironmentServiceCarryTreesProcedure,
+		svc.CarryTrees,
+		connect.WithSchema(environmentServiceMethods.ByName("CarryTrees")),
+		connect.WithHandlerOptions(opts...),
+	)
 	environmentServiceGetCapabilitiesHandler := connect.NewUnaryHandler(
 		EnvironmentServiceGetCapabilitiesProcedure,
 		svc.GetCapabilities,
@@ -431,6 +474,8 @@ func NewEnvironmentServiceHandler(svc EnvironmentServiceHandler, opts ...connect
 			environmentServiceWriteFileHandler.ServeHTTP(w, r)
 		case EnvironmentServiceCopyFileProcedure:
 			environmentServiceCopyFileHandler.ServeHTTP(w, r)
+		case EnvironmentServiceCarryTreesProcedure:
+			environmentServiceCarryTreesHandler.ServeHTTP(w, r)
 		case EnvironmentServiceGetCapabilitiesProcedure:
 			environmentServiceGetCapabilitiesHandler.ServeHTTP(w, r)
 		case EnvironmentServiceFetchOriginProcedure:
@@ -470,6 +515,10 @@ func (UnimplementedEnvironmentServiceHandler) WriteFile(context.Context, *connec
 
 func (UnimplementedEnvironmentServiceHandler) CopyFile(context.Context, *connect.Request[v1alpha1.CopyFileRequest]) (*connect.Response[v1alpha1.CopyFileResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.environments.v1alpha1.EnvironmentService.CopyFile is not implemented"))
+}
+
+func (UnimplementedEnvironmentServiceHandler) CarryTrees(context.Context, *connect.Request[v1alpha1.CarryTreesRequest], *connect.ServerStream[v1alpha1.CarryTreesResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("tower.environments.v1alpha1.EnvironmentService.CarryTrees is not implemented"))
 }
 
 func (UnimplementedEnvironmentServiceHandler) GetCapabilities(context.Context, *connect.Request[v1alpha1.GetCapabilitiesRequest]) (*connect.Response[v1alpha1.GetCapabilitiesResponse], error) {

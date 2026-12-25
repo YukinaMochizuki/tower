@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tower/environments/v1alpha1/environment_service.proto.
  */
 export const file_tower_environments_v1alpha1_environment_service: GenFile = /*@__PURE__*/
-  fileDesc("CjV0b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvZW52aXJvbm1lbnRfc2VydmljZS5wcm90bxIbdG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExIkgKC0Vudmlyb25tZW50Eg8KB3Byb2plY3QYASABKAkSDQoDYm94GAIgASgJSAASEQoHbWFjaGluZRgDIAEoCUgAQgYKBGtpbmQiwAIKC0V4ZWNSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50EjEKBGFyZ3YYAiABKAsyIS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQXJndkgAEg8KBXNoZWxsGAMgASgJSAASCwoDZGlyGAQgASgJEj4KA2VudhgFIAMoCzIxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FeGVjUmVxdWVzdC5FbnZFbnRyeRIqCgd0aW1lb3V0GAYgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uGioKCEVudkVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCQoHY29tbWFuZCIUCgRBcmd2EgwKBGFyZ3MYASADKAkidQoMRXhlY1Jlc3BvbnNlEhAKBnN0ZG91dBgBIAEoDEgAEhAKBnN0ZGVychgCIAEoDEgAEjUKBGV4aXQYAyABKAsyJS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRXhlY0V4aXRIAEIKCghyZXNwb25zZSIrCghFeGVjRXhpdBIMCgRjb2RlGAEgASgFEhEKCXRpbWVkX291dBgCIAEoCCJ9Cg9SZWFkRmlsZVJlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSDAoEcGF0aBgCIAEoCRIOCgZvZmZzZXQYAyABKAMSDQoFbGltaXQYBCABKAMiZwoQUmVhZEZpbGVSZXNwb25zZRIOCgRkYXRhGAEgASgMSAASNwoDZW5kGAIgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlYWRGaWxlRW5kSABCCgoIcmVzcG9uc2UiGgoLUmVhZEZpbGVFbmQSCwoDZW9mGAEgASgIIosBChBXcml0ZUZpbGVSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50EgwKBHBhdGgYAiABKAkSDAoEZGF0YRgDIAEoDBIOCgZvZmZzZXQYBCABKAMSDAoEbW9kZRgFIAEoDSITChFXcml0ZUZpbGVSZXNwb25zZSL+AQoPQ29weUZpbGVSZXF1ZXN0EjYKBGZyb20YASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSEQoJZnJvbV9wYXRoGAIgASgJEjQKAnRvGAMgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50Eg8KB3RvX3BhdGgYBCABKAkSFgoOcmVmdXNlX3NlY3JldHMYBSABKAgSEQoJbWF4X2J5dGVzGAYgASgDEhkKEWFsbG93X3N1c3BlY3RfZm9yGAggAygJSgQIBxAIUg1hbGxvd19zdXNwZWN0IhgKFkdldENhcGFiaWxpdGllc1JlcXVlc3QiLwoXR2V0Q2FwYWJpbGl0aWVzUmVzcG9uc2USFAoMY2FwYWJpbGl0aWVzGAEgAygJIn8KC0NvcHlSZWZ1c2FsEj4KBnJlYXNvbhgBIAEoDjIuLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Db3B5UmVmdXNhbFJlYXNvbhIPCgdzZWNyZXRzGAIgAygJEgwKBGZvcm0YAyABKAkSEQoJbWF4X2J5dGVzGAQgASgDIiMKEENvcHlGaWxlUmVzcG9uc2USDwoHc2Nhbm5lZBgBIAEoCCJTChJGZXRjaE9yaWdpblJlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQiVgoTRmV0Y2hPcmlnaW5SZXNwb25zZRI/CgljaGVja291dHMYASADKAsyLC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRmV0Y2hlZENoZWNrb3V0IjMKD0ZldGNoZWRDaGVja291dBISCgpyZXBvc2l0b3J5GAEgASgJEgwKBGhlYWQYAiABKAkijwEKC1B1c2hSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50EhIKCnJlcG9zaXRvcnkYAiABKAkSDgoGYnJhbmNoGAMgASgJEg0KBWxlYXNlGAQgASgJEg4KBmNvbW1pdBgFIAEoCSIOCgxQdXNoUmVzcG9uc2UiYQoSSXNzdWVUaWNrZXRSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50EgwKBHBvcnQYAiABKAUinQMKE1N0YXJ0UHJvY2Vzc1JlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSMQoEYXJndhgCIAEoCzIhLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Bcmd2SAASDwoFc2hlbGwYAyABKAlIABILCgNkaXIYBCABKAkSRgoDZW52GAUgAygLMjkudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlN0YXJ0UHJvY2Vzc1JlcXVlc3QuRW52RW50cnkSDAoEbmFtZRgGIAEoCRI3CgVib29zdBgHIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Cb29zdEludGVudBIPCgdwZW5kaW5nGAggASgJEg4KBmNhbmNlbBgJIAEoCBoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBQgkKB2NvbW1hbmRKBAgKEAtSCWFydGlmYWN0cyJwCgtCb29zdEludGVudBIMCgJvbhgBIAEoCEgAEjsKCXJlc291cmNlcxgCIAEoCzImLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXNvdXJjZXNIABIOCgRhdXRvGAMgASgISABCBgoEc2l6ZSLdAQoUU3RhcnRQcm9jZXNzUmVzcG9uc2USDwoHcHJvY2VzcxgBIAEoCRI6CgdwZW5kaW5nGAIgASgLMikudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlBlbmRpbmdTdGFydBIyCgZyYW5fb24YAyABKAsyIi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmFuT24SNAoFYm9vc3QYBCABKAsyJS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQm9vc3RSdW4SDgoGcm91dGVkGAUgASgJItoCCghCb29zdFJ1bhInCgRzeW5jGAEgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhIKCnN5bmNfYnl0ZXMYAiABKAMSEgoKc3luY19maWxlcxgDIAEoBRIUCgxzeW5jX2RlbGV0ZWQYBCABKAUSEQoJc3luY19mdWxsGAUgASgIEhMKC2Jhc2Vfc2hhcmVkGAYgASgIEh0KFXN1Ym1vZHVsZXNfbm90X3N5bmNlZBgHIAMoCRINCgVlcnJvchgKIAEoCRI7Cg1zeW5jX292ZXJfY2FwGAsgAygLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk92ZXJDYXASNAoEYmFjaxgMIAEoCzImLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Xcml0ZUJhY2tKBAgIEAlKBAgJEApSB2NoYW5nZWRSCWFydGlmYWN0cyKuAgoJV3JpdGVCYWNrEicKBHRvb2sYASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SDQoFZmlsZXMYAiABKAUSDwoHZGVsZXRlZBgDIAEoBRINCgVieXRlcxgEIAEoAxI1CgVtb3ZlZBgFIAMoCzImLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Nb3ZlZEZpbGUSDQoFdG90YWwYBiABKAUSEQoJY29uZmxpY3RzGAcgAygJEjYKCG92ZXJfY2FwGAggAygLMiQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk92ZXJDYXASEgoKaGVhZF9tb3ZlZBgJIAEoCBIVCg1pbmRleF9jaGFuZ2VkGAogASgIEg0KBWVycm9yGAsgASgJIjgKCU1vdmVkRmlsZRIMCgRwYXRoGAEgASgJEg4KBnN0YXR1cxgCIAEoCRINCgVieXRlcxgDIAEoAyImCgdPdmVyQ2FwEgwKBHBhdGgYASABKAkSDQoFYnl0ZXMYAiABKAMisAEKDFBlbmRpbmdTdGFydBIOCgZ0aWNrZXQYASABKAkSOgoGcmVhc29uGAIgASgOMioudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlBlbmRpbmdSZWFzb24SDwoHbWVzc2FnZRgDIAEoCRIQCghwb3NpdGlvbhgEIAEoBRIxCg5lc3RpbWF0ZWRfd2FpdBgFIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiJ4CgVSYW5PbhI0CgRraW5kGAEgASgOMiYudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJhbk9uS2luZBI5CglyZXNvdXJjZXMYAiABKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmVzb3VyY2VzIoYBChRBdHRhY2hQcm9jZXNzUmVxdWVzdBI9CgtlbnZpcm9ubWVudBgBIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FbnZpcm9ubWVudBIPCgdwcm9jZXNzGAIgASgJEg4KBm9mZnNldBgDIAEoAxIOCgZmb2xsb3cYBCABKAgimQEKFUF0dGFjaFByb2Nlc3NSZXNwb25zZRI8CgZvdXRwdXQYASABKAsyKi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUHJvY2Vzc091dHB1dEgAEjYKA2VuZBgCIAEoCzInLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Qcm9jZXNzRW5kSABCCgoIcmVzcG9uc2UiaAoNUHJvY2Vzc091dHB1dBI5CgZzdHJlYW0YASABKA4yKS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuT3V0cHV0U3RyZWFtEg4KBm9mZnNldBgCIAEoAxIMCgRkYXRhGAMgASgMImwKClByb2Nlc3NFbmQSEQoJaGVsZF9mcm9tGAEgASgDEhMKC25leHRfb2Zmc2V0GAIgASgDEjYKBGV4aXQYAyABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUHJvY2Vzc0V4aXQihgMKC1Byb2Nlc3NFeGl0EgwKBGNvZGUYASABKAUSMwoGc2lnbmFsGAIgASgOMiMudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlNpZ25hbBIeChFtZW1vcnlfcGVha19ieXRlcxgDIAEoA0gAiAEBEhcKCm9vbV9raWxsZWQYBCABKAhIAYgBARIsCgljcHVfdXNhZ2UYBSABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SKwoIY3B1X3dhaXQYBiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SJwoEd2FsbBgHIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIMCgRsb3N0GAggASgIEjQKBWJvb3N0GAkgASgLMiUudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkJvb3N0UnVuEg4KBnJvdXRlZBgKIAEoCUIUChJfbWVtb3J5X3BlYWtfYnl0ZXNCDQoLX29vbV9raWxsZWQimwEKFFNpZ25hbFByb2Nlc3NSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50Eg8KB3Byb2Nlc3MYAiABKAkSMwoGc2lnbmFsGAMgASgOMiMudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlNpZ25hbCIXChVTaWduYWxQcm9jZXNzUmVzcG9uc2UiVQoUTGlzdFByb2Nlc3Nlc1JlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQiVAoVTGlzdFByb2Nlc3Nlc1Jlc3BvbnNlEjsKCXByb2Nlc3NlcxgBIAMoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Qcm9jZXNzSW5mbyLqAQoLUHJvY2Vzc0luZm8SDwoHcHJvY2VzcxgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB2NvbW1hbmQYAyABKAkSLgoKc3RhcnRfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHcnVubmluZxgFIAEoCBI2CgRleGl0GAYgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlByb2Nlc3NFeGl0EjIKBnJhbl9vbhgHIAEoCzIiLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SYW5PbiJjChNJc3N1ZVRpY2tldFJlc3BvbnNlEgsKA3VybBgBIAEoCRIOCgZ0aWNrZXQYAiABKAkSLwoLZXhwaXJlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKscBChFDb3B5UmVmdXNhbFJlYXNvbhIjCh9DT1BZX1JFRlVTQUxfUkVBU09OX1VOU1BFQ0lGSUVEEAASJAogQ09QWV9SRUZVU0FMX1JFQVNPTl9TRUNSRVRfRk9VTkQQARIhCh1DT1BZX1JFRlVTQUxfUkVBU09OX1RPT19MQVJHRRACEiMKH0NPUFlfUkVGVVNBTF9SRUFTT05fVU5TQ0FOTkFCTEUQAxIfChtDT1BZX1JFRlVTQUxfUkVBU09OX1NVU1BFQ1QQBCrtAQoNUGVuZGluZ1JlYXNvbhIeChpQRU5ESU5HX1JFQVNPTl9VTlNQRUNJRklFRBAAEiAKHFBFTkRJTkdfUkVBU09OX1FVRVVFRF9CVURHRVQQARIhCh1QRU5ESU5HX1JFQVNPTl9CT09TVF9TVEFSVElORxACEh0KGVBFTkRJTkdfUkVBU09OX0JPT1NUX0JVU1kQAxIeChpQRU5ESU5HX1JFQVNPTl9CT09TVF9HT0lORxAEEhoKFlBFTkRJTkdfUkVBU09OX1NZTkNJTkcQBRIcChhQRU5ESU5HX1JFQVNPTl9OT0RFX0ZVTEwQBipUCglSYW5PbktpbmQSGwoXUkFOX09OX0tJTkRfVU5TUEVDSUZJRUQQABITCg9SQU5fT05fS0lORF9CT1gQARIVChFSQU5fT05fS0lORF9CT09TVBACKmEKDE91dHB1dFN0cmVhbRIdChlPVVRQVVRfU1RSRUFNX1VOU1BFQ0lGSUVEEAASGAoUT1VUUFVUX1NUUkVBTV9TVERPVVQQARIYChRPVVRQVVRfU1RSRUFNX1NUREVSUhACKlIKBlNpZ25hbBIWChJTSUdOQUxfVU5TUEVDSUZJRUQQABIPCgtTSUdOQUxfVEVSTRABEg8KC1NJR05BTF9LSUxMEAISDgoKU0lHTkFMX0lOVBADMtEKChJFbnZpcm9ubWVudFNlcnZpY2USXQoERXhlYxIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FeGVjUmVxdWVzdBopLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FeGVjUmVzcG9uc2UwARJpCghSZWFkRmlsZRIsLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZWFkRmlsZVJlcXVlc3QaLS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmVhZEZpbGVSZXNwb25zZTABEmoKCVdyaXRlRmlsZRItLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Xcml0ZUZpbGVSZXF1ZXN0Gi4udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLldyaXRlRmlsZVJlc3BvbnNlEmcKCENvcHlGaWxlEiwudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkNvcHlGaWxlUmVxdWVzdBotLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Db3B5RmlsZVJlc3BvbnNlEnwKD0dldENhcGFiaWxpdGllcxIzLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5HZXRDYXBhYmlsaXRpZXNSZXF1ZXN0GjQudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkdldENhcGFiaWxpdGllc1Jlc3BvbnNlEnAKC0ZldGNoT3JpZ2luEi8udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkZldGNoT3JpZ2luUmVxdWVzdBowLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5GZXRjaE9yaWdpblJlc3BvbnNlElsKBFB1c2gSKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUHVzaFJlcXVlc3QaKS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUHVzaFJlc3BvbnNlEnAKC0lzc3VlVGlja2V0Ei8udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLklzc3VlVGlja2V0UmVxdWVzdBowLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Jc3N1ZVRpY2tldFJlc3BvbnNlEnMKDFN0YXJ0UHJvY2VzcxIwLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5TdGFydFByb2Nlc3NSZXF1ZXN0GjEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlN0YXJ0UHJvY2Vzc1Jlc3BvbnNlEngKDUF0dGFjaFByb2Nlc3MSMS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQXR0YWNoUHJvY2Vzc1JlcXVlc3QaMi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQXR0YWNoUHJvY2Vzc1Jlc3BvbnNlMAESdgoNU2lnbmFsUHJvY2VzcxIxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5TaWduYWxQcm9jZXNzUmVxdWVzdBoyLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5TaWduYWxQcm9jZXNzUmVzcG9uc2USdgoNTGlzdFByb2Nlc3NlcxIxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5MaXN0UHJvY2Vzc2VzUmVxdWVzdBoyLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5MaXN0UHJvY2Vzc2VzUmVzcG9uc2VCogIKH2NvbS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTFCF0Vudmlyb25tZW50U2VydmljZVByb3RvUAFaWGdpdGh1Yi5jb20vWXVraW5hTW9jaGl6dWtpL3Rvd2VyL2dlbi9nby90b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTE7ZW52aXJvbm1lbnRzdjFhbHBoYTGiAgNURViqAhtUb3dlci5FbnZpcm9ubWVudHMuVjFhbHBoYTHKAhtUb3dlclxFbnZpcm9ubWVudHNcVjFhbHBoYTHiAidUb3dlclxFbnZpcm9ubWVudHNcVjFhbHBoYTFcR1BCTWV0YWRhdGHqAh1Ub3dlcjo6RW52aXJvbm1lbnRzOjpWMWFscGhhMWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_timestamp, file_tower_environments_v1alpha1_common]);
+  fileDesc("CjV0b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvZW52aXJvbm1lbnRfc2VydmljZS5wcm90bxIbdG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExIkgKC0Vudmlyb25tZW50Eg8KB3Byb2plY3QYASABKAkSDQoDYm94GAIgASgJSAASEQoHbWFjaGluZRgDIAEoCUgAQgYKBGtpbmQiwAIKC0V4ZWNSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50EjEKBGFyZ3YYAiABKAsyIS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQXJndkgAEg8KBXNoZWxsGAMgASgJSAASCwoDZGlyGAQgASgJEj4KA2VudhgFIAMoCzIxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FeGVjUmVxdWVzdC5FbnZFbnRyeRIqCgd0aW1lb3V0GAYgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uGioKCEVudkVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCQoHY29tbWFuZCIUCgRBcmd2EgwKBGFyZ3MYASADKAkidQoMRXhlY1Jlc3BvbnNlEhAKBnN0ZG91dBgBIAEoDEgAEhAKBnN0ZGVychgCIAEoDEgAEjUKBGV4aXQYAyABKAsyJS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRXhlY0V4aXRIAEIKCghyZXNwb25zZSIrCghFeGVjRXhpdBIMCgRjb2RlGAEgASgFEhEKCXRpbWVkX291dBgCIAEoCCJ9Cg9SZWFkRmlsZVJlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSDAoEcGF0aBgCIAEoCRIOCgZvZmZzZXQYAyABKAMSDQoFbGltaXQYBCABKAMiZwoQUmVhZEZpbGVSZXNwb25zZRIOCgRkYXRhGAEgASgMSAASNwoDZW5kGAIgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlYWRGaWxlRW5kSABCCgoIcmVzcG9uc2UiGgoLUmVhZEZpbGVFbmQSCwoDZW9mGAEgASgIIosBChBXcml0ZUZpbGVSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50EgwKBHBhdGgYAiABKAkSDAoEZGF0YRgDIAEoDBIOCgZvZmZzZXQYBCABKAMSDAoEbW9kZRgFIAEoDSITChFXcml0ZUZpbGVSZXNwb25zZSL+AQoPQ29weUZpbGVSZXF1ZXN0EjYKBGZyb20YASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSEQoJZnJvbV9wYXRoGAIgASgJEjQKAnRvGAMgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50Eg8KB3RvX3BhdGgYBCABKAkSFgoOcmVmdXNlX3NlY3JldHMYBSABKAgSEQoJbWF4X2J5dGVzGAYgASgDEhkKEWFsbG93X3N1c3BlY3RfZm9yGAggAygJSgQIBxAIUg1hbGxvd19zdXNwZWN0IoEBChFDYXJyeVRyZWVzUmVxdWVzdBI2CgRmcm9tGAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50EjQKAnRvGAIgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50IpgBChJDYXJyeVRyZWVzUmVzcG9uc2USPgoIcHJvZ3Jlc3MYASABKAsyKi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQ2FycnlQcm9ncmVzc0gAEjYKBGRvbmUYAiABKAsyJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQ2FycnlEb25lSABCCgoIcmVzcG9uc2UiZgoNQ2FycnlQcm9ncmVzcxINCgVyb3VuZBgBIAEoBRINCgVmaWxlcxgCIAEoAxINCgVieXRlcxgDIAEoAxITCgt0b3RhbF9maWxlcxgEIAEoAxITCgt0b3RhbF9ieXRlcxgFIAEoAyJKCglDYXJyeURvbmUSDgoGcm91bmRzGAEgASgFEg0KBWZpbGVzGAIgASgDEg0KBWJ5dGVzGAMgASgDEg8KB3NraXBwZWQYBCADKAkiGAoWR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdCIvChdHZXRDYXBhYmlsaXRpZXNSZXNwb25zZRIUCgxjYXBhYmlsaXRpZXMYASADKAkifwoLQ29weVJlZnVzYWwSPgoGcmVhc29uGAEgASgOMi4udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkNvcHlSZWZ1c2FsUmVhc29uEg8KB3NlY3JldHMYAiADKAkSDAoEZm9ybRgDIAEoCRIRCgltYXhfYnl0ZXMYBCABKAMiIwoQQ29weUZpbGVSZXNwb25zZRIPCgdzY2FubmVkGAEgASgIIlMKEkZldGNoT3JpZ2luUmVxdWVzdBI9CgtlbnZpcm9ubWVudBgBIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FbnZpcm9ubWVudCJWChNGZXRjaE9yaWdpblJlc3BvbnNlEj8KCWNoZWNrb3V0cxgBIAMoCzIsLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5GZXRjaGVkQ2hlY2tvdXQiMwoPRmV0Y2hlZENoZWNrb3V0EhIKCnJlcG9zaXRvcnkYASABKAkSDAoEaGVhZBgCIAEoCSKPAQoLUHVzaFJlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSEgoKcmVwb3NpdG9yeRgCIAEoCRIOCgZicmFuY2gYAyABKAkSDQoFbGVhc2UYBCABKAkSDgoGY29tbWl0GAUgASgJIg4KDFB1c2hSZXNwb25zZSJhChJJc3N1ZVRpY2tldFJlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSDAoEcG9ydBgCIAEoBSKdAwoTU3RhcnRQcm9jZXNzUmVxdWVzdBI9CgtlbnZpcm9ubWVudBgBIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FbnZpcm9ubWVudBIxCgRhcmd2GAIgASgLMiEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkFyZ3ZIABIPCgVzaGVsbBgDIAEoCUgAEgsKA2RpchgEIAEoCRJGCgNlbnYYBSADKAsyOS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU3RhcnRQcm9jZXNzUmVxdWVzdC5FbnZFbnRyeRIMCgRuYW1lGAYgASgJEjcKBWJvb3N0GAcgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkJvb3N0SW50ZW50Eg8KB3BlbmRpbmcYCCABKAkSDgoGY2FuY2VsGAkgASgIGioKCEVudkVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCQoHY29tbWFuZEoECAoQC1IJYXJ0aWZhY3RzInAKC0Jvb3N0SW50ZW50EgwKAm9uGAEgASgISAASOwoJcmVzb3VyY2VzGAIgASgLMiYudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlc291cmNlc0gAEg4KBGF1dG8YAyABKAhIAEIGCgRzaXplIt0BChRTdGFydFByb2Nlc3NSZXNwb25zZRIPCgdwcm9jZXNzGAEgASgJEjoKB3BlbmRpbmcYAiABKAsyKS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUGVuZGluZ1N0YXJ0EjIKBnJhbl9vbhgDIAEoCzIiLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SYW5PbhI0CgVib29zdBgEIAEoCzIlLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Cb29zdFJ1bhIOCgZyb3V0ZWQYBSABKAki2gIKCEJvb3N0UnVuEicKBHN5bmMYASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SEgoKc3luY19ieXRlcxgCIAEoAxISCgpzeW5jX2ZpbGVzGAMgASgFEhQKDHN5bmNfZGVsZXRlZBgEIAEoBRIRCglzeW5jX2Z1bGwYBSABKAgSEwoLYmFzZV9zaGFyZWQYBiABKAgSHQoVc3VibW9kdWxlc19ub3Rfc3luY2VkGAcgAygJEg0KBWVycm9yGAogASgJEjsKDXN5bmNfb3Zlcl9jYXAYCyADKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuT3ZlckNhcBI0CgRiYWNrGAwgASgLMiYudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLldyaXRlQmFja0oECAgQCUoECAkQClIHY2hhbmdlZFIJYXJ0aWZhY3RzIq4CCglXcml0ZUJhY2sSJwoEdG9vaxgBIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhINCgVmaWxlcxgCIAEoBRIPCgdkZWxldGVkGAMgASgFEg0KBWJ5dGVzGAQgASgDEjUKBW1vdmVkGAUgAygLMiYudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLk1vdmVkRmlsZRINCgV0b3RhbBgGIAEoBRIRCgljb25mbGljdHMYByADKAkSNgoIb3Zlcl9jYXAYCCADKAsyJC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuT3ZlckNhcBISCgpoZWFkX21vdmVkGAkgASgIEhUKDWluZGV4X2NoYW5nZWQYCiABKAgSDQoFZXJyb3IYCyABKAkiOAoJTW92ZWRGaWxlEgwKBHBhdGgYASABKAkSDgoGc3RhdHVzGAIgASgJEg0KBWJ5dGVzGAMgASgDIiYKB092ZXJDYXASDAoEcGF0aBgBIAEoCRINCgVieXRlcxgCIAEoAyKwAQoMUGVuZGluZ1N0YXJ0Eg4KBnRpY2tldBgBIAEoCRI6CgZyZWFzb24YAiABKA4yKi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUGVuZGluZ1JlYXNvbhIPCgdtZXNzYWdlGAMgASgJEhAKCHBvc2l0aW9uGAQgASgFEjEKDmVzdGltYXRlZF93YWl0GAUgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uIngKBVJhbk9uEjQKBGtpbmQYASABKA4yJi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUmFuT25LaW5kEjkKCXJlc291cmNlcxgCIAEoCzImLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZXNvdXJjZXMihgEKFEF0dGFjaFByb2Nlc3NSZXF1ZXN0Ej0KC2Vudmlyb25tZW50GAEgASgLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkVudmlyb25tZW50Eg8KB3Byb2Nlc3MYAiABKAkSDgoGb2Zmc2V0GAMgASgDEg4KBmZvbGxvdxgEIAEoCCKZAQoVQXR0YWNoUHJvY2Vzc1Jlc3BvbnNlEjwKBm91dHB1dBgBIAEoCzIqLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Qcm9jZXNzT3V0cHV0SAASNgoDZW5kGAIgASgLMicudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlByb2Nlc3NFbmRIAEIKCghyZXNwb25zZSJoCg1Qcm9jZXNzT3V0cHV0EjkKBnN0cmVhbRgBIAEoDjIpLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5PdXRwdXRTdHJlYW0SDgoGb2Zmc2V0GAIgASgDEgwKBGRhdGEYAyABKAwibAoKUHJvY2Vzc0VuZBIRCgloZWxkX2Zyb20YASABKAMSEwoLbmV4dF9vZmZzZXQYAiABKAMSNgoEZXhpdBgDIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Qcm9jZXNzRXhpdCKGAwoLUHJvY2Vzc0V4aXQSDAoEY29kZRgBIAEoBRIzCgZzaWduYWwYAiABKA4yIy50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU2lnbmFsEh4KEW1lbW9yeV9wZWFrX2J5dGVzGAMgASgDSACIAQESFwoKb29tX2tpbGxlZBgEIAEoCEgBiAEBEiwKCWNwdV91c2FnZRgFIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIrCghjcHVfd2FpdBgGIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhInCgR3YWxsGAcgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEgwKBGxvc3QYCCABKAgSNAoFYm9vc3QYCSABKAsyJS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQm9vc3RSdW4SDgoGcm91dGVkGAogASgJQhQKEl9tZW1vcnlfcGVha19ieXRlc0INCgtfb29tX2tpbGxlZCKbAQoUU2lnbmFsUHJvY2Vzc1JlcXVlc3QSPQoLZW52aXJvbm1lbnQYASABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRW52aXJvbm1lbnQSDwoHcHJvY2VzcxgCIAEoCRIzCgZzaWduYWwYAyABKA4yIy50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU2lnbmFsIhcKFVNpZ25hbFByb2Nlc3NSZXNwb25zZSJVChRMaXN0UHJvY2Vzc2VzUmVxdWVzdBI9CgtlbnZpcm9ubWVudBgBIAEoCzIoLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5FbnZpcm9ubWVudCJUChVMaXN0UHJvY2Vzc2VzUmVzcG9uc2USOwoJcHJvY2Vzc2VzGAEgAygLMigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlByb2Nlc3NJbmZvIuoBCgtQcm9jZXNzSW5mbxIPCgdwcm9jZXNzGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHY29tbWFuZBgDIAEoCRIuCgpzdGFydF90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdydW5uaW5nGAUgASgIEjYKBGV4aXQYBiABKAsyKC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuUHJvY2Vzc0V4aXQSMgoGcmFuX29uGAcgASgLMiIudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJhbk9uImMKE0lzc3VlVGlja2V0UmVzcG9uc2USCwoDdXJsGAEgASgJEg4KBnRpY2tldBgCIAEoCRIvCgtleHBpcmVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAqxwEKEUNvcHlSZWZ1c2FsUmVhc29uEiMKH0NPUFlfUkVGVVNBTF9SRUFTT05fVU5TUEVDSUZJRUQQABIkCiBDT1BZX1JFRlVTQUxfUkVBU09OX1NFQ1JFVF9GT1VORBABEiEKHUNPUFlfUkVGVVNBTF9SRUFTT05fVE9PX0xBUkdFEAISIwofQ09QWV9SRUZVU0FMX1JFQVNPTl9VTlNDQU5OQUJMRRADEh8KG0NPUFlfUkVGVVNBTF9SRUFTT05fU1VTUEVDVBAEKu0BCg1QZW5kaW5nUmVhc29uEh4KGlBFTkRJTkdfUkVBU09OX1VOU1BFQ0lGSUVEEAASIAocUEVORElOR19SRUFTT05fUVVFVUVEX0JVREdFVBABEiEKHVBFTkRJTkdfUkVBU09OX0JPT1NUX1NUQVJUSU5HEAISHQoZUEVORElOR19SRUFTT05fQk9PU1RfQlVTWRADEh4KGlBFTkRJTkdfUkVBU09OX0JPT1NUX0dPSU5HEAQSGgoWUEVORElOR19SRUFTT05fU1lOQ0lORxAFEhwKGFBFTkRJTkdfUkVBU09OX05PREVfRlVMTBAGKlQKCVJhbk9uS2luZBIbChdSQU5fT05fS0lORF9VTlNQRUNJRklFRBAAEhMKD1JBTl9PTl9LSU5EX0JPWBABEhUKEVJBTl9PTl9LSU5EX0JPT1NUEAIqYQoMT3V0cHV0U3RyZWFtEh0KGU9VVFBVVF9TVFJFQU1fVU5TUEVDSUZJRUQQABIYChRPVVRQVVRfU1RSRUFNX1NURE9VVBABEhgKFE9VVFBVVF9TVFJFQU1fU1RERVJSEAIqUgoGU2lnbmFsEhYKElNJR05BTF9VTlNQRUNJRklFRBAAEg8KC1NJR05BTF9URVJNEAESDwoLU0lHTkFMX0tJTEwQAhIOCgpTSUdOQUxfSU5UEAMywgsKEkVudmlyb25tZW50U2VydmljZRJdCgRFeGVjEigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkV4ZWNSZXF1ZXN0GikudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkV4ZWNSZXNwb25zZTABEmkKCFJlYWRGaWxlEiwudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlJlYWRGaWxlUmVxdWVzdBotLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5SZWFkRmlsZVJlc3BvbnNlMAESagoJV3JpdGVGaWxlEi0udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLldyaXRlRmlsZVJlcXVlc3QaLi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuV3JpdGVGaWxlUmVzcG9uc2USZwoIQ29weUZpbGUSLC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuQ29weUZpbGVSZXF1ZXN0Gi0udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkNvcHlGaWxlUmVzcG9uc2USbwoKQ2FycnlUcmVlcxIuLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5DYXJyeVRyZWVzUmVxdWVzdBovLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5DYXJyeVRyZWVzUmVzcG9uc2UwARJ8Cg9HZXRDYXBhYmlsaXRpZXMSMy50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuR2V0Q2FwYWJpbGl0aWVzUmVxdWVzdBo0LnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5HZXRDYXBhYmlsaXRpZXNSZXNwb25zZRJwCgtGZXRjaE9yaWdpbhIvLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5GZXRjaE9yaWdpblJlcXVlc3QaMC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuRmV0Y2hPcmlnaW5SZXNwb25zZRJbCgRQdXNoEigudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlB1c2hSZXF1ZXN0GikudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLlB1c2hSZXNwb25zZRJwCgtJc3N1ZVRpY2tldBIvLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5Jc3N1ZVRpY2tldFJlcXVlc3QaMC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuSXNzdWVUaWNrZXRSZXNwb25zZRJzCgxTdGFydFByb2Nlc3MSMC50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU3RhcnRQcm9jZXNzUmVxdWVzdBoxLnRvd2VyLmVudmlyb25tZW50cy52MWFscGhhMS5TdGFydFByb2Nlc3NSZXNwb25zZRJ4Cg1BdHRhY2hQcm9jZXNzEjEudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkF0dGFjaFByb2Nlc3NSZXF1ZXN0GjIudG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExLkF0dGFjaFByb2Nlc3NSZXNwb25zZTABEnYKDVNpZ25hbFByb2Nlc3MSMS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU2lnbmFsUHJvY2Vzc1JlcXVlc3QaMi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuU2lnbmFsUHJvY2Vzc1Jlc3BvbnNlEnYKDUxpc3RQcm9jZXNzZXMSMS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTGlzdFByb2Nlc3Nlc1JlcXVlc3QaMi50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEuTGlzdFByb2Nlc3Nlc1Jlc3BvbnNlQqICCh9jb20udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExQhdFbnZpcm9ubWVudFNlcnZpY2VQcm90b1ABWlhnaXRodWIuY29tL1l1a2luYU1vY2hpenVraS90b3dlci9nZW4vZ28vdG93ZXIvZW52aXJvbm1lbnRzL3YxYWxwaGExO2Vudmlyb25tZW50c3YxYWxwaGExogIDVEVYqgIbVG93ZXIuRW52aXJvbm1lbnRzLlYxYWxwaGExygIbVG93ZXJcRW52aXJvbm1lbnRzXFYxYWxwaGEx4gInVG93ZXJcRW52aXJvbm1lbnRzXFYxYWxwaGExXEdQQk1ldGFkYXRh6gIdVG93ZXI6OkVudmlyb25tZW50czo6VjFhbHBoYTFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp, file_tower_environments_v1alpha1_common]);
 
 /**
  * Environment names a box or a machine.
@@ -407,6 +407,146 @@ export const CopyFileRequestSchema: GenMessage<CopyFileRequest> = /*@__PURE__*/
   messageDesc(file_tower_environments_v1alpha1_environment_service, 10);
 
 /**
+ * @generated from message tower.environments.v1alpha1.CarryTreesRequest
+ */
+export type CarryTreesRequest = Message<"tower.environments.v1alpha1.CarryTreesRequest"> & {
+  /**
+   * A box each.
+   *
+   * @generated from field: tower.environments.v1alpha1.Environment from = 1;
+   */
+  from?: Environment | undefined;
+
+  /**
+   * @generated from field: tower.environments.v1alpha1.Environment to = 2;
+   */
+  to?: Environment | undefined;
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.CarryTreesRequest.
+ * Use `create(CarryTreesRequestSchema)` to create a new message.
+ */
+export const CarryTreesRequestSchema: GenMessage<CarryTreesRequest> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 11);
+
+/**
+ * @generated from message tower.environments.v1alpha1.CarryTreesResponse
+ */
+export type CarryTreesResponse = Message<"tower.environments.v1alpha1.CarryTreesResponse"> & {
+  /**
+   * @generated from oneof tower.environments.v1alpha1.CarryTreesResponse.response
+   */
+  response: {
+    /**
+     * @generated from field: tower.environments.v1alpha1.CarryProgress progress = 1;
+     */
+    value: CarryProgress;
+    case: "progress";
+  } | {
+    /**
+     * The last response: both sides hold the same.
+     *
+     * @generated from field: tower.environments.v1alpha1.CarryDone done = 2;
+     */
+    value: CarryDone;
+    case: "done";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.CarryTreesResponse.
+ * Use `create(CarryTreesResponseSchema)` to create a new message.
+ */
+export const CarryTreesResponseSchema: GenMessage<CarryTreesResponse> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 12);
+
+/**
+ * CarryProgress is how far a carry is, said every few seconds.
+ *
+ * @generated from message tower.environments.v1alpha1.CarryProgress
+ */
+export type CarryProgress = Message<"tower.environments.v1alpha1.CarryProgress"> & {
+  /**
+   * From 1. A round after the first reads both sides again and sends what
+   * still differs; the last finds nothing to send.
+   *
+   * @generated from field: int32 round = 1;
+   */
+  round: number;
+
+  /**
+   * What this round has sent, and is to send; the totals are 0 until both
+   * sides are read.
+   *
+   * @generated from field: int64 files = 2;
+   */
+  files: bigint;
+
+  /**
+   * @generated from field: int64 bytes = 3;
+   */
+  bytes: bigint;
+
+  /**
+   * @generated from field: int64 total_files = 4;
+   */
+  totalFiles: bigint;
+
+  /**
+   * @generated from field: int64 total_bytes = 5;
+   */
+  totalBytes: bigint;
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.CarryProgress.
+ * Use `create(CarryProgressSchema)` to create a new message.
+ */
+export const CarryProgressSchema: GenMessage<CarryProgress> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 13);
+
+/**
+ * @generated from message tower.environments.v1alpha1.CarryDone
+ */
+export type CarryDone = Message<"tower.environments.v1alpha1.CarryDone"> & {
+  /**
+   * 1 when both sides held the same already, so nothing was changed: how a
+   * caller that carried before learns that nothing was written since.
+   *
+   * @generated from field: int32 rounds = 1;
+   */
+  rounds: number;
+
+  /**
+   * What every round sent, as files' contents.
+   *
+   * @generated from field: int64 files = 2;
+   */
+  files: bigint;
+
+  /**
+   * @generated from field: int64 bytes = 3;
+   */
+  bytes: bigint;
+
+  /**
+   * Paths not carried, as only a running process gives them meaning:
+   * sockets, pipes and devices. At most 100, the last then "and N more".
+   *
+   * @generated from field: repeated string skipped = 4;
+   */
+  skipped: string[];
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.CarryDone.
+ * Use `create(CarryDoneSchema)` to create a new message.
+ */
+export const CarryDoneSchema: GenMessage<CarryDone> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 14);
+
+/**
  * @generated from message tower.environments.v1alpha1.GetCapabilitiesRequest
  */
 export type GetCapabilitiesRequest = Message<"tower.environments.v1alpha1.GetCapabilitiesRequest"> & {
@@ -417,7 +557,7 @@ export type GetCapabilitiesRequest = Message<"tower.environments.v1alpha1.GetCap
  * Use `create(GetCapabilitiesRequestSchema)` to create a new message.
  */
 export const GetCapabilitiesRequestSchema: GenMessage<GetCapabilitiesRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 11);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 15);
 
 /**
  * @generated from message tower.environments.v1alpha1.GetCapabilitiesResponse
@@ -426,6 +566,7 @@ export type GetCapabilitiesResponse = Message<"tower.environments.v1alpha1.GetCa
   /**
    * Each a name and a version, as "copy.refuse_secrets.v1": CopyFile's
    * refuse_secrets, max_bytes and allow_suspect, and its CopyRefusal.
+   * "carry.trees.v1": CarryTrees, and a box's net_alias.
    *
    * @generated from field: repeated string capabilities = 1;
    */
@@ -437,7 +578,7 @@ export type GetCapabilitiesResponse = Message<"tower.environments.v1alpha1.GetCa
  * Use `create(GetCapabilitiesResponseSchema)` to create a new message.
  */
 export const GetCapabilitiesResponseSchema: GenMessage<GetCapabilitiesResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 12);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 16);
 
 /**
  * CopyRefusal is the detail of a CopyFile refused for refuse_secrets or
@@ -484,7 +625,7 @@ export type CopyRefusal = Message<"tower.environments.v1alpha1.CopyRefusal"> & {
  * Use `create(CopyRefusalSchema)` to create a new message.
  */
 export const CopyRefusalSchema: GenMessage<CopyRefusal> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 13);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 17);
 
 /**
  * @generated from message tower.environments.v1alpha1.CopyFileResponse
@@ -506,7 +647,7 @@ export type CopyFileResponse = Message<"tower.environments.v1alpha1.CopyFileResp
  * Use `create(CopyFileResponseSchema)` to create a new message.
  */
 export const CopyFileResponseSchema: GenMessage<CopyFileResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 14);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 18);
 
 /**
  * @generated from message tower.environments.v1alpha1.FetchOriginRequest
@@ -525,7 +666,7 @@ export type FetchOriginRequest = Message<"tower.environments.v1alpha1.FetchOrigi
  * Use `create(FetchOriginRequestSchema)` to create a new message.
  */
 export const FetchOriginRequestSchema: GenMessage<FetchOriginRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 15);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 19);
 
 /**
  * @generated from message tower.environments.v1alpha1.FetchOriginResponse
@@ -542,7 +683,7 @@ export type FetchOriginResponse = Message<"tower.environments.v1alpha1.FetchOrig
  * Use `create(FetchOriginResponseSchema)` to create a new message.
  */
 export const FetchOriginResponseSchema: GenMessage<FetchOriginResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 16);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 20);
 
 /**
  * FetchedCheckout is where one checkout's origin now is.
@@ -568,7 +709,7 @@ export type FetchedCheckout = Message<"tower.environments.v1alpha1.FetchedChecko
  * Use `create(FetchedCheckoutSchema)` to create a new message.
  */
 export const FetchedCheckoutSchema: GenMessage<FetchedCheckout> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 17);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 21);
 
 /**
  * @generated from message tower.environments.v1alpha1.PushRequest
@@ -617,7 +758,7 @@ export type PushRequest = Message<"tower.environments.v1alpha1.PushRequest"> & {
  * Use `create(PushRequestSchema)` to create a new message.
  */
 export const PushRequestSchema: GenMessage<PushRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 18);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 22);
 
 /**
  * @generated from message tower.environments.v1alpha1.PushResponse
@@ -630,7 +771,7 @@ export type PushResponse = Message<"tower.environments.v1alpha1.PushResponse"> &
  * Use `create(PushResponseSchema)` to create a new message.
  */
 export const PushResponseSchema: GenMessage<PushResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 19);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 23);
 
 /**
  * @generated from message tower.environments.v1alpha1.IssueTicketRequest
@@ -652,7 +793,7 @@ export type IssueTicketRequest = Message<"tower.environments.v1alpha1.IssueTicke
  * Use `create(IssueTicketRequestSchema)` to create a new message.
  */
 export const IssueTicketRequestSchema: GenMessage<IssueTicketRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 20);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 24);
 
 /**
  * @generated from message tower.environments.v1alpha1.StartProcessRequest
@@ -747,7 +888,7 @@ export type StartProcessRequest = Message<"tower.environments.v1alpha1.StartProc
  * Use `create(StartProcessRequestSchema)` to create a new message.
  */
 export const StartProcessRequestSchema: GenMessage<StartProcessRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 21);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 25);
 
 /**
  * BoostIntent is the boost a process asks for. on and resources always
@@ -809,7 +950,7 @@ export type BoostIntent = Message<"tower.environments.v1alpha1.BoostIntent"> & {
  * Use `create(BoostIntentSchema)` to create a new message.
  */
 export const BoostIntentSchema: GenMessage<BoostIntent> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 22);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 26);
 
 /**
  * @generated from message tower.environments.v1alpha1.StartProcessResponse
@@ -864,7 +1005,7 @@ export type StartProcessResponse = Message<"tower.environments.v1alpha1.StartPro
  * Use `create(StartProcessResponseSchema)` to create a new message.
  */
 export const StartProcessResponseSchema: GenMessage<StartProcessResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 23);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 27);
 
 /**
  * BoostRun is what a boosted process's run did beside the process: the
@@ -952,7 +1093,7 @@ export type BoostRun = Message<"tower.environments.v1alpha1.BoostRun"> & {
  * Use `create(BoostRunSchema)` to create a new message.
  */
 export const BoostRunSchema: GenMessage<BoostRun> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 24);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 28);
 
 /**
  * WriteBack is what a boosted process changed in /workspace on its boost,
@@ -1045,7 +1186,7 @@ export type WriteBack = Message<"tower.environments.v1alpha1.WriteBack"> & {
  * Use `create(WriteBackSchema)` to create a new message.
  */
 export const WriteBackSchema: GenMessage<WriteBack> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 25);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 29);
 
 /**
  * MovedFile is a path written back: A added, M changed, D deleted.
@@ -1074,7 +1215,7 @@ export type MovedFile = Message<"tower.environments.v1alpha1.MovedFile"> & {
  * Use `create(MovedFileSchema)` to create a new message.
  */
 export const MovedFileSchema: GenMessage<MovedFile> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 26);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 30);
 
 /**
  * OverCap is a file past a move's cap, not moved.
@@ -1098,7 +1239,7 @@ export type OverCap = Message<"tower.environments.v1alpha1.OverCap"> & {
  * Use `create(OverCapSchema)` to create a new message.
  */
 export const OverCapSchema: GenMessage<OverCap> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 27);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 31);
 
 /**
  * PendingStart is a boosted start that has not started yet, as tower
@@ -1145,7 +1286,7 @@ export type PendingStart = Message<"tower.environments.v1alpha1.PendingStart"> &
  * Use `create(PendingStartSchema)` to create a new message.
  */
 export const PendingStartSchema: GenMessage<PendingStart> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 28);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 32);
 
 /**
  * RanOn is where a process runs or ran.
@@ -1171,7 +1312,7 @@ export type RanOn = Message<"tower.environments.v1alpha1.RanOn"> & {
  * Use `create(RanOnSchema)` to create a new message.
  */
 export const RanOnSchema: GenMessage<RanOn> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 29);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 33);
 
 /**
  * @generated from message tower.environments.v1alpha1.AttachProcessRequest
@@ -1211,7 +1352,7 @@ export type AttachProcessRequest = Message<"tower.environments.v1alpha1.AttachPr
  * Use `create(AttachProcessRequestSchema)` to create a new message.
  */
 export const AttachProcessRequestSchema: GenMessage<AttachProcessRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 30);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 34);
 
 /**
  * @generated from message tower.environments.v1alpha1.AttachProcessResponse
@@ -1242,7 +1383,7 @@ export type AttachProcessResponse = Message<"tower.environments.v1alpha1.AttachP
  * Use `create(AttachProcessResponseSchema)` to create a new message.
  */
 export const AttachProcessResponseSchema: GenMessage<AttachProcessResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 31);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 35);
 
 /**
  * ProcessOutput is a chunk of a process's output.
@@ -1274,7 +1415,7 @@ export type ProcessOutput = Message<"tower.environments.v1alpha1.ProcessOutput">
  * Use `create(ProcessOutputSchema)` to create a new message.
  */
 export const ProcessOutputSchema: GenMessage<ProcessOutput> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 32);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 36);
 
 /**
  * ProcessEnd is how an attach ended.
@@ -1311,7 +1452,7 @@ export type ProcessEnd = Message<"tower.environments.v1alpha1.ProcessEnd"> & {
  * Use `create(ProcessEndSchema)` to create a new message.
  */
 export const ProcessEndSchema: GenMessage<ProcessEnd> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 33);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 37);
 
 /**
  * ProcessExit is how a process ended, and what it used, its children
@@ -1409,7 +1550,7 @@ export type ProcessExit = Message<"tower.environments.v1alpha1.ProcessExit"> & {
  * Use `create(ProcessExitSchema)` to create a new message.
  */
 export const ProcessExitSchema: GenMessage<ProcessExit> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 34);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 38);
 
 /**
  * @generated from message tower.environments.v1alpha1.SignalProcessRequest
@@ -1438,7 +1579,7 @@ export type SignalProcessRequest = Message<"tower.environments.v1alpha1.SignalPr
  * Use `create(SignalProcessRequestSchema)` to create a new message.
  */
 export const SignalProcessRequestSchema: GenMessage<SignalProcessRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 35);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 39);
 
 /**
  * @generated from message tower.environments.v1alpha1.SignalProcessResponse
@@ -1451,7 +1592,7 @@ export type SignalProcessResponse = Message<"tower.environments.v1alpha1.SignalP
  * Use `create(SignalProcessResponseSchema)` to create a new message.
  */
 export const SignalProcessResponseSchema: GenMessage<SignalProcessResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 36);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 40);
 
 /**
  * @generated from message tower.environments.v1alpha1.ListProcessesRequest
@@ -1470,7 +1611,7 @@ export type ListProcessesRequest = Message<"tower.environments.v1alpha1.ListProc
  * Use `create(ListProcessesRequestSchema)` to create a new message.
  */
 export const ListProcessesRequestSchema: GenMessage<ListProcessesRequest> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 37);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 41);
 
 /**
  * @generated from message tower.environments.v1alpha1.ListProcessesResponse
@@ -1491,7 +1632,7 @@ export type ListProcessesResponse = Message<"tower.environments.v1alpha1.ListPro
  * Use `create(ListProcessesResponseSchema)` to create a new message.
  */
 export const ListProcessesResponseSchema: GenMessage<ListProcessesResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 38);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 42);
 
 /**
  * ProcessInfo is one process of a box or a machine.
@@ -1548,7 +1689,7 @@ export type ProcessInfo = Message<"tower.environments.v1alpha1.ProcessInfo"> & {
  * Use `create(ProcessInfoSchema)` to create a new message.
  */
 export const ProcessInfoSchema: GenMessage<ProcessInfo> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 39);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 43);
 
 /**
  * @generated from message tower.environments.v1alpha1.IssueTicketResponse
@@ -1579,7 +1720,7 @@ export type IssueTicketResponse = Message<"tower.environments.v1alpha1.IssueTick
  * Use `create(IssueTicketResponseSchema)` to create a new message.
  */
 export const IssueTicketResponseSchema: GenMessage<IssueTicketResponse> = /*@__PURE__*/
-  messageDesc(file_tower_environments_v1alpha1_environment_service, 40);
+  messageDesc(file_tower_environments_v1alpha1_environment_service, 44);
 
 /**
  * @generated from enum tower.environments.v1alpha1.CopyRefusalReason
@@ -1862,6 +2003,25 @@ export const EnvironmentService: GenService<{
     methodKind: "unary";
     input: typeof CopyFileRequestSchema;
     output: typeof CopyFileResponseSchema;
+  },
+  /**
+   * CarryTrees makes one box's /workspace and /repos another's, of the same
+   * workstream, on whichever target each is: every file, .git and ignored
+   * ones too, but /workspace/.ws-cache. It sends what differs, through
+   * tower, until both sides hold the same contents, and fails if they do
+   * not come to. What the destination held besides is deleted. A box with
+   * privileged secrets or secret files is refused on either side. One that
+   * has run since before tower could do this answers UNIMPLEMENTED, as a
+   * tower without the capability "carry.trees.v1" does: stop the box and
+   * start it again. It says how far it is as it goes. See
+   * docs/decisions/traffic.md.
+   *
+   * @generated from rpc tower.environments.v1alpha1.EnvironmentService.CarryTrees
+   */
+  carryTrees: {
+    methodKind: "server_streaming";
+    input: typeof CarryTreesRequestSchema;
+    output: typeof CarryTreesResponseSchema;
   },
   /**
    * GetCapabilities names what this tower does that an older one did not

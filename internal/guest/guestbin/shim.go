@@ -52,6 +52,9 @@ func Main(args []string) int {
 		// has not.
 		return boostMain(args)
 	}
+	if strings.HasPrefix(args[0], "carry-") {
+		return Carry(args, os.Stdin, os.Stdout, os.Stderr)
+	}
 	fmt.Fprintf(os.Stderr, "tower-guest: no command %q\n", args[0])
 	return 2
 }
