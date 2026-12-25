@@ -267,10 +267,12 @@ func samplesOf(ms []*targetsv1alpha1.TargetMetrics, kind targetsv1alpha1.Metrics
 }
 
 // sampling runs fn in a bubble, beside a host that samples itself on the
-// bubble's time.
-func sampling(t *testing.T, fn func(t *testing.T, s sampled)) {
+// bubble's time. setup changes the host's drivers, before it starts to read
+// them.
+func sampling(t *testing.T, setup func(d *driver.Drivers), fn func(t *testing.T, s sampled)) {
 	synctest.Test(t, func(t *testing.T) {
 		s := newSampledOn(t, clockwork.NewRealClock())
+		setup(&s.h.d)
 		ctx, cancel := context.WithCancel(t.Context())
 		var g sync.WaitGroup
 		g.Go(func() { s.h.metrics.run(ctx) })
@@ -344,8 +346,8 @@ func (hungContainers) Usage(ctx context.Context) ([]driver.GuestUsage, error) {
 // TestADockerThatHangsCostsTheGuestsAlone: the host's live samples go on
 // while Docker answers nothing.
 func TestADockerThatHangsCostsTheGuestsAlone(t *testing.T) {
-	sampling(t, func(t *testing.T, s sampled) {
-		s.h.d.Containers = hungContainers{s.h.d.Containers}
+	setup := func(d *driver.Drivers) { d.Containers = hungContainers{d.Containers} }
+	sampling(t, setup, func(t *testing.T, s sampled) {
 		var w watching
 		defer w.start(t, s.h)()
 		time.Sleep(time.Minute) //nolint:forbidigo // virtual time
@@ -375,9 +377,9 @@ func (h hungStorage) PoolCheck(ctx context.Context) (driver.PoolCheck, error) {
 // TestAZpoolThatHangsCostsThePoolAlone: the temperatures go on being read,
 // the pool is unknown, and zpool is not run again while it hangs.
 func TestAZpoolThatHangsCostsThePoolAlone(t *testing.T) {
-	sampling(t, func(t *testing.T, s sampled) {
-		var asked atomic.Int32
-		s.h.d.Storage = hungStorage{s.h.d.Storage, &asked}
+	var asked atomic.Int32
+	setup := func(d *driver.Drivers) { d.Storage = hungStorage{d.Storage, &asked} }
+	sampling(t, setup, func(t *testing.T, s sampled) {
 		var w watching
 		defer w.start(t, s.h)()
 		time.Sleep(3 * hardwareEvery) //nolint:forbidigo // virtual time
@@ -478,8 +480,8 @@ func (l lateStorage) PoolCheck(ctx context.Context) (driver.PoolCheck, error) {
 // TestAPoolsLateAnswerIsNotSent: what zpool says after it was given up
 // says nothing of the reading that comes next.
 func TestAPoolsLateAnswerIsNotSent(t *testing.T) {
-	sampling(t, func(t *testing.T, s sampled) {
-		s.h.d.Storage = lateStorage{s.h.d.Storage, poolWait + time.Second}
+	setup := func(d *driver.Drivers) { d.Storage = lateStorage{d.Storage, poolWait + time.Second} }
+	sampling(t, setup, func(t *testing.T, s sampled) {
 		var w watching
 		defer w.start(t, s.h)()
 		time.Sleep(4 * hardwareEvery) //nolint:forbidigo // virtual time
