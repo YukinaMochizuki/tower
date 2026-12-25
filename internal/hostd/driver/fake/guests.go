@@ -387,6 +387,24 @@ func (g guests) Inspect(_ context.Context, name string) (driver.Guest, error) {
 	return out, err
 }
 
+// Usage reads the guests as the test last set them (SetUsage); one it did
+// not set has used nothing.
+func (g guests) Usage(context.Context) ([]driver.GuestUsage, error) {
+	var out []driver.GuestUsage
+	err := g.h.read(g.op("Usage"), func() error {
+		for _, k := range slices.Sorted(maps.Keys(g.h.st.Guests)) {
+			gu := g.h.st.Guests[k]
+			if kind, name, _ := cutKey(k); kind == g.kind && gu.Running {
+				u := g.h.usage[name]
+				u.Name, u.Labels, u.CPUs, u.MemoryLimit = name, maps.Clone(gu.Spec.Labels), gu.Spec.CPUs, gu.Spec.Memory
+				out = append(out, u)
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
 func (g guests) List(context.Context) ([]driver.Guest, error) {
 	var out []driver.Guest
 	err := g.h.read(g.op("List"), func() error {
