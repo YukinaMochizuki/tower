@@ -28,5 +28,6 @@ the change.
 | `authentication.md` | Service tokens with one fixed role each (admin, workstream, hostd); root on the host through a unix socket; tailnet only |
 | `deployment.md` | tower and the registry run on a dedicated machine on the tailnet |
 | `process-usage.md` | Each process in a box on a hangar target runs in a cgroup of its own under `/tower`, which holds them together below the box's memory, so an OOM kills one of them whole; tower keeps the last runs of each task a line runs (a make target, a script, a heavy tool), by its plain names, never the line's text |
+| `target-metrics.md` | A target's metrics are streamed to who watches and stored in no object: hostd samples its host and guests every ten seconds, every two while watched, and keeps an hour in memory |
 | `boost.md` | (proposed) Heavy jobs on a hangar target run on a boost, a short-lived larger instance of the box's, made from its warm golden, synced from the box, budgeted and queued per target; an `auto` start is routed by the repository's task it runs, its last runs or what it runs |
 | `testing-strategy.md` | hangar's test layers and rules; fakes behind every outside dependency, kept honest by conformance suites |

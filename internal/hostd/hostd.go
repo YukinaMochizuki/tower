@@ -88,6 +88,7 @@ type Host struct {
 	streams *streams.Server
 	pulls   *pulls
 	pushes  *pushes
+	metrics *metrics
 	// unnamedImages are the images of the host no Instance or Golden
 	// named at a sweep, by ID, since when (sweepImages). Under mu.
 	unnamedImages map[string]time.Time
@@ -117,6 +118,7 @@ func New(cfg Config) *Host {
 	h.ctrl = h.newController()
 	h.baseCtrl = h.newBaseImageController()
 	h.streams = h.newStreams()
+	h.metrics = newMetrics(h)
 	h.pulls = newPulls(cfg.Drivers.Images, h.clock, func(k controller.Key) { h.ctrl.Enqueue(k) })
 	h.pushes = newPushes(cfg.Drivers.Images, h.clock, h.log, cfg.PushRetryFirst, cfg.PushRetryMost)
 	return h
@@ -135,6 +137,8 @@ func (h *Host) Run(ctx context.Context) error {
 	g.Go(func() error { h.pushes.run(ctx); return nil })
 	g.Go(func() error { h.every(ctx, h.cfg.ReportEvery, "report", h.Report); return nil })
 	g.Go(func() error { h.every(ctx, h.cfg.SweepEvery, "sweep", h.Sweep); return nil })
+	g.Go(func() error { h.metrics.run(ctx); return nil })
+	g.Go(func() error { h.metrics.runHardware(ctx); return nil })
 	if h.d.BaseImages != nil {
 		g.Go(func() error { return h.baseCtrl.Run(ctx) })
 	}
