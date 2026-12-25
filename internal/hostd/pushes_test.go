@@ -19,6 +19,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/client"
 	"github.com/YukinaMochizuki/tower/internal/hostd"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/fake"
 	"github.com/YukinaMochizuki/tower/internal/hostd/hostdtest"
 	"github.com/YukinaMochizuki/tower/internal/provider"
 	"github.com/YukinaMochizuki/tower/internal/testutil"
@@ -146,5 +147,23 @@ func TestAHostdRestartedPushesWhatWasLeft(t *testing.T) {
 	w.Restart(t, hostdtest.Options{StatePath: path, Host: fastPushRetry})
 	testutil.Eventually(t, "the image pushed by the hostd started again", func() (bool, string) {
 		return w.Fake.InRegistry(ref), ""
+	})
+}
+
+// TestNothingIsSaidPushedBeforeWhatWasLeftIsRead: a hostd that has not read
+// yet what the last one left to push does not say all is pushed.
+func TestNothingIsSaidPushedBeforeWhatWasLeftIsRead(t *testing.T) {
+	t.Parallel()
+	w := hostdtest.New(t, hostdtest.Options{Host: fastPushRetry, Fake: func(h *fake.Host) {
+		h.Fail("images.Unpushed", errors.New("input/output error"))
+	}})
+	testutil.Eventually(t, "a report", func() (bool, string) {
+		c := imagesPushed(t, w)
+		return c.GetStatus() == metav1.ConditionStatus_CONDITION_STATUS_FALSE && c.GetReason() == "Starting", fmt.Sprint(c)
+	})
+	w.Fake.Fail("images.Unpushed", nil)
+	testutil.Eventually(t, "all said pushed", func() (bool, string) {
+		c := imagesPushed(t, w)
+		return c.GetStatus() == metav1.ConditionStatus_CONDITION_STATUS_TRUE, fmt.Sprint(c)
 	})
 }

@@ -108,6 +108,8 @@ type Fake struct {
 	vanished    map[string]bool
 	unavailable bool
 	buildErr    error
+	// buildSalt changes the digest of what is built (SetBuildSalt).
+	buildSalt string
 	// mirrorBuildErr fails builds from a mirror's work tree alone.
 	mirrorBuildErr error
 	// resolveErr fails every ResolveImage, as a registry that errors does.
@@ -137,6 +139,8 @@ type Fake struct {
 	// target's provider does (SetBaseImages), once baseReported.
 	baseImages   []*targetsv1alpha1.OfferedBaseImage
 	baseReported bool
+	// imagesPushed is what Report says of ImagesPushed, nil for nothing.
+	imagesPushed *bool
 	// base are its BaseImages' faults and digests (baseimages.go).
 	base baseFaults
 	// memoryFree is the memory Report says the host has free (SetMemoryFree).
@@ -673,7 +677,7 @@ func (f *Fake) Report(ctx context.Context) error {
 	f.mu.Lock()
 	down, c := f.unavailable, f.c
 	total, free, memoryFree := f.diskTotal, f.free(), f.memoryFree
-	base, baseReported := f.baseImages, f.baseReported
+	base, baseReported, pushed := f.baseImages, f.baseReported, f.imagesPushed
 	f.mu.Unlock()
 	if down || c == nil {
 		return nil
@@ -700,6 +704,13 @@ func (f *Fake) Report(ctx context.Context) error {
 		st.Conditions = conditions.Set(st.GetConditions(), &metav1.Condition{
 			Type: TargetReporting, Status: metav1.ConditionStatus_CONDITION_STATUS_TRUE, Reason: "Reported",
 		}, f.clock.Now())
+		if pushed != nil {
+			c := &metav1.Condition{Type: "ImagesPushed", Status: metav1.ConditionStatus_CONDITION_STATUS_FALSE, Reason: "Pushing"}
+			if *pushed {
+				c.Status, c.Reason = metav1.ConditionStatus_CONDITION_STATUS_TRUE, "Pushed"
+			}
+			st.Conditions = conditions.Set(st.Conditions, c, f.clock.Now())
+		}
 		rv := t.GetMetadata().GetResourceVersion()
 		_, err = c.UpdateStatus(ctx, registry.Target, client.Key{Name: f.Target}, st, &rv)
 		if connect.CodeOf(err) == connect.CodeAborted {
@@ -812,6 +823,10 @@ func (f *Fake) SetUnavailable(down bool) {
 // FailResolves makes every ResolveImage fail with err, as a registry that
 // answers with an error does, or succeed again with nil.
 func (f *Fake) FailResolves(err error) { f.mu.Lock(); f.resolveErr = err; f.mu.Unlock() }
+
+// SetBuildSalt has the same build make another image from now, as one
+// whose RUN fetches what has changed since.
+func (f *Fake) SetBuildSalt(salt string) { f.mu.Lock(); f.buildSalt = salt; f.mu.Unlock() }
 
 // FailBuilds makes every build fail with err, or succeed again with nil.
 func (f *Fake) FailBuilds(err error) { f.mu.Lock(); f.buildErr = err; f.mu.Unlock() }
@@ -928,6 +943,14 @@ func (f *Fake) SetBaseImages(images []*targetsv1alpha1.OfferedBaseImage) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.baseImages, f.baseReported = images, images != nil
+}
+
+// SetImagesPushed sets whether Report says every image built on the target
+// is in the registry, as hostd does.
+func (f *Fake) SetImagesPushed(pushed bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.imagesPushed = &pushed
 }
 
 // SetMemoryFree sets the memory Report says the host has free.
@@ -1538,7 +1561,7 @@ func (f *Fake) BuildImage(ctx context.Context, req provider.BuildRequest) (strin
 	if !ok {
 		return "", fmt.Errorf("building %s: %s does not start with FROM: %w", req.Repository, name, provider.ErrFailed)
 	}
-	sum := sha256.Sum256(append(slices.Clone(b), []byte("\x00"+dir+"\x00"+name)...))
+	sum := sha256.Sum256(append(slices.Clone(b), []byte("\x00"+dir+"\x00"+name+f.buildSalt)...))
 	image := "registry.tower.internal/" + req.Repository + "@sha256:" + hex.EncodeToString(sum[:])
 	base := f.resolveLocked(strings.TrimSpace(from))
 	user := base.User

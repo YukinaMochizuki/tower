@@ -129,6 +129,15 @@ and enable it. To restore, with the apiserver stopped:
 `litestream restore -o /var/lib/tower/tower.db /var/lib/tower/tower.db`,
 then the KEK from the vault into `/var/lib/tower/secrets-kek`.
 
+Where tower prunes the registry ("Pruning the registry"), a restored
+database may hold goldens whose images went after it was written. A box made
+of one fails as its image is pulled, on any target that does not hold it
+still, until two of tower's hourly looks have not found the image; the box
+is then made of the image built again (logged as `deleted a golden whose
+image the registry lost`). While another box that ran uses the golden, it
+stays instead (logged as `the registry lost the image of a golden a box
+uses`), until that box is deleted.
+
 ### 5. A hangar target
 
 A hangar target is one project of a hangar endpoint, which tower uses
@@ -168,6 +177,34 @@ prints, named by `TOWER_REGISTRY` (each target pulls it by its own
 mkdir tower-system && tar -xf tower-system_TAG_linux_amd64.tar -C tower-system
 go tool -modfile=tools/tools.mod crane push tower-system <registry>/tower/system:TAG
 ```
+
+**Pruning the registry.** tower deletes the box images nothing uses
+(`docs/decisions/images.md`, "What goes from the registry") once it is
+told to, in `/etc/tower/apiserver.env`:
+
+```sh
+TOWER_REGISTRY_GC=report
+TOWER_REGISTRY_GC_SECRET=hangar-registry-push
+```
+
+The Secret is one of project `system`, with the keys `username` and
+`password` of a registry user who may delete. `TOWER_REGISTRY` must be set,
+too. `TOWER_REGISTRY_BUDGET` and
+`TOWER_REGISTRY_BUDGET_LOW` (such as `100Gi` and `75Gi`, the defaults) are
+what the registry may hold, and what it is brought down to once over it.
+Start with `report`, which deletes nothing, restart the apiserver, and
+read what it would delete, for more than 7 days if the images nothing
+names are to show:
+
+```sh
+journalctl -u tower-apiserver | grep -E 'looked at the registry|would delete'
+```
+
+Before deleting, upgrade every hostd host to this release: an older hostd
+may say that every image is pushed when it has just started and does not
+know yet. Then set `TOWER_REGISTRY_GC=delete` and restart it; the days
+counted in `report` stand, unless more than a day passes without a look. zot
+frees the disk at its own collection, some hours after.
 
 **The registry's public side.** hangar pulls by a name the hangar host
 reaches, which the tailnet is not: the registry's public one, read-only,
@@ -367,7 +404,8 @@ the KEK's copy in the vault is still the one that restores a backup.
 **Rolling back** is the same in reverse: stop the apiserver, put the
 binaries, unit and env back from `$bak`, and start it. Put the database
 back from `$bak/tower.db` only if the new release changed it in a way the
-old one cannot read (its notes say so); otherwise keep the current one,
+old one cannot read (its notes say so), minding what "4. Backing up the
+store" says of a restored one's goldens; otherwise keep the current one,
 which holds everything done since. litestream ("4. Backing up the store")
 goes on replicating whichever is in place.
 
@@ -530,9 +568,10 @@ left. The Target goes once nothing is left; on a hangar target, tower
 then stops its provider.
 
 The images of box-image goldens, the boxes' images built on the target,
-are in tower's registry, not on the target, and stay there: deleting a
-golden deletes no image, and nothing prunes the registry yet. Remove
-them from the registry by hand if they are no longer wanted.
+are in tower's registry, not on the target, and outlive it. Nothing names
+them once the goldens are gone, so they go after 7 days where tower prunes
+the registry ("Pruning the registry"), and are yours to remove by hand
+where it does not.
 
 A target that will not answer again, a hangar project gone or a host
 retired, is abandoned by an administrator:

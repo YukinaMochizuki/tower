@@ -22,6 +22,7 @@ import (
 	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
 	secretsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/secrets/v1alpha1"
 	tenancyv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/tenancy/v1alpha1"
+	"github.com/YukinaMochizuki/tower/internal/apiserver"
 	"github.com/YukinaMochizuki/tower/internal/auth"
 	"github.com/YukinaMochizuki/tower/internal/client"
 	"github.com/YukinaMochizuki/tower/internal/secrets"
@@ -244,6 +245,46 @@ func TestDevOnlyOnALoopbackIP(t *testing.T) {
 	}
 	if err := checkDev(flags{listen: "0.0.0.0:8080"}); err != nil {
 		t.Errorf("without --dev on any address: %v", err)
+	}
+}
+
+// TestRegistryGCFlags: the registry is left alone unless a mode is named,
+// with a registry and a login to prune it, and the budget's low mark is at
+// most the budget.
+func TestRegistryGCFlags(t *testing.T) {
+	const gib = 1 << 30
+	on := flags{registry: "r:5000", registryGC: "delete", registryGCSecret: "push"}
+	with := func(set func(*flags)) flags {
+		f := on
+		set(&f)
+		return f
+	}
+	for name, tc := range map[string]struct {
+		flags  flags
+		want   apiserver.RegistryGC
+		refuse string
+	}{
+		"nothing set":         {flags: flags{registry: "r:5000"}},
+		"defaults":            {flags: on, want: apiserver.RegistryGC{Mode: apiserver.RegistryGCDelete, Secret: "push", Budget: 100 * gib, BudgetLow: 75 * gib}},
+		"a budget alone":      {flags: with(func(f *flags) { f.registryBudget = "40Gi" }), want: apiserver.RegistryGC{Mode: apiserver.RegistryGCDelete, Secret: "push", Budget: 40 * gib, BudgetLow: 30 * gib}},
+		"both marks":          {flags: with(func(f *flags) { f.registryBudget, f.registryBudgetLow = "40Gi", "10Gi" }), want: apiserver.RegistryGC{Mode: apiserver.RegistryGCDelete, Secret: "push", Budget: 40 * gib, BudgetLow: 10 * gib}},
+		"another mode":        {flags: with(func(f *flags) { f.registryGC = "true" }), refuse: "want report, delete or nothing"},
+		"no registry":         {flags: with(func(f *flags) { f.registry = "" }), refuse: "needs --registry"},
+		"no login":            {flags: with(func(f *flags) { f.registryGCSecret = "" }), refuse: "needs --registry"},
+		"low over the high":   {flags: with(func(f *flags) { f.registryBudgetLow = "200Gi" }), refuse: "low mark"},
+		"a budget of zero":    {flags: with(func(f *flags) { f.registryBudget = "0" }), refuse: "registry-budget"},
+		"a budget of no size": {flags: with(func(f *flags) { f.registryBudget = "lots" }), refuse: "registry-budget"},
+	} {
+		got, err := registryGCOf(tc.flags)
+		if tc.refuse != "" {
+			if err == nil || !strings.Contains(err.Error(), tc.refuse) {
+				t.Errorf("%s: %v, want a refusal saying %q", name, err, tc.refuse)
+			}
+			continue
+		}
+		if err != nil || got != tc.want {
+			t.Errorf("%s: %+v, %v; want %+v", name, got, err, tc.want)
+		}
 	}
 }
 

@@ -289,6 +289,21 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 	if !ok {
 		return s.makeBoxInstance(ctx, key, box, p, target, img, name, bs)
 	}
+	// A checkout still running would go on in the instance made next, which
+	// it finds by name.
+	_, checkingOut := s.jobs.lastError(materializeJob(key))
+	if in.GetSpec().GetImage() != img.GetStatus().GetArtifact() && in.GetMetadata().GetAnnotations()[materializedAnnotation] != "true" &&
+		in.GetStatus().GetPhase() != envv1alpha1.InstancePhase_INSTANCE_PHASE_RUNNING && !checkingOut {
+		// Its golden was built again before it ran, and its image may be
+		// gone (healGoldens). It holds nothing, as read.
+		rv := in.GetMetadata().GetResourceVersion()
+		if _, err := s.backend(registry.Instance).Delete(s.system(ctx), resource.Key{Project: key.Project, Name: name}, &rv); err != nil && !isNotFound(err) {
+			return err
+		}
+		s.log.Info("a box's image was built again before its instance ran; making the instance of it", "project", key.Project, "box", key.Name, "golden", st.ImageGolden)
+		bs.not(envv1alpha1.BoxPhase_BOX_PHASE_STARTING, "Starting", "its instance is going, to be made of its image as built again")
+		return nil
+	}
 	st.Instance, st.Alias = name, key.Name
 	st.Disks = boxDiskStatus(in)
 	// Its tailnet as its spec asks now, applied to its instance as it runs
@@ -760,7 +775,7 @@ func (s *Server) readyWarm(ctx context.Context, project, repo, target, parent st
 // starts without one, and a build that fails never fails it
 // (docs/decisions/devcontainers.md).
 func (s *Server) materializeBox(ctx context.Context, key controller.Key, box *envv1alpha1.Box, in *envv1alpha1.Instance, p provider.Provider, bs *boxState) error {
-	job := "materialize/" + key.String()
+	job := materializeJob(key)
 	step := boxStep(key, box, in, "materialize")
 	g, err := s.stepGate(ctx, job, step)
 	switch {
@@ -876,6 +891,9 @@ func (s *Server) materializeInstance(ctx context.Context, p provider.Provider, k
 	}
 	return mark(setupEndedAnnotation)
 }
+
+// materializeJob is the job that makes the box's checkouts.
+func materializeJob(key controller.Key) string { return "materialize/" + key.String() }
 
 // boxStep is one of the box's instance steps, in its instance's run.
 func boxStep(key controller.Key, box *envv1alpha1.Box, in *envv1alpha1.Instance, name string) stepRef {

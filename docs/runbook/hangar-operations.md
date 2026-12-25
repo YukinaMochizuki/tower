@@ -100,7 +100,7 @@ htpasswd user, `hostd`. Add two more, each with a password of its own in
 | User | May | Used by |
 |---|---|---|
 | `hostd` | read, write | every hostd host |
-| `tower-builder` | read, write | each hangar target's system container (its builds' pushes), and the operator's push of the system image |
+| `tower-builder` | read, write | each hangar target's system container (its builds' pushes), the apiserver's pruning, and the operator's push of the system image |
 | `hangar-pull` | read | hangar, through the public side |
 
 and give zot an `accessControl` that says so (back up
@@ -226,7 +226,7 @@ it to be valid.
 |---|---|---|---|
 | hangar project token | 1 year | Secret `hangar-<product>-token` | make a new token on the project, write the Secret, then revoke the old token; the Target picks it up on its next call |
 | tailnet auth key | 90 days | Secret `hangar-tailnet` | make a new key with the same tag, write the Secret; only the next join reads it |
-| registry users' passwords | none | `/root/registry-<user>.password`, zot's htpasswd, and the Secrets above | `htpasswd -bB /etc/zot/htpasswd <user> <new>`, restart zot, then write `hangar-registry-pull` or `hangar-registry-push` (and each hostd host's, for `hostd`) |
+| registry users' passwords | none | `/root/registry-<user>.password`, zot's htpasswd, and the Secrets above | `htpasswd -bB /etc/zot/htpasswd <user> <new>`, restart zot, then write `hangar-registry-pull` or `hangar-registry-push` (and each hostd host's, for `hostd`); the apiserver prunes the registry with the same Secret (`TOWER_REGISTRY_GC_SECRET`), and reads it at each look |
 | DNS provider token | the provider's | `/etc/tower/acme/<dns provider>-token` | replace the file; the next renewal uses it |
 | the public certificate | 90 days | `/etc/tower/acme/lego` | renewed by the timer; nothing to do while it runs |
 | the key-encryption key | none | `/var/lib/tower/secrets-kek`, and the vault | `docs/runbook/deploy.md`, "1. The apiserver" |
@@ -405,5 +405,11 @@ only if the fetch does not bring the commit either.
   after a reboot of the router, or the `hangar-pull` password changed in
   zot but not in `hangar-registry-pull`. Check it from the hangar host as
   above.
-- **The registry is never pruned.** Box images and system images build up
-  in `/var/lib/zot/storage`; remove the ones no golden names by hand.
+- **The registry fills up.** tower prunes its box images once it is told to
+  (`docs/runbook/deploy.md`, "Pruning the registry"). Its log says at
+  each look what the registry holds (`looked at the registry`), hourly, or
+  each minute while something waits to go, and once per run when what may go
+  is too little to reach the low mark. Images are not deleted from a project
+  in the line's `held_by_builds_in`: one that stays there has a golden stuck
+  BUILDING, such as on a target that does not answer. Old system images are
+  never pruned; remove those no rollback needs by hand.

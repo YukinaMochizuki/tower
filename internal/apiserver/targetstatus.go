@@ -33,6 +33,10 @@ const TargetDiskPressure = "DiskPressure"
 // TargetReporting says the provider reported within its interval.
 const TargetReporting = "Reporting"
 
+// TargetImagesPushed says every image built on a hostd target is in the
+// registry; its hostd reports it.
+const TargetImagesPushed = "ImagesPushed"
+
 // jobErrors are the last failure of a job on each target, until a job on
 // it succeeds.
 type jobErrors struct {

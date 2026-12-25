@@ -425,7 +425,7 @@ func (s *Server) resolveAndBuild(ctx context.Context, p provider.Provider, g *en
 	if d := g.GetSpec().GetBoxImage().GetBaseImageDigest(); d != "" {
 		img.BaseImageDigest = d
 	}
-	return s.cfg.Resolver.Build(ctx, p, req, img, g.GetMetadata().GetProject()+"/box")
+	return s.cfg.Resolver.Build(ctx, p, req, img, imageRepository(g.GetMetadata().GetProject()))
 }
 
 // retryStatus runs write on the golden as stored until it is not refused
@@ -879,9 +879,6 @@ func (s *Server) deleteGoldenArtifact(ctx context.Context, key controller.Key, g
 	if !slices.Contains(g.GetMetadata().GetFinalizers(), GoldenArtifactFinalizer) {
 		return nil
 	}
-	if err := s.deleteRecord(ctx, goldenBuildKey(key.Project, key.Name)); err != nil {
-		return err
-	}
 	jerr, running := s.jobs.lastError(job)
 	if running {
 		return nil
@@ -890,9 +887,18 @@ func (s *Server) deleteGoldenArtifact(ctx context.Context, key controller.Key, g
 		s.jobs.forget(job)
 		return fmt.Errorf("deleting the artifact of golden %s: %w: %w", key, controller.ErrWaiting, jerr)
 	}
+	// Read again now that no job lets it go: the build record of its name is
+	// another's once it is gone.
+	cur, ok, err := getTyped[*envv1alpha1.Golden](ctx, s, registry.Golden, resource.Key{Project: key.Project, Name: key.Name})
+	if err != nil || !ok || cur.GetMetadata().GetUid() != g.GetMetadata().GetUid() {
+		return err
+	}
+	if err := s.deleteRecord(ctx, goldenBuildKey(key.Project, key.Name)); err != nil {
+		return err
+	}
 	art := g.GetStatus().GetArtifact()
 	if art == "" || goldenPhase(g) != envv1alpha1.GoldenPhase_GOLDEN_PHASE_READY {
-		return s.RemoveFinalizer(ctx, registry.Golden, resource.Key{Project: key.Project, Name: key.Name}, GoldenArtifactFinalizer)
+		return s.letGoldenGo(ctx, g)
 	}
 	// A target's teardown deletes its Goldens before it lets the Target go;
 	// one whose Target is gone all the same, abandoned, has no one to ask.
@@ -901,23 +907,35 @@ func (s *Server) deleteGoldenArtifact(ctx context.Context, key controller.Key, g
 	} else if !ok {
 		s.log.Warn("letting a golden go with its artifact unconfirmed deleted: its target is gone",
 			"project", key.Project, "golden", key.Name, "target", g.GetSpec().GetTarget(), "artifact", art)
-		return s.RemoveFinalizer(ctx, registry.Golden, resource.Key{Project: key.Project, Name: key.Name}, GoldenArtifactFinalizer)
+		return s.letGoldenGo(ctx, g)
 	}
 	p, err := s.providerFor(g.GetSpec().GetTarget())
 	if err != nil {
 		return fmt.Errorf("golden %s: %w: %w", key, controller.ErrWaiting, err)
 	}
 	s.startJob(g.GetSpec().GetTarget(), job, s.goldenCtrl, key, func(ctx context.Context) error {
-		// An image lives in the registry, which nothing prunes yet: tower
-		// does not delete images.
+		// An image is in the registry, which is pruned of what no golden
+		// names (registrygc.go).
 		if _, isImage := g.GetSpec().GetInputs().(*envv1alpha1.GoldenSpec_BoxImage); !isImage {
 			if err := p.DeleteArtifact(ctx, art); err != nil {
 				return err
 			}
 		}
-		return s.RemoveFinalizer(ctx, registry.Golden, resource.Key{Project: key.Project, Name: key.Name}, GoldenArtifactFinalizer)
+		return s.letGoldenGo(ctx, g)
 	})
 	return nil
+}
+
+// letGoldenGo removes the finalizer of g, a golden being deleted. One gone
+// already is done, though another of its name is there: a failure would be
+// taken for that one's build's.
+func (s *Server) letGoldenGo(ctx context.Context, g *envv1alpha1.Golden) error {
+	meta := g.GetMetadata()
+	err := s.removeFinalizerOf(ctx, registry.Golden, resource.Key{Project: meta.GetProject(), Name: meta.GetName()}, meta.GetUid(), GoldenArtifactFinalizer)
+	if isNotFound(err) || errors.Is(err, errOtherUID) {
+		return nil
+	}
+	return err
 }
 
 // heldWarm reports whether the warm controller holds the golden: a

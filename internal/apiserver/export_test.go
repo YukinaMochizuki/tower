@@ -20,6 +20,11 @@ func (s *Server) SetBeforeIdleStop(fn func(project, box string)) {
 	s.beforeIdleStop.Store(&hook)
 }
 
+// SetBeforeImageEvict runs fn between a box image's goldens being read to
+// go for the registry's budget and their going, for tests of what happens
+// between.
+func (s *Server) SetBeforeImageEvict(fn func()) { s.beforeImageEvict.Store(&fn) }
+
 // SetBeforeBoostRetire runs fn between an idle boost's exits being read
 // and its deletion being decided, for tests of what happens between.
 func (s *Server) SetBeforeBoostRetire(fn func(project, box string)) {
