@@ -6,6 +6,13 @@
 # Docker by tower-guest-network.service; replaced whole on each load. A
 # table of its own, holding only drops, so no other table's accept can
 # override it.
+#
+# A site's own exceptions are rules in /etc/tower/guest-network.d/*.nft,
+# included where a guest's traffic to a private address would be refused:
+# a rule there that returns lets that traffic through (e.g. UDP to a LAN
+# host's Tailscale port, for a direct path). install-deps.sh makes the
+# directory and puts nothing in it; what goes there is the site's, kept
+# with the site's own configuration, not here.
 table inet tower_guest
 delete table inet tower_guest
 table inet tower_guest {
@@ -34,6 +41,8 @@ table inet tower_guest {
 		oifname "docker0" return
 		oifname "twr*" return
 		oifname "tailscale0" jump refuse
+		# The site's exceptions (above); none by default.
+		include "/etc/tower/guest-network.d/*.nft"
 		ip daddr @private4 jump refuse
 		ip6 daddr @private6 jump refuse
 	}
