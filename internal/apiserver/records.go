@@ -38,6 +38,10 @@ const (
 	// WarmImages, when it was last resolved and why it could not be made,
 	// if so (warmImageLook).
 	warmImageLookKind = "WarmImageLook"
+	// registryUnnamedKind holds, in one record, the box images in tower's
+	// registry nothing names, since when, and which tower let go for the
+	// registry's budget (unnamedImages).
+	registryUnnamedKind = "RegistryUnnamed"
 )
 
 // getRecord reads the record of key into v, reporting whether there is

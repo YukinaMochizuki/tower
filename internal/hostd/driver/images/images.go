@@ -29,7 +29,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"unicode"
 
 	"github.com/containerd/containerd/v2/core/content"
 	contentlocal "github.com/containerd/containerd/v2/plugins/content/local"
@@ -48,6 +47,7 @@ import (
 
 	cerrdefs "github.com/containerd/errdefs"
 
+	"github.com/YukinaMochizuki/tower/internal/dockerfile"
 	"github.com/YukinaMochizuki/tower/internal/guest/tarx"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
 )
@@ -518,27 +518,15 @@ func (d *Driver) heldFrom(dockerfile string, attrs map[string]string) (map[strin
 // aliasedFrom gives a build each image of tower's registry its Dockerfile,
 // text, names by RegistryAlias as the named context of that reference
 // (attrs), the same image by Registry: BuildKit reads it there, with the
-// one login it has, where by the alias it would have none. A reference is
-// a word of the text, words being split at blanks, quotes and what no
-// reference holds (= , \ and `), so it is found wherever it is written: a
-// FROM, a COPY --from, a RUN --mount's from=, an ARG's default, before a
-// line's continuation. In a word, $NAME and ${NAME} are the default of
-// the Dockerfile's ARG NAME, so an ARG's default with a tag after it, or a
-// tag that is one, is found too. What is not is a build argument given
-// apart from the Dockerfile, or a ${NAME:-word} or ${NAME:+word}, which
-// BuildKit expands and this does not; tower gives no build arguments, and
-// writes neither. Such an image is read by the alias, and fails as before.
+// one login it has, where by the alias it would have none. One
+// dockerfile.Words does not find is read by the alias, and fails as before;
+// tower gives no build arguments, and writes none of those forms.
 func (d *Driver) aliasedFrom(text string, attrs map[string]string) {
 	alias := d.cfg.RegistryAlias
 	if alias == "" || alias == d.cfg.Registry {
 		return
 	}
-	words := strings.FieldsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune("=\"',\\`", r) })
-	args := argDefaults(text)
-	for _, w := range words {
-		if strings.Contains(w, "$") {
-			w = os.Expand(w, func(name string) string { return args[name] })
-		}
+	for _, w := range dockerfile.Words(text) {
 		rest, ok := strings.CutPrefix(w, alias+"/")
 		if !ok {
 			continue
@@ -551,24 +539,6 @@ func (d *Driver) aliasedFrom(text string, attrs map[string]string) {
 		key := strings.TrimSuffix(reference.FamiliarString(named), ":latest")
 		attrs["context:"+key] = "docker-image://" + d.cfg.Registry + "/" + rest
 	}
-}
-
-// argDefaults is the default of each ARG of a Dockerfile, text, by its
-// name, unquoted; one declared twice has its last.
-func argDefaults(text string) map[string]string {
-	args := map[string]string{}
-	for _, line := range strings.Split(text, "\n") {
-		f := strings.Fields(line)
-		if len(f) < 2 || !strings.EqualFold(f[0], "ARG") {
-			continue
-		}
-		for _, kv := range f[1:] {
-			if name, value, ok := strings.Cut(kv, "="); ok {
-				args[name] = strings.Trim(value, `"'`)
-			}
-		}
-	}
-	return args
 }
 
 // regularFile is what the regular file at p holds, "" for anything else

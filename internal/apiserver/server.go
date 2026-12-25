@@ -117,6 +117,8 @@ type Config struct {
 	// RegistryPlainHTTP says Registry is served over plain HTTP, as one on
 	// the tailnet alone may be.
 	RegistryPlainHTTP bool
+	// RegistryGC prunes Registry (registrygc.go); zero leaves it alone.
+	RegistryGC RegistryGC
 	// PublicURL is where clients reach this apiserver, such as
 	// https://tower.example.ts.net:8080: the direct streams to hangar
 	// targets' instances are served there. Empty issues no ticket for them.
@@ -164,6 +166,10 @@ type Server struct {
 	// goldenShortfalls say which targets' golden budgets last could not
 	// free what they needed (goldenbudget.go).
 	goldenShortfalls goldenShortfalls
+	// registryCtrl prunes the registry; registryGC is what it keeps between
+	// looks at it (registrygc.go).
+	registryCtrl *controller.Controller
+	registryGC   registryGC
 	// boosts are the targets' boosted starts not started yet, and what
 	// keeps their boosts in use (boosts.go).
 	boosts boostQueues
@@ -211,6 +217,9 @@ type Server struct {
 	// beforeIdleStop, if set, runs between a box's idle stop being decided
 	// and its being written, for tests.
 	beforeIdleStop atomic.Pointer[func(controller.Key)]
+	// beforeImageEvict, if set, runs between a box image's goldens being
+	// read to go for the registry's budget and their going, for tests.
+	beforeImageEvict atomic.Pointer[func()]
 	// noSettleJob, set, keeps the boost controller from settling ended
 	// processes itself, for tests of the other paths that do.
 	noSettleJob atomic.Bool

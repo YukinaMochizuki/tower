@@ -44,7 +44,11 @@ type flags struct {
 	systemImage  string
 	registry     string
 	registryHTTP bool
-	dev          bool
+	// registryGC prunes registry, with the login of registryGCSecret, by a
+	// budget as quantities.
+	registryGC, registryGCSecret      string
+	registryBudget, registryBudgetLow string
+	dev                               bool
 	// hangarFront paces each hangar endpoint, hangarMirrorOps caps each
 	// hangar target's mirror operations.
 	hangarFront     hangar.FrontLimits
@@ -68,6 +72,10 @@ func main() {
 	flag.StringVar(&f.systemImage, "system-image", "", "the image of a hangar target's system container, by digest in --registry, by its --registry name, which each hangar target pulls by its registry_host, as deploy/system-image builds it and docs/runbook/deploy.md pushes it; empty, a hangar target keeps no mirror and builds no image")
 	flag.StringVar(&f.registry, "registry", "", "tower's registry, host[:port], as a hangar target's system container pushes its builds to it, over the tailnet")
 	flag.BoolVar(&f.registryHTTP, "registry-plain-http", false, "--registry is served over plain HTTP, as one on the tailnet alone may be, whose traffic the tailnet encrypts")
+	flag.StringVar(&f.registryGC, "registry-gc", "", `prune --registry of the box images tower has no use for (docs/decisions/images.md): "delete" deletes them, "report" only logs which it would; empty leaves the registry alone`)
+	flag.StringVar(&f.registryGCSecret, "registry-gc-secret", "", "the Secret of project system with the registry login --registry-gc reads and deletes with, in its keys username and password")
+	flag.StringVar(&f.registryBudget, "registry-budget", "", "how much --registry may hold before --registry-gc deletes the unused box images used longest ago; empty is "+apiserver.DefaultRegistryBudget)
+	flag.StringVar(&f.registryBudgetLow, "registry-budget-low", "", "what it is brought down to then; empty is "+apiserver.DefaultRegistryBudgetLow+", or three quarters of a --registry-budget set alone")
 	f.hangarFront = hangar.DefaultFrontLimits
 	flag.Float64Var(&f.hangarFront.ConnRate, "hangar-conn-rate", f.hangarFront.ConnRate, "new connections a second tower opens to each hangar endpoint, all its targets together; keep it below the endpoint's front door's (hangar-edge's 10 a second), as docs/runbook/deploy.md says")
 	flag.IntVar(&f.hangarFront.ConnBurst, "hangar-conn-burst", f.hangarFront.ConnBurst, "new connections tower opens to each hangar endpoint at once, after a lull; keep it below its front door's (hangar-edge's 50)")
@@ -134,6 +142,10 @@ func run(ctx context.Context, f flags, log *slog.Logger) error {
 	if f.systemImage != "" && f.registry == "" {
 		return errors.New("--system-image needs --registry: a hangar target's builder pushes to it")
 	}
+	gc, err := registryGCOf(f)
+	if err != nil {
+		return err
+	}
 	var guest []byte
 	if f.towerGuest != "" {
 		if guest, err = os.ReadFile(f.towerGuest); err != nil {
@@ -142,7 +154,7 @@ func run(ctx context.Context, f flags, log *slog.Logger) error {
 	}
 	srv := apiserver.New(apiserver.Config{
 		Store: st, Logger: log, Secrets: keys, Credentials: st, Tickets: tickets, DefaultBoxImage: f.defaultImage,
-		TowerGuest: guest, PublicURL: f.publicURL, SystemImage: f.systemImage, Registry: f.registry, RegistryPlainHTTP: f.registryHTTP,
+		TowerGuest: guest, PublicURL: f.publicURL, SystemImage: f.systemImage, Registry: f.registry, RegistryPlainHTTP: f.registryHTTP, RegistryGC: gc,
 		HangarFront: f.hangarFront, HangarMirrorOps: f.hangarMirrorOps,
 	})
 	tokens, ok := srv.ServiceTokens()
@@ -177,6 +189,26 @@ func run(ctx context.Context, f flags, log *slog.Logger) error {
 		})
 	}
 	return g.Wait()
+}
+
+// registryGCOf is how the registry is pruned, as the flags say.
+func registryGCOf(f flags) (apiserver.RegistryGC, error) {
+	gc := apiserver.RegistryGC{Mode: apiserver.RegistryGCMode(f.registryGC), Secret: f.registryGCSecret}
+	switch gc.Mode {
+	case apiserver.RegistryGCOff:
+		return apiserver.RegistryGC{}, nil
+	case apiserver.RegistryGCReport, apiserver.RegistryGCDelete:
+	default:
+		return gc, fmt.Errorf("--registry-gc is %q; want report, delete or nothing", f.registryGC)
+	}
+	if f.registry == "" || f.registryGCSecret == "" {
+		return gc, errors.New("--registry-gc needs --registry and --registry-gc-secret")
+	}
+	var err error
+	if gc.Budget, gc.BudgetLow, err = apiserver.RegistryBudgetOf(f.registryBudget, f.registryBudgetLow); err != nil {
+		return gc, fmt.Errorf("--registry-budget and --registry-budget-low: %w", err)
+	}
+	return gc, nil
 }
 
 // adminUID is the uid the admin socket accepts: root, except in tests and

@@ -42,7 +42,8 @@ images would branch by provider.
   the build before it, and the registry's collection of untagged
   manifests would take that one while a golden still names it. What goes
   from the registry stays tower's to decide.
-- tower also decides what is pruned from the registry.
+- **tower also decides what is pruned from the registry**: "What goes from
+  the registry" below.
 - **Which images are built before any box asks is tower's too**: the
   add-on images of the sets a repository is used with (`box-addons.md`),
   and the images a project lists as WarmImages (`warm-images.md`).
@@ -87,6 +88,56 @@ an `ARG`'s default, before a line's continuation), with `$NAME` and
 build argument given apart, or of `${NAME:-word}`, is not, and is read
 by the public name and refused. tower gives no build arguments and
 writes neither.
+
+## What goes from the registry
+
+Decided 2026-12, after the registry had grown to 88 GB of its 147 GB disk
+in about two months. Policy is the apiserver's
+(`internal/apiserver/registrygc.go`), as for every other golden; the
+registry only frees what nothing in it refers to.
+
+- **Only box images go** (`<project>/box`). The system images count in
+  what the registry holds, and stay: a rollback needs the one before.
+- **An image nothing names goes after 7 days unnamed in a row**, as tower
+  saw it, looking each hour. What names one is a golden, an Instance, a Box
+  or a WarmImage (its image or its Dockerfile), or the apiserver's own
+  configuration, by digest or by tag, whatever name of the registry it
+  uses. An image only a repository's own devcontainer names is not seen as
+  named between its builds. The days are there for a build that has pushed
+  and whose golden does not say so yet. They are counted from when tower
+  first saw the image unnamed, since a reproducible build's manifest does
+  not say when it was pushed, and start over after a day without a look,
+  as an image named meanwhile would not have been seen. Most such images
+  are the ones a box's add-on layer was built FROM: a build pushes both,
+  and its golden names the last.
+- **An image a golden names goes only when the registry is over its
+  budget** (100Gi, `--registry-budget`): the goldens nothing references,
+  the one made from longest ago first, until the registry would hold the
+  low mark (75Gi, `--registry-budget-low`). What the unnamed images will
+  free within their 7 days counts as freed, so the registry may stay over
+  its budget until they go rather than lose goldens for it. There is no
+  limit of age: an idle image costs nothing while there is room, and a
+  rebuild takes minutes. A target's `golden_budget` does not count these,
+  as its disk does not hold them.
+- **The golden goes first, then its image.** The other way round, a golden
+  would name an image that no longer exists, and every box made from it
+  would fail. The golden is deleted at the version tower read, so a box
+  made from it meanwhile keeps both.
+- **No image of a project goes while a box image is built there.** Builds
+  are reproducible, so one may push the very digest being deleted. A build
+  that starts and ends within the one request that deletes its image is not
+  caught: its golden would name an image that is gone, which nothing finds.
+- **A look at the registry that fails deletes nothing**, nor does one that
+  could not read what names its images.
+- `--registry-gc=report` logs what would go and deletes nothing; without
+  the flag tower leaves the registry alone.
+
+tower deletes an image by its digest, its tags with it, with the builders'
+push login, which may already delete. zot frees the blobs at its own
+collection, so the disk follows within hours.
+
+The registry's own retention rules (zot has them, by age and by count) are
+not used: the registry does not know which image a golden names.
 
 ## Consequences
 

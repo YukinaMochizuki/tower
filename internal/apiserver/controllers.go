@@ -123,7 +123,18 @@ func (s *Server) newControllers() []*controller.Controller {
 	)
 	// Idleness is time passing: looked at more often than the default.
 	s.boostCtrl.Resync = boostResync
-	return []*controller.Controller{s.placementCtrl, s.repositoryCtrl, s.boxCtrl, s.machineCtrl, s.goldenCtrl, s.warmCtrl, s.warmImageCtrl, s.goldenBudgetCtrl, s.targetCtrl, s.boostCtrl, s.baseImageCtrl}
+	all := []*controller.Controller{s.placementCtrl, s.repositoryCtrl, s.boxCtrl, s.machineCtrl, s.goldenCtrl, s.warmCtrl, s.warmImageCtrl, s.goldenBudgetCtrl, s.targetCtrl, s.boostCtrl, s.baseImageCtrl}
+	if s.cfg.RegistryGC.Mode != RegistryGCOff {
+		s.registryCtrl = c(registryGCKey, s.reconcileRegistry,
+			// Only time passing matters: any target brings its one key.
+			controller.Watch{Kind: registry.Target.Kind, Map: func(context.Context, store.Object) []controller.Key {
+				return []controller.Key{{Name: registryGCKey}}
+			}},
+		)
+		s.registryCtrl.Resync = registryGCSoon
+		all = append(all, s.registryCtrl)
+	}
+	return all
 }
 
 // againOnConflict runs a reconcile again at once when a write of it lost a

@@ -425,7 +425,7 @@ func (s *Server) resolveAndBuild(ctx context.Context, p provider.Provider, g *en
 	if d := g.GetSpec().GetBoxImage().GetBaseImageDigest(); d != "" {
 		img.BaseImageDigest = d
 	}
-	return s.cfg.Resolver.Build(ctx, p, req, img, g.GetMetadata().GetProject()+"/box")
+	return s.cfg.Resolver.Build(ctx, p, req, img, imageRepository(g.GetMetadata().GetProject()))
 }
 
 // retryStatus runs write on the golden as stored until it is not refused
@@ -908,8 +908,8 @@ func (s *Server) deleteGoldenArtifact(ctx context.Context, key controller.Key, g
 		return fmt.Errorf("golden %s: %w: %w", key, controller.ErrWaiting, err)
 	}
 	s.startJob(g.GetSpec().GetTarget(), job, s.goldenCtrl, key, func(ctx context.Context) error {
-		// An image lives in the registry, which nothing prunes yet: tower
-		// does not delete images.
+		// An image is in the registry, which is pruned of what no golden
+		// names (registrygc.go).
 		if _, isImage := g.GetSpec().GetInputs().(*envv1alpha1.GoldenSpec_BoxImage); !isImage {
 			if err := p.DeleteArtifact(ctx, art); err != nil {
 				return err

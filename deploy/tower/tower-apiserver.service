@@ -19,6 +19,9 @@ Group=tower
 # the apiserver, which serves hangar targets' direct streams;
 # TOWER_REGISTRY, the registry as a hangar target's builder pushes to it;
 # TOWER_SYSTEM_IMAGE, the system image by digest.
+# To prune the registry (docs/runbook/deploy.md), each empty without:
+# TOWER_REGISTRY_GC, report or delete; TOWER_REGISTRY_GC_SECRET, the Secret
+# with its login; TOWER_REGISTRY_BUDGET and TOWER_REGISTRY_BUDGET_LOW.
 EnvironmentFile=/etc/tower/apiserver.env
 # Its database, key-encryption key and ticket key are in /var/lib/tower,
 # the user's alone; the admin socket, root's way in, in /run/tower.
@@ -36,7 +39,11 @@ ExecStart=/usr/local/bin/tower-apiserver \
 	--tower-guest=${TOWER_GUEST} \
 	--public-url=${TOWER_PUBLIC_URL} \
 	--registry=${TOWER_REGISTRY} \
-	--system-image=${TOWER_SYSTEM_IMAGE}
+	--system-image=${TOWER_SYSTEM_IMAGE} \
+	--registry-gc=${TOWER_REGISTRY_GC} \
+	--registry-gc-secret=${TOWER_REGISTRY_GC_SECRET} \
+	--registry-budget=${TOWER_REGISTRY_BUDGET} \
+	--registry-budget-low=${TOWER_REGISTRY_BUDGET_LOW}
 Restart=always
 RestartSec=2
 NoNewPrivileges=true

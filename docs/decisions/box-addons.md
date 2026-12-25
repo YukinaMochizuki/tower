@@ -42,11 +42,11 @@ its own host.
   each add-on set it is used with rather than one for every set there is.
   The set without add-ons is left to `keepWarm`, which makes it for a warm
   repository. A failed look is tried again at the next, not at every
-  reconcile. Nothing reclaims these goldens: an image golden holds no disk
-  on the target, so the golden budget does not weigh it, and tower deletes
-  no image from its registry. Each used set leaves one Golden and one
-  registry image per change of its repository's image inputs, until
-  registry pruning exists. An empty box's image and its add-on sets are
+  reconcile. An image golden holds no disk on the target, so the golden
+  budget does not weigh it: each used set leaves one Golden and one
+  registry image per change of its repository's image inputs, which go,
+  least recently used first, once the registry is over its own budget
+  (`images.md`). An empty box's image and its add-on sets are
   made ahead only when a WarmImage lists them (`warm-images.md`).
 
 Not fetched from workstream at build time: tower builds on the target,
