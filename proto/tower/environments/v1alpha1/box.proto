@@ -105,6 +105,10 @@ message BoxSpec {
   // or answer, which records nothing: tried again as any failed step.
   // Empty checks nothing.
   repeated string require_commands = 15 [(tower.meta.v1.field).immutable = true];
+  // Its name on the workstream's network; empty is the box's own name. A
+  // box made to take another's place on another target keeps that one's
+  // name there while both exist (docs/decisions/placement.md).
+  string net_alias = 16 [(tower.meta.v1.field).immutable = true];
 }
 
 // SecretFile is one value of a Secret written into a box as a file. The

@@ -1,6 +1,7 @@
 # What passes through tower, and what goes to a target directly
 
-Status: accepted, 2026-10.
+Status: accepted, 2026-10. Revised 2026-12-25: a box's files are carried to
+another target through tower.
 
 ## Context
 
@@ -27,6 +28,54 @@ Traffic is split by who needs the bytes, not by size:
    forwarded port, ssh to a machine): to the target directly, on a ticket
    tower issues for that one environment and port. hostd speaks the same
    data-plane shape as hangar, so workstream has one client for it.
+
+4. **A box's files, moving to another target** (`CarryTrees`): through
+   tower, the one bulk transfer that does. Two targets need not reach each
+   other (a hangar's guests are on networks of its own, and hostd fences its
+   own off), each has only tower in common, and making them reach each other
+   for a rare move would be a path to keep safe for good. tower joins one
+   guest's output to the other's input and stores nothing, so a move is as
+   fast as tower's links to the two targets.
+
+## How a box's files are carried
+
+`CarryTrees` makes `/workspace` and `/repos` of one box those of another of
+its workstream (`placement.md`). workstream deletes the first box on its
+answer, so the answer has to mean the files are there:
+
+- **In rounds, by contents.** The destination's tower-guest lists what it
+  holds with each file's SHA-256, the source's compares that with its own
+  files and sends what differs, and the destination applies it, on disk
+  before it answers. The carry is done once a whole round finds nothing to
+  send: both sides were read and are the same. Something still writing in
+  the source makes it fail after five rounds, naming what changes. An
+  answer of one round means nothing had changed since the carry before,
+  which is how a caller knows that nothing was written after it.
+- **Everything, or an error.** `.git`, ignored files, modes with setuid,
+  setgid and sticky, files' mtimes, symlinks and hard links within a tree
+  are carried, with no limit on size. A file the box's user cannot read
+  fails it by name, and so does a `/workspace` or `/repos` that is itself a
+  link. What is left out is `/workspace/.ws-cache` and a boost's own files,
+  which are each box's, and sockets, pipes and devices, which are nothing
+  without their process and are named in the answer.
+- **What a file has besides is not carried, nor compared:** its owner
+  (every file is the destination's user's), extended attributes, ACLs and
+  file capabilities, a directory's mtime, and the mode of `/workspace` and
+  `/repos` themselves, which their target made. A sparse file arrives with
+  the same contents, taking its whole size on disk.
+- **A boost's changes first.** The carry waits until what the box's boosted
+  processes changed is written back to it, and fails if one still runs.
+- **A cut stream is never a short one.** Each stream ends in a mark and a
+  checksum, and a file is renamed into place once whole. A carry that failed
+  leaves the destination between the two, fit only to be carried to again or
+  deleted; the source is only ever read.
+- **A full disk is waited for,** three minutes from the last write that
+  found room, as a hangar box's disks start small and grow by themselves.
+- **The guest is the target's current one.** hostd mounts tower-guest into a
+  container as it starts, so a box running since before an upgrade has the
+  older one, which may know no carry: that is answered UNIMPLEMENTED, and
+  stopping and starting the box is what gives it the current one.
+- **Never a box given secrets,** on either side: its files may hold them.
 
 ## Consequences
 

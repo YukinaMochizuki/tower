@@ -558,7 +558,10 @@ the environment of one git command. A machine takes no secret files.
 
 Replace `/usr/local/bin/hostd` and `/usr/local/lib/tower/tower-guest`, then
 `systemctl restart hostd`: containers and VMs run on, as Docker's; a VM
-gets the new tower-guest the next time hostd reaches it.
+gets the new tower-guest the next time hostd reaches it. A container gets
+it the next time it starts: a box running since before keeps the older one
+until it is stopped and started, and what needs the newer one (carrying its
+files to another target, `docs/decisions/traffic.md`) says so.
 
 A workstream network made by a hostd older than the guest fence keeps its
 `br-*` bridge, which the fence does not match: `docker network ls --filter

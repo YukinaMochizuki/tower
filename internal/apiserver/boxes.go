@@ -304,7 +304,7 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 		bs.not(envv1alpha1.BoxPhase_BOX_PHASE_STARTING, "Starting", "its instance is going, to be made of its image as built again")
 		return nil
 	}
-	st.Instance, st.Alias = name, key.Name
+	st.Instance, st.Alias = name, boxAlias(box)
 	st.Disks = boxDiskStatus(in)
 	// Its tailnet as its spec asks now, applied to its instance as it runs
 	// (docs/decisions/tailnet.md).
@@ -664,7 +664,7 @@ func (s *Server) makeBoxInstance(ctx context.Context, key controller.Key, box *e
 	if err != nil {
 		return err
 	}
-	is.Alias, is.RunState = key.Name, envv1alpha1.RunState_RUN_STATE_RUNNING
+	is.Alias, is.RunState = boxAlias(box), envv1alpha1.RunState_RUN_STATE_RUNNING
 	// The box's own: its boost and a warm golden's builder, which
 	// boxInstanceSpec and boxDisks make too, reserve all of their memory.
 	is.MemoryReserved = boxMemoryReserved(target, is.GetResources().GetMemory())
@@ -683,7 +683,7 @@ func (s *Server) makeBoxInstance(ctx context.Context, key controller.Key, box *e
 	if err != nil && connect.CodeOf(err) != connect.CodeAlreadyExists {
 		return err
 	}
-	st.Instance, st.WarmGolden, st.Alias = name, warm, key.Name
+	st.Instance, st.WarmGolden, st.Alias = name, warm, boxAlias(box)
 	bs.cond(BoxMaterialized, false, "Creating", "")
 	bs.not(envv1alpha1.BoxPhase_BOX_PHASE_STARTING, "Starting", "its instance is being made")
 	return nil

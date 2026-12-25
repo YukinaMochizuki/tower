@@ -202,7 +202,7 @@ func (h environmentService) logCopy(c authz.Caller, from, to *environment, m *en
 }
 
 // copyCapabilities are GetCapabilities' answer.
-var copyCapabilities = []string{"copy.refuse_secrets.v1"}
+var copyCapabilities = []string{"copy.refuse_secrets.v1", "carry.trees.v1"}
 
 func (h environmentService) GetCapabilities(ctx context.Context, _ *connect.Request[envv1alpha1.GetCapabilitiesRequest]) (*connect.Response[envv1alpha1.GetCapabilitiesResponse], error) {
 	c, err := h.s.begin(ctx)

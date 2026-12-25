@@ -147,6 +147,8 @@ type Server struct {
 	// that kindHooks.serialize keys, as boxes' and machines' of one
 	// workstream, whose aliases are checked against each other's.
 	admitting keyLocks
+	// carrying serializes the carries into one box, by the box's key.
+	carrying keyLocks
 	// tokenUses queues service tokens' uses to record in their status.
 	tokenUses chan tokenUse
 	// gc is how far garbage collection has come, and ownerIdx the index of
