@@ -3,7 +3,8 @@
 Status: accepted, 2026-10. Revised 2026-10-28: a person in workstream
 picks a project's target. Revised 2026-12-01: a project declares a
 primary target and secondary ones, and each workstream runs on one of
-them.
+them. Revised 2026-12-25: a workstream moves between targets with its
+boxes' files, so for that while it has boxes on both.
 
 ## Context
 
@@ -20,7 +21,7 @@ for a while could only move the whole product, destroying every box first.
 ## Decision
 
 - **All of a workstream's environments run on one target.** That is the
-  hard constraint, and the only one.
+  hard constraint, and the only one; a move, below, is its one exception.
 - **A project's Placement declares the targets its workstreams may run
   on:** a primary one (`spec.target`) and secondary ones
   (`spec.secondary_targets`). A workstream named in `spec.workstreams` runs
@@ -47,9 +48,18 @@ for a while could only move the whole product, destroying every box first.
 - Changing the primary target, or a workstream's entry, affects only
   environments made after the change; existing ones stay where they are
   until they are reclaimed or deleted. workstream does not leave them
-  there: it moves a workstream only once none of its boxes and machines is
-  left, deleting them when the person asks it to, so a workstream's
-  environments never span targets.
+  there: it moves a workstream as a whole, and changes the primary target
+  only for the workstreams that hold nothing, naming the others' target in
+  their entries.
+- **A workstream spans two targets only while workstream moves it.** To
+  carry a box's files its old box and its new one must both exist for a
+  while. The new one is another Box, on the target the workstream's entry
+  now names, with the old one's name on the network (`spec.net_alias`), so
+  what reached the old box by name reaches the new one. An alias is one
+  environment's on each target rather than in the whole workstream, as each
+  target has a network of the workstream's own. Neither box reaches the
+  other, and nothing should run in either meanwhile, which is workstream's
+  to keep: tower does not know a move is under way.
 - **A target is deleted only once nothing tower made on it is left.** A
   Target can be deleted once no Placement declares it and no Instance names
   it. Its finalizer, `tower.hangarlab.cloud/teardown`, holds it, being

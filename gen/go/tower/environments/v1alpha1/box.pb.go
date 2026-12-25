@@ -248,8 +248,12 @@ type BoxSpec struct {
 	// or answer, which records nothing: tried again as any failed step.
 	// Empty checks nothing.
 	RequireCommands []string `protobuf:"bytes,15,rep,name=require_commands,json=requireCommands,proto3" json:"require_commands,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Its name on the workstream's network; empty is the box's own name. A
+	// box made to take another's place on another target keeps that one's
+	// name there while both exist (docs/decisions/placement.md).
+	NetAlias      string `protobuf:"bytes,16,opt,name=net_alias,json=netAlias,proto3" json:"net_alias,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *BoxSpec) Reset() {
@@ -371,6 +375,13 @@ func (x *BoxSpec) GetRequireCommands() []string {
 		return x.RequireCommands
 	}
 	return nil
+}
+
+func (x *BoxSpec) GetNetAlias() string {
+	if x != nil {
+		return x.NetAlias
+	}
+	return ""
 }
 
 // SecretFile is one value of a Secret written into a box as a file. The
@@ -1520,7 +1531,7 @@ const file_tower_environments_v1alpha1_box_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x128\n" +
 	"\x04spec\x18\x04 \x01(\v2$.tower.environments.v1alpha1.BoxSpecR\x04spec\x12>\n" +
 	"\x06status\x18\x05 \x01(\v2&.tower.environments.v1alpha1.BoxStatusR\x06status:\x16\xca\xf3\x18\x12\n" +
-	"\x03Box\x12\x05boxes\x1a\x02bx \x01\"\xb1\x06\n" +
+	"\x03Box\x12\x05boxes\x1a\x02bx \x01\"\xd6\x06\n" +
 	"\aBoxSpec\x12&\n" +
 	"\n" +
 	"workstream\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\n" +
@@ -1538,7 +1549,8 @@ const file_tower_environments_v1alpha1_box_proto_rawDesc = "" +
 	"imageBuild\x12-\n" +
 	"\x0efallback_image\x18\r \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\rfallbackImage\x12>\n" +
 	"\atailnet\x18\x0e \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\x121\n" +
-	"\x10require_commands\x18\x0f \x03(\tB\x06\xca\xf3\x18\x02\b\x01R\x0frequireCommandsJ\x04\b\a\x10\bJ\x04\b\x05\x10\x06R\x0fbackground_workR\x11privileged_secret\"^\n" +
+	"\x10require_commands\x18\x0f \x03(\tB\x06\xca\xf3\x18\x02\b\x01R\x0frequireCommands\x12#\n" +
+	"\tnet_alias\x18\x10 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\bnetAliasJ\x04\b\a\x10\bJ\x04\b\x05\x10\x06R\x0fbackground_workR\x11privileged_secret\"^\n" +
 	"\n" +
 	"SecretFile\x12\x16\n" +
 	"\x06secret\x18\x01 \x01(\tR\x06secret\x12\x10\n" +

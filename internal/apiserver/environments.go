@@ -1,6 +1,7 @@
 package apiserver
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/url"
@@ -354,8 +355,13 @@ func validateBox(ctx context.Context, s *Server, _ authz.Caller, old, obj proto.
 	if len(spec.GetCheckouts()) == 0 && spec.GetImage() == "" && spec.GetImageBuild() == nil {
 		return invalid("a box with no checkout needs spec.image or spec.image_build")
 	}
+	if a := spec.GetNetAlias(); a != "" {
+		if err := ValidName(a); err != nil {
+			return invalid("spec.net_alias: %v", err)
+		}
+	}
 	if old == nil {
-		if err := s.refuseAliasInUse(ctx, project, spec.GetWorkstream(), b.GetMetadata().GetName(), "box", b.GetMetadata().GetName()); err != nil {
+		if err := s.refuseAliasInUse(ctx, project, spec.GetWorkstream(), boxAlias(b), "box", b.GetMetadata().GetName()); err != nil {
 			return err
 		}
 	}
@@ -548,8 +554,14 @@ func (s *Server) requireSecretKey(ctx context.Context, project, name, key, at st
 
 var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
+// boxAlias is a box's name on its workstream's network: its net_alias,
+// else its own name.
+func boxAlias(b *envv1alpha1.Box) string {
+	return cmp.Or(b.GetSpec().GetNetAlias(), b.GetMetadata().GetName())
+}
+
 // machineAlias is a machine's name on its workstream's network: its
-// blueprint's net_alias, else its own name, as a box's is its name. A
+// blueprint's net_alias, else its own name, as a box's is. A
 // machine has an identity of its own: two of one blueprint are two names.
 func machineAlias(m *envv1alpha1.Machine) string {
 	if a := m.GetSpec().GetBlueprint().GetNetAlias(); a != "" {
@@ -573,9 +585,19 @@ func workstreamAliases(obj proto.Message) string {
 
 // refuseAliasInUse refuses a box or machine (kind, name) whose alias on its
 // workstream's network another box or machine of the workstream already
-// answers to, by its name or its alias: one alias is one environment's,
-// on every provider. One being deleted no longer counts.
+// answers to: one alias is one environment's, on every provider. One being
+// deleted no longer counts, nor does one on another target than the
+// workstream's now, whose network is another.
 func (s *Server) refuseAliasInUse(ctx context.Context, project, workstream, alias, kind, name string) error {
+	pl, _, err := getTyped[*targetsv1alpha1.Placement](ctx, s, registry.Placement, resource.Key{Name: project})
+	if err != nil {
+		return err
+	}
+	// One with no target yet goes where a new one does.
+	target := workstreamTarget(pl.GetSpec(), workstream)
+	// Without a placement no target is the workstream's: every one counts,
+	// as the placement may come back and name any.
+	elsewhere := func(on string) bool { return on != "" && target != "" && on != target }
 	boxes, err := listTyped[*envv1alpha1.Box](ctx, s, registry.Box, project)
 	if err != nil {
 		return err
@@ -584,11 +606,14 @@ func (s *Server) refuseAliasInUse(ctx context.Context, project, workstream, alia
 		if b.GetSpec().GetWorkstream() != workstream || b.GetMetadata().GetDeleteTime() != nil || (kind == "box" && b.GetMetadata().GetName() == name) {
 			continue
 		}
-		if b.GetMetadata().GetName() == alias {
+		if elsewhere(b.GetStatus().GetTarget()) {
+			continue
+		}
+		if boxAlias(b) == alias {
 			return failedPrecondition("alias %q is box %s's name in workstream %s; give the %s another name", alias, b.GetMetadata().GetName(), workstream, kind)
 		}
 		// A box's boost answers to boostAlias, and a new box's would.
-		if boostAlias(b.GetMetadata().GetName()) == alias || (kind == "box" && boostAlias(alias) == b.GetMetadata().GetName()) {
+		if boostAlias(boxAlias(b)) == alias || (kind == "box" && boostAlias(alias) == boxAlias(b)) {
 			return failedPrecondition("alias %q is taken by box %s's boost in workstream %s, or would take its name; give the %s another name",
 				alias, b.GetMetadata().GetName(), workstream, kind)
 		}
@@ -599,6 +624,9 @@ func (s *Server) refuseAliasInUse(ctx context.Context, project, workstream, alia
 	}
 	for _, m := range machines {
 		if m.GetSpec().GetWorkstream() != workstream || m.GetMetadata().GetDeleteTime() != nil || (kind == "machine" && m.GetMetadata().GetName() == name) {
+			continue
+		}
+		if elsewhere(m.GetStatus().GetTarget()) {
 			continue
 		}
 		// The alias it has, as its instance was made: a machine made

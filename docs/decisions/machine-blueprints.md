@@ -42,12 +42,15 @@ hostname the same from its golden to every clone of it.
 - **Every VM hostd runs has one hostname, `machine`**, set by its
   cloud-init, the same in a golden's builder and in each clone. A machine
   is reached by its alias on its workstream's network, which is its own:
-  its blueprint's `net_alias`, else the machine's name, as a box's is the
-  box's name, on every provider (decided 2026-10-27: a machine has an
-  identity of its own, and two machines of one blueprint are two names).
+  its blueprint's `net_alias`, else the machine's name, as a box's is its
+  spec's `net_alias`, else its name, on every provider (decided
+  2026-10-27: a machine has an identity of its own, and two machines of
+  one blueprint are two names).
   A machine or box whose alias another of its workstream already answers
-  to is refused as it is made, so an alias names one environment on
-  hostd and hangar alike.
+  to on the workstream's target is refused as it is made, so an alias
+  names one environment on hostd and hangar alike. One on another target
+  is on another network and does not count: a box being moved and the one
+  that takes its place share an alias for a while (`traffic.md`).
 - A base image carries ansible (hostd installs ansible-core as it makes
   one, `base-images.md`); one that does not, as a hangar target's
   catalogue images, gets ansible-core in the golden's builder before its

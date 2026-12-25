@@ -746,13 +746,14 @@ func (s *Server) boostActivity(ctx context.Context, box controller.Key) (int32, 
 	return n, nil
 }
 
-// boostAlias is a boost's name on its workstream's network.
-func boostAlias(box string) string {
-	n := box + "-boost"
+// boostAlias is the name on its workstream's network of the boost of the
+// box named alias there.
+func boostAlias(alias string) string {
+	n := alias + "-boost"
 	if len(n) <= 63 {
 		return n
 	}
-	return childName("boost", box)
+	return childName("boost", alias)
 }
 
 // boostInstanceName is the name of a boost's Instance.
@@ -1161,7 +1162,7 @@ func (s *Server) makeBoostInstance(ctx context.Context, key controller.Key, b *e
 	if err != nil {
 		return err
 	}
-	name, alias := boostInstanceName(key.Name), boostAlias(box.GetMetadata().GetName())
+	name, alias := boostInstanceName(key.Name), boostAlias(boxAlias(box))
 	is.Alias, is.RunState = alias, envv1alpha1.RunState_RUN_STATE_RUNNING
 	// What it was admitted by: the target's share as it was made.
 	is.MemoryReserved = b.GetSpec().GetMemoryReserved()

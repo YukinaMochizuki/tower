@@ -71,6 +71,10 @@
           "description": "Never stopped for idleness while set: workstream's keep_box. A box with a process running (EnvironmentService.StartProcess) is not either.",
           "type": "boolean"
         },
+        "netAlias": {
+          "description": "Its name on the workstream's network; empty is the box's own name. A box made to take another's place on another target keeps that one's name there while both exist (docs/decisions/placement.md).",
+          "type": "string"
+        },
         "privilegedSecrets": {
           "description": "Values of Secrets in the same project that reach every command and process run in the box, as environment variables named by their as; none is not privileged. The values never enter a spec of a lower layer (docs/decisions/secrets.md).",
           "items": {
