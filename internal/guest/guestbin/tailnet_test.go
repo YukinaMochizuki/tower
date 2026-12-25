@@ -68,6 +68,18 @@ func write(t *testing.T, path, content string) {
 	}
 }
 
+// writeProgram writes a program a test runs. A process another test starts
+// meanwhile would inherit the file open for writing, and running it then
+// fails with "text file busy": ForkLock lets none start.
+func writeProgram(t *testing.T, path string, content []byte) {
+	t.Helper()
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+	if err := os.WriteFile(path, content, 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // dropCapEnv names the capability dropCapHelper takes for a box's,
 // dropUserEnv the user it becomes, and dropModeEnv the way: "become",
 // "shim" (an exec through the shim, as the driver runs one with RunAsEnv)
@@ -436,10 +448,7 @@ cat >%[2]s
 touch %[3]s
 if [ -e %[4]s ]; then echo "backend error: invalid key: $(cat %[2]s) not valid" >&2; exit 1; fi
 `, f.args, f.stdin, f.ran, f.refuse, f.p.socket)
-	write(t, f.p.tailscale, script)
-	if err := os.Chmod(f.p.tailscale, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	writeProgram(t, f.p.tailscale, []byte(script))
 	listen := func() net.Listener {
 		l, err := net.Listen("unix", f.p.socket)
 		if err != nil {

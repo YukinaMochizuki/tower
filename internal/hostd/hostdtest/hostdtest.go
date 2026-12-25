@@ -148,7 +148,9 @@ func (w *World) start(t *testing.T, opts Options) {
 	cfg := hostd.Config{
 		Target: Target, Drivers: drivers, Client: w.client(opts),
 		TicketKey: w.Signer.PublicKey(), StreamURL: w.Streams,
-		ReportEvery: 200 * time.Millisecond, SweepEvery: 200 * time.Millisecond, SweepGrace: time.Hour,
+		// Real time, and a sweep holds the host lock: swept much oftener, a
+		// host short of CPU sweeps without a pause and its instances wait.
+		ReportEvery: time.Second, SweepEvery: 5 * time.Second, SweepGrace: time.Hour,
 	}
 	if opts.Host != nil {
 		opts.Host(&cfg)
