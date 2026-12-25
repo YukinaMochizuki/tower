@@ -126,10 +126,24 @@ registry only frees what nothing in it refers to.
 - **No image of a project goes while a box image is built there.** Builds
   are reproducible, so one may push the very digest being deleted. A build
   that starts and ends within the one request that deletes its image is not
-  caught: its golden would name an image that is gone, which nothing finds.
+  caught, and leaves a golden whose image is gone.
+- **A golden whose image is gone goes too, and is built again** when it is
+  next asked for (`internal/apiserver/registryheal.go`): the image was
+  deleted as above, by hand, or before tower's database was restored. An
+  image hostd has not pushed yet looks the same, so its target must have
+  said that every image is pushed (`ImagesPushed`) an hour or more after
+  the golden was ready. The registry must answer that the image is not
+  there when asked for it by digest, at two looks in a row, as one may be
+  of a registry started without its disk.
+- **The golden of a box whose instance ran stays though its image is gone**:
+  the box would go back to waiting for a build, and fail if that does.
+  tower logs a warning, and the golden goes once no such box is left. Until
+  then a new box of it fails where the image must be pulled. A box whose
+  instance never ran holds nothing, and is made of the image built again.
 - **A look at the registry that fails deletes nothing**, nor does one that
   could not read what names its images.
-- `--registry-gc=report` logs what would go and deletes nothing; without
+- `--registry-gc=report` logs what would go, goldens whose image is gone
+  among it, and deletes nothing; without
   the flag tower leaves the registry alone.
 
 tower deletes an image by its digest, its tags with it, with the builders'
@@ -148,8 +162,9 @@ not used: the registry does not know which image a golden names.
   minutes, until it is done**, a hostd restarted taking up what the last
   left (the layouts are on disk). It never fails the golden: the image is
   fine where it runs. hostd reports it on its Target as the condition
-  `ImagesPushed` (False, `Pushing` or `PushFailed` with the images left
-  and the last error, until all are pushed) and logs each failure.
+  `ImagesPushed` (False, `Starting` until it has read what is left,
+  `Pushing` or `PushFailed` with the images left and the last error, until
+  all are pushed) and logs each failure.
 - **hostd's sweep never removes an image not pushed yet**, whatever names
   it, and the layout it pushes from is no image Docker prunes.
 - Nothing on the building target waits on a push, so tower's controllers

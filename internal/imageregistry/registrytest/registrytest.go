@@ -90,6 +90,20 @@ func (r *Registry) Holds(repository string, d digest.Digest) bool {
 	return r.manifests[repository][d] != nil
 }
 
+// Lose has repository no longer hold the image d, as a registry restored
+// from before it was pushed.
+func (r *Registry) Lose(repository string, d digest.Digest) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.drop(repository, d)
+}
+
+// drop drops the image d and its tags. The caller holds r.mu.
+func (r *Registry) drop(repository string, d digest.Digest) {
+	delete(r.manifests[repository], d)
+	maps.DeleteFunc(r.tags[repository], func(_ string, of digest.Digest) bool { return of == d })
+}
+
 // Deletes are the references deleted, as repository@reference, in order.
 func (r *Registry) Deletes() []string {
 	r.mu.Lock()
@@ -152,8 +166,7 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	delete(r.manifests[repository], d)
-	maps.DeleteFunc(r.tags[repository], func(_ string, of digest.Digest) bool { return of == d })
+	r.drop(repository, d)
 	r.deletes = append(r.deletes, repository+"@"+reference)
 	w.WriteHeader(http.StatusAccepted)
 }

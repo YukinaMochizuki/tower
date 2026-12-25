@@ -121,3 +121,45 @@ func TestAFinalizerOfAnotherUIDStays(t *testing.T) {
 		t.Errorf("the target after removing another's finalizer: %v, %v, %v", tg.GetMetadata(), ok, err)
 	}
 }
+
+// TestAGoldenAlreadyGoneIsLetGo: letting a golden go that is gone since it
+// was read is no failure, and leaves one made again of its name as it is.
+func TestAGoldenAlreadyGoneIsLetGo(t *testing.T) {
+	t.Parallel()
+	s, system, _ := onADeletingTarget(t)
+	key := resource.Key{Project: "web", Name: "g1"}
+	golden := func() *envv1alpha1.Golden {
+		t.Helper()
+		if _, err := s.ensureGolden(system, key.Project, key.Name, &envv1alpha1.GoldenSpec{Target: "t1", InputHash: "g1",
+			Inputs: &envv1alpha1.GoldenSpec_BoxImage{BoxImage: &envv1alpha1.BoxImageInputs{BaseImageDigest: "sha256:0"}}}, buildSpec{}, nil); err != nil {
+			t.Fatal(err)
+		}
+		g, _, err := getTyped[*envv1alpha1.Golden](system, s, registry.Golden, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g
+	}
+	old := golden()
+	if _, err := s.backend(registry.Golden).Delete(system, key, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, when := range []string{"being deleted", "gone"} {
+		if err := s.letGoldenGo(system, old); err != nil {
+			t.Fatalf("letting go a golden %s: %v", when, err)
+		}
+	}
+	golden()
+	if err := s.letGoldenGo(system, old); err != nil {
+		t.Errorf("letting go a golden made again since: %v", err)
+	}
+	if err := s.deleteGoldenArtifact(system, controller.Key{Project: key.Project, Name: key.Name}, old, "golden/web/g1"); err != nil {
+		t.Errorf("deleting the artifact of a golden made again since: %v", err)
+	}
+	if found, err := s.getRecord(system, goldenBuildKey(key.Project, key.Name), &buildSpec{}); err != nil || !found {
+		t.Errorf("the golden made again lost its build record: %v", err)
+	}
+	if g := golden(); !slices.Contains(g.GetMetadata().GetFinalizers(), GoldenArtifactFinalizer) {
+		t.Error("the golden made again lost its finalizer")
+	}
+}

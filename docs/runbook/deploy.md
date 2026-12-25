@@ -132,7 +132,11 @@ then the KEK from the vault into `/var/lib/tower/secrets-kek`.
 Where tower prunes the registry ("Pruning the registry"), a restored
 database may hold goldens whose images went after it was written. A box made
 of one fails as its image is pulled, on any target that does not hold it
-still, and no command deletes a golden: restore the newest copy there is.
+still, until two of tower's hourly looks have not found the image; the box
+is then made of the image built again (logged as `deleted a golden whose
+image the registry lost`). While another box that ran uses the golden, it
+stays instead (logged as `the registry lost the image of a golden a box
+uses`), until that box is deleted.
 
 ### 5. A hangar target
 
@@ -193,12 +197,14 @@ read what it would delete, for more than 7 days if the images nothing
 names are to show:
 
 ```sh
-journalctl -u tower-apiserver | grep -E 'looked at the registry|would delete an image'
+journalctl -u tower-apiserver | grep -E 'looked at the registry|would delete'
 ```
 
-Then set `TOWER_REGISTRY_GC=delete` and restart it; the days counted in
-`report` stand, unless more than a day passes without a look. zot frees the
-disk at its own collection, some hours after.
+Before deleting, upgrade every hostd host to this release: an older hostd
+may say that every image is pushed when it has just started and does not
+know yet. Then set `TOWER_REGISTRY_GC=delete` and restart it; the days
+counted in `report` stand, unless more than a day passes without a look. zot
+frees the disk at its own collection, some hours after.
 
 **The registry's public side.** hangar pulls by a name the hangar host
 reaches, which the tailnet is not: the registry's public one, read-only,

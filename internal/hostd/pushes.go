@@ -31,6 +31,8 @@ type pushes struct {
 	retryFirst, retryMost time.Duration
 
 	mu sync.Mutex
+	// listed says run has read what the driver held to be pushed.
+	listed bool
 	// queue is what is left to push, oldest first.
 	queue []string
 	jobs  map[string]*pushJob
@@ -87,6 +89,9 @@ func (p *pushes) run(ctx context.Context) {
 			for _, ref := range list {
 				p.add(ref)
 			}
+			p.mu.Lock()
+			p.listed = true
+			p.mu.Unlock()
 			break
 		}
 		p.log.Error("listing the images left to push failed", "error", err)
@@ -169,6 +174,9 @@ func (p *pushes) done(ctx context.Context, ref string, err error, took time.Dura
 
 // pushState is what is left to push, as reported.
 type pushState struct {
+	// listed says left is known: a hostd just started has yet to read what
+	// the last one left.
+	listed bool
 	// left is what is left to push, oldest first; pushing the push
 	// running, "" for none.
 	left    []string
@@ -183,7 +191,7 @@ type pushState struct {
 func (p *pushes) state() pushState {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	s := pushState{left: slices.Clone(p.queue), pushing: p.pushing}
+	s := pushState{listed: p.listed, left: slices.Clone(p.queue), pushing: p.pushing}
 	for _, ref := range p.queue {
 		j := p.jobs[ref]
 		if j.err != nil && (s.failed == "" || j.retryAt.After(s.retryAt)) {
@@ -196,6 +204,9 @@ func (p *pushes) state() pushState {
 // condition is the Target condition ImagesPushed the state says: true
 // once every image built on the host is in the registry.
 func (s pushState) condition() (bool, string, string) {
+	if len(s.left) == 0 && !s.listed {
+		return false, "Starting", "hostd has yet to read which images built on the host are left to push"
+	}
 	if len(s.left) == 0 {
 		return true, "Pushed", "every image built on the host is in the registry"
 	}

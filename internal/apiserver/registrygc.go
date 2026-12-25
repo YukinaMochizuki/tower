@@ -122,7 +122,9 @@ type registryGC struct {
 	manifests map[digest.Digest]imageregistry.Manifest
 	// reported are the images RegistryGCReport has said would go.
 	reported map[digest.Digest]bool
-	short    bool
+	// lost are the goldens whose image the last look did not find, by uid.
+	lost  map[string]lostImage
+	short bool
 }
 
 func (r *registryGC) due(now time.Time) bool {
@@ -208,10 +210,17 @@ func (s *Server) reconcileRegistry(_ context.Context, key controller.Key) error 
 // pruneRegistry deletes the box images nothing has named for
 // RegistryUnnamedKeptFor, and, over the budget, the goldens of box images
 // used longest ago that nothing references, whose images go once they have.
+// It also lets go the goldens whose image the registry lost (healGoldens).
 // Any error ends it there. waiting says images are left that wait on a
 // golden going or a build ending.
 func (s *Server) pruneRegistry(ctx context.Context) (waiting bool, err error) {
 	c, err := s.registryClient(ctx)
+	if err != nil {
+		return false, err
+	}
+	// What the targets pushed before the registry, so an image pushed in
+	// between is not taken for lost.
+	pushed, err := s.imagesPushed(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -249,6 +258,9 @@ func (s *Server) pruneRegistry(ctx context.Context) (waiting bool, err error) {
 			s.log.Warn("the box images nothing uses hold less than the registry's budget needs freed",
 				"left", quantity.FormatDisk(plan.left), "budget_low", quantity.FormatDisk(budget.BudgetLow))
 		}
+	}
+	if err := s.healGoldens(ctx, c, images, names, pushed); err != nil {
+		return false, err
 	}
 	if budget.Mode != RegistryGCDelete {
 		s.reportRegistry(plan)
@@ -427,6 +439,9 @@ type registryNames struct {
 	// building are the projects a box image is being built for: builds are
 	// reproducible, so one may be pushing any image of its project's again.
 	building map[string]bool
+	// inUse are the goldens, by project and name, of the boxes whose
+	// instance ran.
+	inUse map[string]bool
 	// referenced are the goldens, by project and name, something was made
 	// of or the warm controller holds.
 	referenced map[string]bool
@@ -456,7 +471,7 @@ func imageName(ref string) (repository, tag string, d digest.Digest) {
 }
 
 func (s *Server) registryNames(ctx context.Context) (registryNames, error) {
-	n := registryNames{goldens: map[digest.Digest][]*envv1alpha1.Golden{}, others: map[string]bool{}, building: map[string]bool{}, referenced: map[string]bool{}}
+	n := registryNames{goldens: map[digest.Digest][]*envv1alpha1.Golden{}, others: map[string]bool{}, building: map[string]bool{}, inUse: map[string]bool{}, referenced: map[string]bool{}}
 	name := func(ref string) {
 		repository, tag, d := imageName(ref)
 		if d != "" {
@@ -509,8 +524,14 @@ func (s *Server) registryNames(ctx context.Context) (registryNames, error) {
 	if err != nil {
 		return n, err
 	}
+	ran := map[string]bool{}
 	for _, in := range instances {
 		name(in.GetSpec().GetImage())
+		// One that holds a box's work ran, though it is stopped or waits to
+		// start.
+		if in.GetStatus().GetPhase() == envv1alpha1.InstancePhase_INSTANCE_PHASE_RUNNING || in.GetMetadata().GetAnnotations()[materializedAnnotation] == "true" {
+			ran[in.GetMetadata().GetProject()+"/"+in.GetMetadata().GetName()] = true
+		}
 	}
 	boxes, err := listTyped[*envv1alpha1.Box](ctx, s, registry.Box, "")
 	if err != nil {
@@ -519,6 +540,9 @@ func (s *Server) registryNames(ctx context.Context) (registryNames, error) {
 	for _, b := range boxes {
 		name(b.GetSpec().GetImage())
 		name(b.GetSpec().GetFallbackImage())
+		if project := b.GetMetadata().GetProject(); ran[project+"/"+childName("box", b.GetMetadata().GetName())] {
+			n.inUse[project+"/"+b.GetStatus().GetImageGolden()] = true
+		}
 		build(b.GetSpec().GetImageBuild())
 	}
 	warm, err := listTyped[*envv1alpha1.WarmImage](ctx, s, registry.WarmImage, "")
@@ -683,21 +707,36 @@ func (s *Server) evictBoxImage(ctx context.Context, im *registryImage) error {
 		if meta.GetDeleteTime() != nil {
 			continue
 		}
-		rv := meta.GetResourceVersion()
-		_, err := s.backend(registry.Golden).Delete(s.system(ctx), resource.Key{Project: meta.GetProject(), Name: meta.GetName()}, &rv)
-		switch {
-		case isNotFound(err):
-			continue
-		case connect.CodeOf(err) == connect.CodeAborted:
+		deleted, written, err := s.deleteGoldenRead(ctx, g)
+		if err != nil {
+			return err
+		}
+		if written {
 			// In use again: its image, still named, stays.
 			return nil
-		case err != nil:
-			return err
+		}
+		if !deleted {
+			continue
 		}
 		s.log.Info("evicted a box image's golden", "project", meta.GetProject(), "name", meta.GetName(), "repositories", im.repositories(), "digest", im.digest.String(),
 			"size", quantity.FormatDisk(im.size()), "last_used", lastUse.UTC().Format(time.RFC3339), "reason", registryEvicted)
 	}
 	return nil
+}
+
+// deleteGoldenRead deletes the golden unless it was written, as by a box
+// made of it, since it was read. Neither deleted nor written, it was gone.
+func (s *Server) deleteGoldenRead(ctx context.Context, g *envv1alpha1.Golden) (deleted, written bool, err error) {
+	meta := g.GetMetadata()
+	rv := meta.GetResourceVersion()
+	_, err = s.backend(registry.Golden).Delete(s.system(ctx), resource.Key{Project: meta.GetProject(), Name: meta.GetName()}, &rv)
+	switch {
+	case isNotFound(err):
+		return false, false, nil
+	case connect.CodeOf(err) == connect.CodeAborted:
+		return false, true, nil
+	}
+	return err == nil, false, err
 }
 
 // deleteRegistryImage deletes an image nothing names from each repository it
