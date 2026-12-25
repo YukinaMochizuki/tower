@@ -42,6 +42,7 @@ type Connect struct {
 	machines   computev1alpha1connect.MachineServiceClient
 	globals    storagev1alpha1connect.ImageServiceClient
 	projects   tenancyv1alpha1connect.ProjectServiceClient
+	usage      computev1alpha1connect.MachineCapabilityServiceClient
 }
 
 var _ API = (*Connect)(nil)
@@ -246,6 +247,7 @@ func NewConnect(endpoint, project, token string, hc *http.Client) *Connect {
 	}
 	c.machines = computev1alpha1connect.NewMachineServiceClient(hc, c.endpoint, opts...)
 	c.globals = storagev1alpha1connect.NewImageServiceClient(hc, c.endpoint, opts...)
+	c.usage = computev1alpha1connect.NewMachineCapabilityServiceClient(hc, c.endpoint, opts...)
 	c.projects = tenancyv1alpha1connect.NewProjectServiceClient(hc, c.endpoint, opts...)
 	return c
 }
@@ -275,6 +277,14 @@ func (c *Connect) Machine(ctx context.Context, name string) (*hangarcompute.Mach
 		return nil, apiError("machine "+name, err)
 	}
 	return r.Msg.GetMachine(), nil
+}
+
+func (c *Connect) Usage(ctx context.Context, kind, name string) (*hangarcompute.UsageResponse, error) {
+	r, err := c.usage.Usage(ctx, connect.NewRequest(&hangarcompute.UsageRequest{Project: c.project, Kind: kind, Name: name}))
+	if err != nil {
+		return nil, apiError("the usage of "+name, err)
+	}
+	return r.Msg, nil
 }
 
 func (c *Connect) Project(ctx context.Context) (*hangartenancy.Project, error) {

@@ -40,6 +40,9 @@ type API interface {
 	// Machine reads the machine a container or VM runs as (machineOf,
 	// vmMachineOf); one not made yet is ErrNotFound.
 	Machine(ctx context.Context, name string) (*hangarcompute.Machine, error)
+	// Usage is what the machine of a running object, of a kind such as
+	// Container, used over the last hour.
+	Usage(ctx context.Context, kind, name string) (*hangarcompute.UsageResponse, error)
 	// Project reads the project, its limits and usage among its status.
 	Project(ctx context.Context) (*hangartenancy.Project, error)
 	// Exec runs a process in an object's machine, as hangar's exec

@@ -40,6 +40,12 @@ one instance. Watched closely, the numbers change every two seconds.
 - **The hardware is read once a minute, only while watched**, apart from
   the samples: `zpool` hangs on a pool whose devices are gone, and the
   pool is then unknown while the temperatures go on.
+- **A hangar target has its instances and no host.** hangar keeps the last
+  hour of each machine's use, a point a minute, and tells its nodes' to
+  nobody. The provider reads each running instance every 30 seconds while
+  someone watches, one after another, within the front door's limits. An
+  instance that does not answer has its minutes sent once it does, in a
+  second sample of the same time.
 - **ROLE_ADMIN and ROLE_WORKSTREAM watch.** A sample names instances of
   every project on the target, which both may already list.
 

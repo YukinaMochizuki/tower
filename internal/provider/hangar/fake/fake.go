@@ -76,6 +76,9 @@ type Fake struct {
 	guest, dir string
 
 	mu         sync.Mutex
+	usages     map[string]*hangarcompute.UsageResponse
+	usageFails map[string]error
+	usageReads int
 	uids       int
 	networks   *kind[*hangarnetwork.Network]
 	disks      *kind[*hangarstorage.Disk]
@@ -536,6 +539,51 @@ func (f *Fake) Machine(_ context.Context, name string) (*hangarcompute.Machine, 
 		return nil, fmt.Errorf("machine %s: %w", name, hangar.ErrNotFound)
 	}
 	return proto.Clone(m).(*hangarcompute.Machine), nil
+}
+
+// SetUsage sets what the machine of the object of the name says it used;
+// nil, as one not set, is not running.
+func (f *Fake) SetUsage(name string, u *hangarcompute.UsageResponse) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.usages == nil {
+		f.usages = map[string]*hangarcompute.UsageResponse{}
+	}
+	f.usages[name] = u
+}
+
+// FailUsage makes reading the usage of the object of the name fail.
+func (f *Fake) FailUsage(name string, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.usageFails == nil {
+		f.usageFails = map[string]error{}
+	}
+	f.usageFails[name] = err
+}
+
+// UsageReads is how often a usage was asked for.
+func (f *Fake) UsageReads() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.usageReads
+}
+
+func (f *Fake) Usage(_ context.Context, _, name string) (*hangarcompute.UsageResponse, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.usageReads++
+	if f.down != nil {
+		return nil, f.down
+	}
+	if err := f.usageFails[name]; err != nil {
+		return nil, err
+	}
+	u := f.usages[name]
+	if u == nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("%s is not running", name))
+	}
+	return proto.Clone(u).(*hangarcompute.UsageResponse), nil
 }
 
 func (f *Fake) Project(_ context.Context) (*hangartenancy.Project, error) {
