@@ -43,6 +43,13 @@ type API interface {
 	// Usage is what the machine of a running object, of a kind such as
 	// Container, used over the last hour.
 	Usage(ctx context.Context, kind, name string) (*hangarcompute.UsageResponse, error)
+	// ProjectUsage is what the project's machines use, together and each,
+	// with the last hour of it. WatchProjectUsage gives each message of it
+	// as it comes, that hour in the first, until each fails, ctx is done or
+	// hangar ends it. A hangar older than v0.3.1 answers both with Connect's
+	// Unimplemented.
+	ProjectUsage(ctx context.Context) (*hangartenancy.ProjectUsageResponse, error)
+	WatchProjectUsage(ctx context.Context, each func(*hangartenancy.WatchProjectUsageResponse) error) error
 	// Project reads the project, its limits and usage among its status.
 	Project(ctx context.Context) (*hangartenancy.Project, error)
 	// Exec runs a process in an object's machine, as hangar's exec

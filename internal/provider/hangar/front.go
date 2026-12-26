@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptrace"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -144,7 +145,7 @@ type Front struct {
 	// that is not interactive, first.
 	conns, requests, bgConns, bgRequests *rate.Limiter
 	// open holds a token for each connection open, sockets for each
-	// WebSocket, inFlight for each request in flight.
+	// WebSocket and stream, inFlight for each request in flight.
 	open, sockets, inFlight chan struct{}
 	attempts                int
 	backoff                 time.Duration
@@ -152,7 +153,8 @@ type Front struct {
 	// dialNet opens a TCP connection, a net.Dialer's but in tests.
 	dialNet func(ctx context.Context, network, addr string) (net.Conn, error)
 	// tlsCalls and plainCalls carry the Connect calls, over https and
-	// http; upgrades the WebSockets.
+	// http; upgrades the WebSockets, and the streams over http, which would
+	// hold the calls' few connections.
 	tlsCalls, plainCalls, upgrades *http.Transport
 	client                         *http.Client
 	// jitter is a wait of about d, so the retries of many requests refused
@@ -303,7 +305,7 @@ func (p paced) RoundTrip(req *http.Request) (*http.Response, error) {
 	ctx := req.Context()
 	next := f.tlsCalls
 	switch {
-	case isUpgrade(req):
+	case isUpgrade(req), isStream(req) && req.URL.Scheme == "http":
 		next = f.upgrades
 	case req.URL.Scheme == "http":
 		next = f.plainCalls
@@ -320,7 +322,7 @@ func (p paced) RoundTrip(req *http.Request) (*http.Response, error) {
 				r.Body = body
 			}
 		}
-		release, err := f.admit(ctx, isUpgrade(req))
+		release, err := f.admit(ctx, isUpgrade(req) || isStream(req))
 		if err != nil {
 			if r.Body != nil {
 				_ = r.Body.Close()
@@ -365,9 +367,9 @@ func (p paced) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // admit waits until a request may be in flight, and a WebSocket open if
-// it is one's upgrade, and the rate allows one; release gives its places
-// back.
-func (f *Front) admit(ctx context.Context, upgrade bool) (release func(), err error) {
+// it is one's upgrade or a stream, which stays as long, and the rate allows
+// one; release gives its places back.
+func (f *Front) admit(ctx context.Context, stays bool) (release func(), err error) {
 	var held []chan struct{}
 	var once sync.Once
 	release = func() {
@@ -380,7 +382,7 @@ func (f *Front) admit(ctx context.Context, upgrade bool) (release func(), err er
 	// A WebSocket waiting for its place holds no request's: the calls
 	// always find some.
 	sems := []chan struct{}{f.inFlight}
-	if upgrade {
+	if stays {
 		sems = []chan struct{}{f.sockets, f.inFlight}
 	}
 	for _, sem := range sems {
@@ -488,6 +490,11 @@ func hasBody(req *http.Request) bool { return req.Body != nil && req.Body != htt
 // replayable reports whether req can be sent again: it has no body, or
 // one GetBody makes again, as Connect's unary calls do.
 func replayable(req *http.Request) bool { return !hasBody(req) || req.GetBody != nil }
+
+// isStream reports whether req is one of Connect's streams, as a watch is.
+func isStream(req *http.Request) bool {
+	return strings.HasPrefix(req.Header.Get("Content-Type"), "application/connect+")
+}
 
 func isUpgrade(req *http.Request) bool {
 	return req.Method == http.MethodGet && !hasBody(req) && req.Header.Get("Upgrade") != ""

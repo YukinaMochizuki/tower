@@ -293,7 +293,10 @@ forward), an operation in a box (an exec), and each running VM's one SSH
 connection (a port forward, kept open between operations), whatever runs
 in it: its operations are sessions on that connection, up to 60 at once,
 which the VM's sshd is set to take (`MaxSessions 64`, a drop-in tower
-writes through the VM's user_data); one more waits for one to end. Where
+writes through the VM's user_data); one more waits for one to end. A
+target whose metrics someone watches, as workstream's target page does,
+holds one on each of hangar's nodes for as long: workstream has one watch a
+target, whoever looks, and each other client one of its own. Where
 the Plan has `machine_calls`, set it to the most of these open at once,
 and more; a hangar without it has a fixed cap of 64 a tenant.
 
@@ -312,7 +315,7 @@ paces each endpoint's targets together, below the front door's defaults
 |---|---|---|---|
 | new connections: one for each exec and each port forward, and the few that every call shares | 10/s, burst 50 | 8/s, burst 40 | `--hangar-conn-rate`, `--hangar-conn-burst` |
 | requests: each call, and each WebSocket's upgrade | 20/s, burst 100 | 16/s, burst 80 | `--hangar-request-rate`, `--hangar-request-burst` |
-| connections open at once: each open exec, port forward and VM connection holds one | 64 | 48, of which the WebSockets may hold 40 | `--hangar-max-conns` |
+| connections open at once: each open exec, port forward and VM connection holds one | 64 | 48, of which the WebSockets may hold 40, less the metrics watches open | `--hangar-max-conns` |
 | requests in flight at once, each open WebSocket one | 128 | 96 | `--hangar-max-requests` |
 | a target's mirror operations running at once (fetches, reads, checkouts, origins, pushes) | | 8 | `--hangar-mirror-ops` |
 

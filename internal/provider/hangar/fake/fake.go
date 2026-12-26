@@ -75,21 +75,25 @@ type Fake struct {
 	// guest is tower-guest on the host; dir holds each container's root.
 	guest, dir string
 
-	mu         sync.Mutex
-	usages     map[string]*hangarcompute.UsageResponse
-	usageFails map[string]error
-	usageReads int
-	uids       int
-	networks   *kind[*hangarnetwork.Network]
-	disks      *kind[*hangarstorage.Disk]
-	containers *kind[*hangarcompute.Container]
-	vms        *kind[*hangarcompute.VirtualMachine]
-	secrets    *kind[*hangarsecrets.Secret]
-	images     *kind[*hangarstorage.CustomImage]
-	epsvcs     *kind[*hangarnetwork.EndpointService]
-	neps       *kind[*hangarnetwork.NetworkEndpoint]
-	sgs        *kind[*hangarnetwork.SecurityGroup]
-	machines   map[string]*hangarcompute.Machine
+	mu     sync.Mutex
+	usages map[string]*hangarcompute.UsageResponse
+	// projectMessages are SetProjectUsage's, projectAnswers
+	// AnswerProjectUsage's.
+	projectMessages []*hangartenancy.WatchProjectUsageResponse
+	projectAnswers  []*hangartenancy.ProjectUsageResponse
+	usageFails      map[string]error
+	usageReads      int
+	uids            int
+	networks        *kind[*hangarnetwork.Network]
+	disks           *kind[*hangarstorage.Disk]
+	containers      *kind[*hangarcompute.Container]
+	vms             *kind[*hangarcompute.VirtualMachine]
+	secrets         *kind[*hangarsecrets.Secret]
+	images          *kind[*hangarstorage.CustomImage]
+	epsvcs          *kind[*hangarnetwork.EndpointService]
+	neps            *kind[*hangarnetwork.NetworkEndpoint]
+	sgs             *kind[*hangarnetwork.SecurityGroup]
+	machines        map[string]*hangarcompute.Machine
 	// globals are hangar's catalogue (AddImage); vmStates each VM
 	// instance's, by its uid; sshLn every VM's sshd. bootDelay is how long a
 	// VM's sshd refuses connections after it boots (SetBootDelay).
@@ -584,6 +588,62 @@ func (f *Fake) Usage(_ context.Context, _, name string) (*hangarcompute.UsageRes
 		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("%s is not running", name))
 	}
 	return proto.Clone(u).(*hangarcompute.UsageResponse), nil
+}
+
+// SetProjectUsage makes a watch of the project's usage the messages one
+// after another, those of a later call too, and then nothing until it ends.
+// Without any, the calls are Unimplemented, as an older hangar's.
+func (f *Fake) SetProjectUsage(messages ...*hangartenancy.WatchProjectUsageResponse) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.projectMessages = messages
+}
+
+// AnswerProjectUsage makes the next readings of the project's usage the
+// answers, nil one that fails, and the last of them every later one.
+func (f *Fake) AnswerProjectUsage(answers ...*hangartenancy.ProjectUsageResponse) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.projectAnswers = answers
+}
+
+func (f *Fake) ProjectUsage(context.Context) (*hangartenancy.ProjectUsageResponse, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	switch {
+	case f.down != nil:
+		return nil, f.down
+	case len(f.projectAnswers) == 0:
+		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("no such call"))
+	}
+	u := f.projectAnswers[0]
+	if len(f.projectAnswers) > 1 {
+		f.projectAnswers = f.projectAnswers[1:]
+	}
+	if u == nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("no node answers"))
+	}
+	return proto.Clone(u).(*hangartenancy.ProjectUsageResponse), nil
+}
+
+func (f *Fake) WatchProjectUsage(ctx context.Context, each func(*hangartenancy.WatchProjectUsageResponse) error) error {
+	for i := 0; ; i++ {
+		f.mu.Lock()
+		down, messages := f.down, f.projectMessages
+		f.mu.Unlock()
+		switch {
+		case down != nil:
+			return down
+		case len(messages) == 0:
+			return connect.NewError(connect.CodeUnimplemented, errors.New("no such call"))
+		case i >= len(messages):
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		if err := each(proto.Clone(messages[i]).(*hangartenancy.WatchProjectUsageResponse)); err != nil {
+			return err
+		}
+	}
 }
 
 func (f *Fake) Project(_ context.Context) (*hangartenancy.Project, error) {

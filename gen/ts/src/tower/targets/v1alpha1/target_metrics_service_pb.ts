@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tower/targets/v1alpha1/target_metrics_service.proto.
  */
 export const file_tower_targets_v1alpha1_target_metrics_service: GenFile = /*@__PURE__*/
-  fileDesc("CjN0b3dlci90YXJnZXRzL3YxYWxwaGExL3RhcmdldF9tZXRyaWNzX3NlcnZpY2UucHJvdG8SFnRvd2VyLnRhcmdldHMudjFhbHBoYTEiKQoZV2F0Y2hUYXJnZXRNZXRyaWNzUmVxdWVzdBIMCgRuYW1lGAEgASgJIlQKGldhdGNoVGFyZ2V0TWV0cmljc1Jlc3BvbnNlEjYKB21ldHJpY3MYASABKAsyJS50b3dlci50YXJnZXRzLnYxYWxwaGExLlRhcmdldE1ldHJpY3MikgEKDVRhcmdldE1ldHJpY3MSNgoHc2FtcGxlcxgBIAMoCzIlLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuTWV0cmljc1NhbXBsZRI2CghoYXJkd2FyZRgCIAEoCzIkLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuSG9zdEhhcmR3YXJlEhEKCWNhdWdodF91cBgDIAEoCCKlAgoNTWV0cmljc1NhbXBsZRI1CgZzZXJpZXMYASABKA4yJS50b3dlci50YXJnZXRzLnYxYWxwaGExLk1ldHJpY3NTZXJpZXMSKAoEdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoIaW50ZXJ2YWwYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SMAoEaG9zdBgEIAEoCzIiLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuSG9zdFNhbXBsZRI5CglpbnN0YW5jZXMYBSADKAsyJi50b3dlci50YXJnZXRzLnYxYWxwaGExLkluc3RhbmNlU2FtcGxlEhkKEWluc3RhbmNlc191bmtub3duGAYgASgIIq8ECgpIb3N0U2FtcGxlEhAKA2NwdRgBIAEoAUgAiAEBEgwKBGNwdXMYAiABKAUSDAoEbG9hZBgDIAEoARIpCgZ1cHRpbWUYBCABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SGgoSbWVtb3J5X3RvdGFsX2J5dGVzGAUgASgDEh4KFm1lbW9yeV9hdmFpbGFibGVfYnl0ZXMYBiABKAMSHAoPemZzX2NhY2hlX2J5dGVzGAcgASgDSAGIAQESGwoOemZzX2NhY2hlX2hpdHMYCCABKAFIAogBARIWCglkaXNrX3JlYWQYCSABKAFIA4gBARIXCgpkaXNrX3dyaXRlGAogASgBSASIAQESGAoLbmV0X3JlY2VpdmUYCyABKAFIBYgBARIVCghuZXRfc2VuZBgMIAEoAUgGiAEBEhkKDGNwdV9wcmVzc3VyZRgNIAEoAUgHiAEBEhwKD21lbW9yeV9wcmVzc3VyZRgOIAEoAUgIiAEBEhgKC2lvX3ByZXNzdXJlGA8gASgBSAmIAQFCBgoEX2NwdUISChBfemZzX2NhY2hlX2J5dGVzQhEKD196ZnNfY2FjaGVfaGl0c0IMCgpfZGlza19yZWFkQg0KC19kaXNrX3dyaXRlQg4KDF9uZXRfcmVjZWl2ZUILCglfbmV0X3NlbmRCDwoNX2NwdV9wcmVzc3VyZUISChBfbWVtb3J5X3ByZXNzdXJlQg4KDF9pb19wcmVzc3VyZSLgAQoOSW5zdGFuY2VTYW1wbGUSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKA2NwdRgDIAEoAUgAiAEBEgwKBGNwdXMYBCABKAUSGQoMbWVtb3J5X2J5dGVzGAUgASgDSAGIAQESGgoSbWVtb3J5X2xpbWl0X2J5dGVzGAYgASgDEj8KC21lbW9yeV9raW5kGAcgASgOMioudG93ZXIudGFyZ2V0cy52MWFscGhhMS5JbnN0YW5jZU1lbW9yeUtpbmRCBgoEX2NwdUIPCg1fbWVtb3J5X2J5dGVzIqIBCgxIb3N0SGFyZHdhcmUSKAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASOQoMdGVtcGVyYXR1cmVzGAIgAygLMiMudG93ZXIudGFyZ2V0cy52MWFscGhhMS5UZW1wZXJhdHVyZRItCgRwb29sGAMgASgLMh8udG93ZXIudGFyZ2V0cy52MWFscGhhMS5aZnNQb29sIlkKC1RlbXBlcmF0dXJlEg0KBWxhYmVsGAEgASgJEg8KB2NlbHNpdXMYAiABKAESGQoMaGlnaF9jZWxzaXVzGAMgASgBSACIAQFCDwoNX2hpZ2hfY2Vsc2l1cyJtCgdaZnNQb29sEgwKBG5hbWUYASABKAkSDgoGaGVhbHRoGAIgASgJEhIKCnNpemVfYnl0ZXMYAyABKAMSEgoKZnJlZV9ieXRlcxgEIAEoAxIOCgZlcnJvcnMYBSABKAMSDAoEc2NhbhgGIAEoCSphCg1NZXRyaWNzU2VyaWVzEh4KGk1FVFJJQ1NfU0VSSUVTX1VOU1BFQ0lGSUVEEAASFwoTTUVUUklDU19TRVJJRVNfSE9VUhABEhcKE01FVFJJQ1NfU0VSSUVTX0xJVkUQAip4ChJJbnN0YW5jZU1lbW9yeUtpbmQSJAogSU5TVEFOQ0VfTUVNT1JZX0tJTkRfVU5TUEVDSUZJRUQQABIdChlJTlNUQU5DRV9NRU1PUllfS0lORF9VU0VEEAESHQoZSU5TVEFOQ0VfTUVNT1JZX0tJTkRfSEVMRBACMpUBChRUYXJnZXRNZXRyaWNzU2VydmljZRJ9ChJXYXRjaFRhcmdldE1ldHJpY3MSMS50b3dlci50YXJnZXRzLnYxYWxwaGExLldhdGNoVGFyZ2V0TWV0cmljc1JlcXVlc3QaMi50b3dlci50YXJnZXRzLnYxYWxwaGExLldhdGNoVGFyZ2V0TWV0cmljc1Jlc3BvbnNlMAFCgQIKGmNvbS50b3dlci50YXJnZXRzLnYxYWxwaGExQhlUYXJnZXRNZXRyaWNzU2VydmljZVByb3RvUAFaTmdpdGh1Yi5jb20vWXVraW5hTW9jaGl6dWtpL3Rvd2VyL2dlbi9nby90b3dlci90YXJnZXRzL3YxYWxwaGExO3RhcmdldHN2MWFscGhhMaICA1RUWKoCFlRvd2VyLlRhcmdldHMuVjFhbHBoYTHKAhZUb3dlclxUYXJnZXRzXFYxYWxwaGEx4gIiVG93ZXJcVGFyZ2V0c1xWMWFscGhhMVxHUEJNZXRhZGF0YeoCGFRvd2VyOjpUYXJnZXRzOjpWMWFscGhhMWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
+  fileDesc("CjN0b3dlci90YXJnZXRzL3YxYWxwaGExL3RhcmdldF9tZXRyaWNzX3NlcnZpY2UucHJvdG8SFnRvd2VyLnRhcmdldHMudjFhbHBoYTEiKQoZV2F0Y2hUYXJnZXRNZXRyaWNzUmVxdWVzdBIMCgRuYW1lGAEgASgJIlQKGldhdGNoVGFyZ2V0TWV0cmljc1Jlc3BvbnNlEjYKB21ldHJpY3MYASABKAsyJS50b3dlci50YXJnZXRzLnYxYWxwaGExLlRhcmdldE1ldHJpY3MikgEKDVRhcmdldE1ldHJpY3MSNgoHc2FtcGxlcxgBIAMoCzIlLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuTWV0cmljc1NhbXBsZRI2CghoYXJkd2FyZRgCIAEoCzIkLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuSG9zdEhhcmR3YXJlEhEKCWNhdWdodF91cBgDIAEoCCLdAgoNTWV0cmljc1NhbXBsZRI1CgZzZXJpZXMYASABKA4yJS50b3dlci50YXJnZXRzLnYxYWxwaGExLk1ldHJpY3NTZXJpZXMSKAoEdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoIaW50ZXJ2YWwYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SMAoEaG9zdBgEIAEoCzIiLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuSG9zdFNhbXBsZRI5CglpbnN0YW5jZXMYBSADKAsyJi50b3dlci50YXJnZXRzLnYxYWxwaGExLkluc3RhbmNlU2FtcGxlEhkKEWluc3RhbmNlc191bmtub3duGAYgASgIEjYKB3Byb2plY3QYByABKAsyJS50b3dlci50YXJnZXRzLnYxYWxwaGExLlByb2plY3RTYW1wbGUimAcKDVByb2plY3RTYW1wbGUSEAoDY3B1GAEgASgBSACIAQESEQoEY3B1cxgCIAEoAUgBiAEBEh4KEW1lbW9yeV91c2VkX2J5dGVzGAMgASgDSAKIAQESJAoXbWVtb3J5X3VzZWRfbGltaXRfYnl0ZXMYBCABKANIA4gBARIeChFtZW1vcnlfaGVsZF9ieXRlcxgFIAEoA0gEiAEBEiQKF21lbW9yeV9oZWxkX2xpbWl0X2J5dGVzGAYgASgDSAWIAQESFgoJZGlza19yZWFkGAcgASgBSAaIAQESFwoKZGlza193cml0ZRgIIAEoAUgHiAEBEhgKC25ldF9yZWNlaXZlGAkgASgBSAiIAQESFQoIbmV0X3NlbmQYCiABKAFICYgBARIZCgxjcHVfcHJlc3N1cmUYCyABKAFICogBARIcCg9tZW1vcnlfcHJlc3N1cmUYDCABKAFIC4gBARIYCgtpb19wcmVzc3VyZRgNIAEoAUgMiAEBEiIKFWZpbGVzeXN0ZW1fdXNlZF9ieXRlcxgOIAEoA0gNiAEBEiIKFWZpbGVzeXN0ZW1fc2l6ZV9ieXRlcxgPIAEoA0gOiAEBEh8KEnN0b3JhZ2VfdXNlZF9ieXRlcxgQIAEoA0gPiAEBEh8KEnN0b3JhZ2Vfc2l6ZV9ieXRlcxgRIAEoA0gQiAEBEh0KFWxvYWRfbWFjaGluZXNfbWlzc2luZxgSIAEoBRIbChNpb19tYWNoaW5lc19taXNzaW5nGBMgASgFEhUKDW5vZGVzX21pc3NpbmcYFCABKAVCBgoEX2NwdUIHCgVfY3B1c0IUChJfbWVtb3J5X3VzZWRfYnl0ZXNCGgoYX21lbW9yeV91c2VkX2xpbWl0X2J5dGVzQhQKEl9tZW1vcnlfaGVsZF9ieXRlc0IaChhfbWVtb3J5X2hlbGRfbGltaXRfYnl0ZXNCDAoKX2Rpc2tfcmVhZEINCgtfZGlza193cml0ZUIOCgxfbmV0X3JlY2VpdmVCCwoJX25ldF9zZW5kQg8KDV9jcHVfcHJlc3N1cmVCEgoQX21lbW9yeV9wcmVzc3VyZUIOCgxfaW9fcHJlc3N1cmVCGAoWX2ZpbGVzeXN0ZW1fdXNlZF9ieXRlc0IYChZfZmlsZXN5c3RlbV9zaXplX2J5dGVzQhUKE19zdG9yYWdlX3VzZWRfYnl0ZXNCFQoTX3N0b3JhZ2Vfc2l6ZV9ieXRlcyKvBAoKSG9zdFNhbXBsZRIQCgNjcHUYASABKAFIAIgBARIMCgRjcHVzGAIgASgFEgwKBGxvYWQYAyABKAESKQoGdXB0aW1lGAQgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhoKEm1lbW9yeV90b3RhbF9ieXRlcxgFIAEoAxIeChZtZW1vcnlfYXZhaWxhYmxlX2J5dGVzGAYgASgDEhwKD3pmc19jYWNoZV9ieXRlcxgHIAEoA0gBiAEBEhsKDnpmc19jYWNoZV9oaXRzGAggASgBSAKIAQESFgoJZGlza19yZWFkGAkgASgBSAOIAQESFwoKZGlza193cml0ZRgKIAEoAUgEiAEBEhgKC25ldF9yZWNlaXZlGAsgASgBSAWIAQESFQoIbmV0X3NlbmQYDCABKAFIBogBARIZCgxjcHVfcHJlc3N1cmUYDSABKAFIB4gBARIcCg9tZW1vcnlfcHJlc3N1cmUYDiABKAFICIgBARIYCgtpb19wcmVzc3VyZRgPIAEoAUgJiAEBQgYKBF9jcHVCEgoQX3pmc19jYWNoZV9ieXRlc0IRCg9femZzX2NhY2hlX2hpdHNCDAoKX2Rpc2tfcmVhZEINCgtfZGlza193cml0ZUIOCgxfbmV0X3JlY2VpdmVCCwoJX25ldF9zZW5kQg8KDV9jcHVfcHJlc3N1cmVCEgoQX21lbW9yeV9wcmVzc3VyZUIOCgxfaW9fcHJlc3N1cmUi/AIKDkluc3RhbmNlU2FtcGxlEg8KB3Byb2plY3QYASABKAkSDAoEbmFtZRgCIAEoCRIQCgNjcHUYAyABKAFIAIgBARIMCgRjcHVzGAQgASgFEhkKDG1lbW9yeV9ieXRlcxgFIAEoA0gBiAEBEhoKEm1lbW9yeV9saW1pdF9ieXRlcxgGIAEoAxI/CgttZW1vcnlfa2luZBgHIAEoDjIqLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuSW5zdGFuY2VNZW1vcnlLaW5kEhYKCWRpc2tfcmVhZBgIIAEoAUgCiAEBEhcKCmRpc2tfd3JpdGUYCSABKAFIA4gBARIYCgtuZXRfcmVjZWl2ZRgKIAEoAUgEiAEBEhUKCG5ldF9zZW5kGAsgASgBSAWIAQFCBgoEX2NwdUIPCg1fbWVtb3J5X2J5dGVzQgwKCl9kaXNrX3JlYWRCDQoLX2Rpc2tfd3JpdGVCDgoMX25ldF9yZWNlaXZlQgsKCV9uZXRfc2VuZCKiAQoMSG9zdEhhcmR3YXJlEigKBHRpbWUYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjkKDHRlbXBlcmF0dXJlcxgCIAMoCzIjLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuVGVtcGVyYXR1cmUSLQoEcG9vbBgDIAEoCzIfLnRvd2VyLnRhcmdldHMudjFhbHBoYTEuWmZzUG9vbCJZCgtUZW1wZXJhdHVyZRINCgVsYWJlbBgBIAEoCRIPCgdjZWxzaXVzGAIgASgBEhkKDGhpZ2hfY2Vsc2l1cxgDIAEoAUgAiAEBQg8KDV9oaWdoX2NlbHNpdXMibQoHWmZzUG9vbBIMCgRuYW1lGAEgASgJEg4KBmhlYWx0aBgCIAEoCRISCgpzaXplX2J5dGVzGAMgASgDEhIKCmZyZWVfYnl0ZXMYBCABKAMSDgoGZXJyb3JzGAUgASgDEgwKBHNjYW4YBiABKAkqYQoNTWV0cmljc1NlcmllcxIeChpNRVRSSUNTX1NFUklFU19VTlNQRUNJRklFRBAAEhcKE01FVFJJQ1NfU0VSSUVTX0hPVVIQARIXChNNRVRSSUNTX1NFUklFU19MSVZFEAIqeAoSSW5zdGFuY2VNZW1vcnlLaW5kEiQKIElOU1RBTkNFX01FTU9SWV9LSU5EX1VOU1BFQ0lGSUVEEAASHQoZSU5TVEFOQ0VfTUVNT1JZX0tJTkRfVVNFRBABEh0KGUlOU1RBTkNFX01FTU9SWV9LSU5EX0hFTEQQAjKVAQoUVGFyZ2V0TWV0cmljc1NlcnZpY2USfQoSV2F0Y2hUYXJnZXRNZXRyaWNzEjEudG93ZXIudGFyZ2V0cy52MWFscGhhMS5XYXRjaFRhcmdldE1ldHJpY3NSZXF1ZXN0GjIudG93ZXIudGFyZ2V0cy52MWFscGhhMS5XYXRjaFRhcmdldE1ldHJpY3NSZXNwb25zZTABQoECChpjb20udG93ZXIudGFyZ2V0cy52MWFscGhhMUIZVGFyZ2V0TWV0cmljc1NlcnZpY2VQcm90b1ABWk5naXRodWIuY29tL1l1a2luYU1vY2hpenVraS90b3dlci9nZW4vZ28vdG93ZXIvdGFyZ2V0cy92MWFscGhhMTt0YXJnZXRzdjFhbHBoYTGiAgNUVFiqAhZUb3dlci5UYXJnZXRzLlYxYWxwaGExygIWVG93ZXJcVGFyZ2V0c1xWMWFscGhhMeICIlRvd2VyXFRhcmdldHNcVjFhbHBoYTFcR1BCTWV0YWRhdGHqAhhUb3dlcjo6VGFyZ2V0czo6VjFhbHBoYTFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message tower.targets.v1alpha1.WatchTargetMetricsRequest
@@ -55,9 +55,11 @@ export const WatchTargetMetricsResponseSchema: GenMessage<WatchTargetMetricsResp
  */
 export type TargetMetrics = Message<"tower.targets.v1alpha1.TargetMetrics"> & {
   /**
-   * Each series' oldest first. An hour sample of a time already sent, on
-   * a hangar target, adds the instances that one lacked, whose numbers
-   * came later; nothing else is sent twice.
+   * Each series' oldest first. A hangar target may send an hour sample of
+   * a time already sent, as numbers of it came later: its project, if it
+   * has one, and each of its instances stand for that one's, and what it
+   * does not have stays. It may send its last live sample again too, the
+   * same.
    *
    * @generated from field: repeated tower.targets.v1alpha1.MetricsSample samples = 1;
    */
@@ -131,6 +133,14 @@ export type MetricsSample = Message<"tower.targets.v1alpha1.MetricsSample"> & {
    * @generated from field: bool instances_unknown = 6;
    */
   instancesUnknown: boolean;
+
+  /**
+   * Of a hangar target alone; unset when its hangar is older than the call
+   * that tells it, or has no sample.
+   *
+   * @generated from field: tower.targets.v1alpha1.ProjectSample project = 7;
+   */
+  project?: ProjectSample | undefined;
 };
 
 /**
@@ -139,6 +149,145 @@ export type MetricsSample = Message<"tower.targets.v1alpha1.MetricsSample"> & {
  */
 export const MetricsSampleSchema: GenMessage<MetricsSample> = /*@__PURE__*/
   messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 3);
+
+/**
+ * ProjectSample is what all the running machines of a target's hangar
+ * project use together, those no Instance is, as its system container,
+ * among them. A sum is of the machines whose own is known, zero when there
+ * is no such machine, and unset when there are and none is known.
+ *
+ * @generated from message tower.targets.v1alpha1.ProjectSample
+ */
+export type ProjectSample = Message<"tower.targets.v1alpha1.ProjectSample"> & {
+  /**
+   * In CPUs, as an InstanceSample's; and the machines' own CPUs.
+   *
+   * @generated from field: optional double cpu = 1;
+   */
+  cpu?: number | undefined;
+
+  /**
+   * @generated from field: optional double cpus = 2;
+   */
+  cpus?: number | undefined;
+
+  /**
+   * Two kinds of memory that do not add up, as InstanceMemoryKind says
+   * them, each with the machines' own: containers', and VMs'.
+   *
+   * @generated from field: optional int64 memory_used_bytes = 3;
+   */
+  memoryUsedBytes?: bigint | undefined;
+
+  /**
+   * @generated from field: optional int64 memory_used_limit_bytes = 4;
+   */
+  memoryUsedLimitBytes?: bigint | undefined;
+
+  /**
+   * @generated from field: optional int64 memory_held_bytes = 5;
+   */
+  memoryHeldBytes?: bigint | undefined;
+
+  /**
+   * @generated from field: optional int64 memory_held_limit_bytes = 6;
+   */
+  memoryHeldLimitBytes?: bigint | undefined;
+
+  /**
+   * Bytes a second.
+   *
+   * @generated from field: optional double disk_read = 7;
+   */
+  diskRead?: number | undefined;
+
+  /**
+   * @generated from field: optional double disk_write = 8;
+   */
+  diskWrite?: number | undefined;
+
+  /**
+   * What one machine sends another of the project is in both.
+   *
+   * @generated from field: optional double net_receive = 9;
+   */
+  netReceive?: number | undefined;
+
+  /**
+   * @generated from field: optional double net_send = 10;
+   */
+  netSend?: number | undefined;
+
+  /**
+   * The highest of its containers' shares of the time, from 0 to 1, some
+   * task waited for a CPU, for memory or for a disk. VMs tell none.
+   *
+   * @generated from field: optional double cpu_pressure = 11;
+   */
+  cpuPressure?: number | undefined;
+
+  /**
+   * @generated from field: optional double memory_pressure = 12;
+   */
+  memoryPressure?: number | undefined;
+
+  /**
+   * @generated from field: optional double io_pressure = 13;
+   */
+  ioPressure?: number | undefined;
+
+  /**
+   * Two kinds of disk space that do not add up, each with the disks' size:
+   * what the filesystems of running containers say is used, and what every
+   * other disk holds on its storage.
+   *
+   * @generated from field: optional int64 filesystem_used_bytes = 14;
+   */
+  filesystemUsedBytes?: bigint | undefined;
+
+  /**
+   * @generated from field: optional int64 filesystem_size_bytes = 15;
+   */
+  filesystemSizeBytes?: bigint | undefined;
+
+  /**
+   * @generated from field: optional int64 storage_used_bytes = 16;
+   */
+  storageUsedBytes?: bigint | undefined;
+
+  /**
+   * @generated from field: optional int64 storage_size_bytes = 17;
+   */
+  storageSizeBytes?: bigint | undefined;
+
+  /**
+   * The most machines that cpu or a memory leaves out, and that a disk's or
+   * the network's figure does: a guest or VMM older than hangar's reading
+   * of those tells none until its machine starts again.
+   *
+   * @generated from field: int32 load_machines_missing = 18;
+   */
+  loadMachinesMissing: number;
+
+  /**
+   * @generated from field: int32 io_machines_missing = 19;
+   */
+  ioMachinesMissing: number;
+
+  /**
+   * The most hangar nodes that any one of these leaves out.
+   *
+   * @generated from field: int32 nodes_missing = 20;
+   */
+  nodesMissing: number;
+};
+
+/**
+ * Describes the message tower.targets.v1alpha1.ProjectSample.
+ * Use `create(ProjectSampleSchema)` to create a new message.
+ */
+export const ProjectSampleSchema: GenMessage<ProjectSample> = /*@__PURE__*/
+  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 4);
 
 /**
  * @generated from message tower.targets.v1alpha1.HostSample
@@ -242,7 +391,7 @@ export type HostSample = Message<"tower.targets.v1alpha1.HostSample"> & {
  * Use `create(HostSampleSchema)` to create a new message.
  */
 export const HostSampleSchema: GenMessage<HostSample> = /*@__PURE__*/
-  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 4);
+  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 5);
 
 /**
  * @generated from message tower.targets.v1alpha1.InstanceSample
@@ -286,6 +435,28 @@ export type InstanceSample = Message<"tower.targets.v1alpha1.InstanceSample"> & 
    * @generated from field: tower.targets.v1alpha1.InstanceMemoryKind memory_kind = 7;
    */
   memoryKind: InstanceMemoryKind;
+
+  /**
+   * Bytes a second. Of a hangar target's instances alone, as ProjectSample.
+   *
+   * @generated from field: optional double disk_read = 8;
+   */
+  diskRead?: number | undefined;
+
+  /**
+   * @generated from field: optional double disk_write = 9;
+   */
+  diskWrite?: number | undefined;
+
+  /**
+   * @generated from field: optional double net_receive = 10;
+   */
+  netReceive?: number | undefined;
+
+  /**
+   * @generated from field: optional double net_send = 11;
+   */
+  netSend?: number | undefined;
 };
 
 /**
@@ -293,7 +464,7 @@ export type InstanceSample = Message<"tower.targets.v1alpha1.InstanceSample"> & 
  * Use `create(InstanceSampleSchema)` to create a new message.
  */
 export const InstanceSampleSchema: GenMessage<InstanceSample> = /*@__PURE__*/
-  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 5);
+  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 6);
 
 /**
  * HostHardware is how a host's hardware does.
@@ -322,7 +493,7 @@ export type HostHardware = Message<"tower.targets.v1alpha1.HostHardware"> & {
  * Use `create(HostHardwareSchema)` to create a new message.
  */
 export const HostHardwareSchema: GenMessage<HostHardware> = /*@__PURE__*/
-  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 6);
+  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 7);
 
 /**
  * @generated from message tower.targets.v1alpha1.Temperature
@@ -353,7 +524,7 @@ export type Temperature = Message<"tower.targets.v1alpha1.Temperature"> & {
  * Use `create(TemperatureSchema)` to create a new message.
  */
 export const TemperatureSchema: GenMessage<Temperature> = /*@__PURE__*/
-  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 7);
+  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 8);
 
 /**
  * @generated from message tower.targets.v1alpha1.ZfsPool
@@ -402,7 +573,7 @@ export type ZfsPool = Message<"tower.targets.v1alpha1.ZfsPool"> & {
  * Use `create(ZfsPoolSchema)` to create a new message.
  */
 export const ZfsPoolSchema: GenMessage<ZfsPool> = /*@__PURE__*/
-  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 8);
+  messageDesc(file_tower_targets_v1alpha1_target_metrics_service, 9);
 
 /**
  * MetricsSeries says how finely a sample was taken, and how long it is

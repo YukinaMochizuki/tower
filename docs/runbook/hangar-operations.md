@@ -343,9 +343,14 @@ hangar's refusal.
 
 The other limits a Plan sets, per target: a network per workstream
 plus the system container's; a network endpoint per workstream network;
-`machine_calls` above the most execs, port forwards and VM connections
-open at once (deploy.md, "hangar's machine calls"); `custom_images` for
-the goldens; and `projects`, one per product.
+`machine_calls` above the most execs, port forwards, VM connections and
+metrics watches open at once (deploy.md, "hangar's machine calls");
+`custom_images` for the goldens; and `projects`, one per product.
+
+A watched target's metrics come every ten seconds. For every two, a
+platform administrator of hangar sets `spec.fastUsageSampling` of the
+target's hangar project (hangar: `docs/decisions/project-usage.md`): its
+nodes then sample that project's machines as often while someone watches.
 
 ## Remaking a target's system container
 

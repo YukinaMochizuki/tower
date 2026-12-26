@@ -29,9 +29,11 @@ message WatchTargetMetricsResponse {
 
 // TargetMetrics is a piece of what a target's metrics are.
 message TargetMetrics {
-  // Each series' oldest first. An hour sample of a time already sent, on
-  // a hangar target, adds the instances that one lacked, whose numbers
-  // came later; nothing else is sent twice.
+  // Each series' oldest first. A hangar target may send an hour sample of
+  // a time already sent, as numbers of it came later: its project, if it
+  // has one, and each of its instances stand for that one's, and what it
+  // does not have stays. It may send its last live sample again too, the
+  // same.
   repeated MetricsSample samples = 1;
   // How the host's hardware does, when it was read again: rarely.
   HostHardware hardware = 2;
@@ -66,6 +68,50 @@ message MetricsSample {
   repeated InstanceSample instances = 5;
   // Instances could not be read, so none is listed.
   bool instances_unknown = 6;
+  // Of a hangar target alone; unset when its hangar is older than the call
+  // that tells it, or has no sample.
+  ProjectSample project = 7;
+}
+
+// ProjectSample is what all the running machines of a target's hangar
+// project use together, those no Instance is, as its system container,
+// among them. A sum is of the machines whose own is known, zero when there
+// is no such machine, and unset when there are and none is known.
+message ProjectSample {
+  // In CPUs, as an InstanceSample's; and the machines' own CPUs.
+  optional double cpu = 1;
+  optional double cpus = 2;
+  // Two kinds of memory that do not add up, as InstanceMemoryKind says
+  // them, each with the machines' own: containers', and VMs'.
+  optional int64 memory_used_bytes = 3;
+  optional int64 memory_used_limit_bytes = 4;
+  optional int64 memory_held_bytes = 5;
+  optional int64 memory_held_limit_bytes = 6;
+  // Bytes a second.
+  optional double disk_read = 7;
+  optional double disk_write = 8;
+  // What one machine sends another of the project is in both.
+  optional double net_receive = 9;
+  optional double net_send = 10;
+  // The highest of its containers' shares of the time, from 0 to 1, some
+  // task waited for a CPU, for memory or for a disk. VMs tell none.
+  optional double cpu_pressure = 11;
+  optional double memory_pressure = 12;
+  optional double io_pressure = 13;
+  // Two kinds of disk space that do not add up, each with the disks' size:
+  // what the filesystems of running containers say is used, and what every
+  // other disk holds on its storage.
+  optional int64 filesystem_used_bytes = 14;
+  optional int64 filesystem_size_bytes = 15;
+  optional int64 storage_used_bytes = 16;
+  optional int64 storage_size_bytes = 17;
+  // The most machines that cpu or a memory leaves out, and that a disk's or
+  // the network's figure does: a guest or VMM older than hangar's reading
+  // of those tells none until its machine starts again.
+  int32 load_machines_missing = 18;
+  int32 io_machines_missing = 19;
+  // The most hangar nodes that any one of these leaves out.
+  int32 nodes_missing = 20;
 }
 
 message HostSample {
@@ -106,6 +152,11 @@ message InstanceSample {
   optional int64 memory_bytes = 5;
   int64 memory_limit_bytes = 6;
   InstanceMemoryKind memory_kind = 7;
+  // Bytes a second. Of a hangar target's instances alone, as ProjectSample.
+  optional double disk_read = 8;
+  optional double disk_write = 9;
+  optional double net_receive = 10;
+  optional double net_send = 11;
 }
 
 // InstanceMemoryKind is what an instance's memory counts.
