@@ -90,6 +90,9 @@ const (
 	HostServiceListProcessesProcedure = "/tower.hostd.v1.HostService/ListProcesses"
 	// HostServiceJoinTailnetProcedure is the fully-qualified name of the HostService's JoinTailnet RPC.
 	HostServiceJoinTailnetProcedure = "/tower.hostd.v1.HostService/JoinTailnet"
+	// HostServiceWatchMetricsProcedure is the fully-qualified name of the HostService's WatchMetrics
+	// RPC.
+	HostServiceWatchMetricsProcedure = "/tower.hostd.v1.HostService/WatchMetrics"
 )
 
 // HostServiceClient is a client for the tower.hostd.v1.HostService service.
@@ -172,6 +175,9 @@ type HostServiceClient interface {
 	// key is held in memory for the call alone; the instance's status
 	// reports how the join went (docs/decisions/tailnet.md).
 	JoinTailnet(context.Context, *connect.Request[v1.JoinTailnetRequest]) (*connect.Response[v1.JoinTailnetResponse], error)
+	// WatchMetrics streams the host's metrics as TargetMetricsService says.
+	// A host older than it answers UNIMPLEMENTED.
+	WatchMetrics(context.Context, *connect.Request[v1.WatchMetricsRequest]) (*connect.ServerStreamForClient[v1.WatchMetricsResponse], error)
 }
 
 // NewHostServiceClient constructs a client for the tower.hostd.v1.HostService service. By default,
@@ -311,6 +317,12 @@ func NewHostServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(hostServiceMethods.ByName("JoinTailnet")),
 			connect.WithClientOptions(opts...),
 		),
+		watchMetrics: connect.NewClient[v1.WatchMetricsRequest, v1.WatchMetricsResponse](
+			httpClient,
+			baseURL+HostServiceWatchMetricsProcedure,
+			connect.WithSchema(hostServiceMethods.ByName("WatchMetrics")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -337,6 +349,7 @@ type hostServiceClient struct {
 	signalProcess  *connect.Client[v1.SignalProcessRequest, v1.SignalProcessResponse]
 	listProcesses  *connect.Client[v1.ListProcessesRequest, v1.ListProcessesResponse]
 	joinTailnet    *connect.Client[v1.JoinTailnetRequest, v1.JoinTailnetResponse]
+	watchMetrics   *connect.Client[v1.WatchMetricsRequest, v1.WatchMetricsResponse]
 }
 
 // Exec calls tower.hostd.v1.HostService.Exec.
@@ -444,6 +457,11 @@ func (c *hostServiceClient) JoinTailnet(ctx context.Context, req *connect.Reques
 	return c.joinTailnet.CallUnary(ctx, req)
 }
 
+// WatchMetrics calls tower.hostd.v1.HostService.WatchMetrics.
+func (c *hostServiceClient) WatchMetrics(ctx context.Context, req *connect.Request[v1.WatchMetricsRequest]) (*connect.ServerStreamForClient[v1.WatchMetricsResponse], error) {
+	return c.watchMetrics.CallServerStream(ctx, req)
+}
+
 // HostServiceHandler is an implementation of the tower.hostd.v1.HostService service.
 type HostServiceHandler interface {
 	// Exec runs a command in a running instance for as long as the call
@@ -524,6 +542,9 @@ type HostServiceHandler interface {
 	// key is held in memory for the call alone; the instance's status
 	// reports how the join went (docs/decisions/tailnet.md).
 	JoinTailnet(context.Context, *connect.Request[v1.JoinTailnetRequest]) (*connect.Response[v1.JoinTailnetResponse], error)
+	// WatchMetrics streams the host's metrics as TargetMetricsService says.
+	// A host older than it answers UNIMPLEMENTED.
+	WatchMetrics(context.Context, *connect.Request[v1.WatchMetricsRequest], *connect.ServerStream[v1.WatchMetricsResponse]) error
 }
 
 // NewHostServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -659,6 +680,12 @@ func NewHostServiceHandler(svc HostServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(hostServiceMethods.ByName("JoinTailnet")),
 		connect.WithHandlerOptions(opts...),
 	)
+	hostServiceWatchMetricsHandler := connect.NewServerStreamHandler(
+		HostServiceWatchMetricsProcedure,
+		svc.WatchMetrics,
+		connect.WithSchema(hostServiceMethods.ByName("WatchMetrics")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tower.hostd.v1.HostService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case HostServiceExecProcedure:
@@ -703,6 +730,8 @@ func NewHostServiceHandler(svc HostServiceHandler, opts ...connect.HandlerOption
 			hostServiceListProcessesHandler.ServeHTTP(w, r)
 		case HostServiceJoinTailnetProcedure:
 			hostServiceJoinTailnetHandler.ServeHTTP(w, r)
+		case HostServiceWatchMetricsProcedure:
+			hostServiceWatchMetricsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -794,4 +823,8 @@ func (UnimplementedHostServiceHandler) ListProcesses(context.Context, *connect.R
 
 func (UnimplementedHostServiceHandler) JoinTailnet(context.Context, *connect.Request[v1.JoinTailnetRequest]) (*connect.Response[v1.JoinTailnetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tower.hostd.v1.HostService.JoinTailnet is not implemented"))
+}
+
+func (UnimplementedHostServiceHandler) WatchMetrics(context.Context, *connect.Request[v1.WatchMetricsRequest], *connect.ServerStream[v1.WatchMetricsResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("tower.hostd.v1.HostService.WatchMetrics is not implemented"))
 }

@@ -15,6 +15,7 @@
 package hostdv1
 
 import (
+	v1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -3632,11 +3633,91 @@ func (x *TicketResponse) GetExpireTime() *timestamppb.Timestamp {
 	return nil
 }
 
+type WatchMetricsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchMetricsRequest) Reset() {
+	*x = WatchMetricsRequest{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchMetricsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchMetricsRequest) ProtoMessage() {}
+
+func (x *WatchMetricsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchMetricsRequest.ProtoReflect.Descriptor instead.
+func (*WatchMetricsRequest) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{56}
+}
+
+type WatchMetricsResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Metrics       *v1alpha1.TargetMetrics `protobuf:"bytes,1,opt,name=metrics,proto3" json:"metrics,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchMetricsResponse) Reset() {
+	*x = WatchMetricsResponse{}
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchMetricsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchMetricsResponse) ProtoMessage() {}
+
+func (x *WatchMetricsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_hostd_v1_host_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchMetricsResponse.ProtoReflect.Descriptor instead.
+func (*WatchMetricsResponse) Descriptor() ([]byte, []int) {
+	return file_tower_hostd_v1_host_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *WatchMetricsResponse) GetMetrics() *v1alpha1.TargetMetrics {
+	if x != nil {
+		return x.Metrics
+	}
+	return nil
+}
+
 var File_tower_hostd_v1_host_proto protoreflect.FileDescriptor
 
 const file_tower_hostd_v1_host_proto_rawDesc = "" +
 	"\n" +
-	"\x19tower/hostd/v1/host.proto\x12\x0etower.hostd.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"8\n" +
+	"\x19tower/hostd/v1/host.proto\x12\x0etower.hostd.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a3tower/targets/v1alpha1/target_metrics_service.proto\"8\n" +
 	"\bInstance\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"c\n" +
@@ -3862,7 +3943,10 @@ const file_tower_hostd_v1_host_proto_rawDesc = "" +
 	"\x0eTicketResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12;\n" +
 	"\vexpire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expireTime*\x98\x01\n" +
+	"expireTime\"\x15\n" +
+	"\x13WatchMetricsRequest\"W\n" +
+	"\x14WatchMetricsResponse\x12?\n" +
+	"\ametrics\x18\x01 \x01(\v2%.tower.targets.v1alpha1.TargetMetricsR\ametrics*\x98\x01\n" +
 	"\x0fScanRefusalKind\x12!\n" +
 	"\x1dSCAN_REFUSAL_KIND_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSCAN_REFUSAL_KIND_SECRET_FOUND\x10\x01\x12\x1d\n" +
@@ -3877,7 +3961,7 @@ const file_tower_hostd_v1_host_proto_rawDesc = "" +
 	"\vSIGNAL_TERM\x10\x01\x12\x0f\n" +
 	"\vSIGNAL_KILL\x10\x02\x12\x0e\n" +
 	"\n" +
-	"SIGNAL_INT\x10\x032\xea\r\n" +
+	"SIGNAL_INT\x10\x032\xc7\x0e\n" +
 	"\vHostService\x12E\n" +
 	"\x04Exec\x12\x1b.tower.hostd.v1.ExecRequest\x1a\x1c.tower.hostd.v1.ExecResponse(\x010\x01\x12O\n" +
 	"\bReadFile\x12\x1f.tower.hostd.v1.ReadFileRequest\x1a .tower.hostd.v1.ReadFileResponse0\x01\x12R\n" +
@@ -3901,7 +3985,8 @@ const file_tower_hostd_v1_host_proto_rawDesc = "" +
 	"\rAttachProcess\x12$.tower.hostd.v1.AttachProcessRequest\x1a%.tower.hostd.v1.AttachProcessResponse0\x01\x12\\\n" +
 	"\rSignalProcess\x12$.tower.hostd.v1.SignalProcessRequest\x1a%.tower.hostd.v1.SignalProcessResponse\x12\\\n" +
 	"\rListProcesses\x12$.tower.hostd.v1.ListProcessesRequest\x1a%.tower.hostd.v1.ListProcessesResponse\x12V\n" +
-	"\vJoinTailnet\x12\".tower.hostd.v1.JoinTailnetRequest\x1a#.tower.hostd.v1.JoinTailnetResponseB\xb9\x01\n" +
+	"\vJoinTailnet\x12\".tower.hostd.v1.JoinTailnetRequest\x1a#.tower.hostd.v1.JoinTailnetResponse\x12[\n" +
+	"\fWatchMetrics\x12#.tower.hostd.v1.WatchMetricsRequest\x1a$.tower.hostd.v1.WatchMetricsResponse0\x01B\xb9\x01\n" +
 	"\x12com.tower.hostd.v1B\tHostProtoP\x01Z>github.com/YukinaMochizuki/tower/gen/go/tower/hostd/v1;hostdv1\xa2\x02\x03THX\xaa\x02\x0eTower.Hostd.V1\xca\x02\x0eTower\\Hostd\\V1\xe2\x02\x1aTower\\Hostd\\V1\\GPBMetadata\xea\x02\x10Tower::Hostd::V1b\x06proto3"
 
 var (
@@ -3917,7 +4002,7 @@ func file_tower_hostd_v1_host_proto_rawDescGZIP() []byte {
 }
 
 var file_tower_hostd_v1_host_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_tower_hostd_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
+var file_tower_hostd_v1_host_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_tower_hostd_v1_host_proto_goTypes = []any{
 	(ScanRefusalKind)(0),           // 0: tower.hostd.v1.ScanRefusalKind
 	(OutputStream)(0),              // 1: tower.hostd.v1.OutputStream
@@ -3978,15 +4063,18 @@ var file_tower_hostd_v1_host_proto_goTypes = []any{
 	(*ListProcessesResponse)(nil),  // 56: tower.hostd.v1.ListProcessesResponse
 	(*Process)(nil),                // 57: tower.hostd.v1.Process
 	(*TicketResponse)(nil),         // 58: tower.hostd.v1.TicketResponse
-	nil,                            // 59: tower.hostd.v1.ExecStart.EnvEntry
-	nil,                            // 60: tower.hostd.v1.ReadMirrorResponse.EntriesEntry
-	nil,                            // 61: tower.hostd.v1.StartProcessRequest.EnvEntry
-	(*timestamppb.Timestamp)(nil),  // 62: google.protobuf.Timestamp
+	(*WatchMetricsRequest)(nil),    // 59: tower.hostd.v1.WatchMetricsRequest
+	(*WatchMetricsResponse)(nil),   // 60: tower.hostd.v1.WatchMetricsResponse
+	nil,                            // 61: tower.hostd.v1.ExecStart.EnvEntry
+	nil,                            // 62: tower.hostd.v1.ReadMirrorResponse.EntriesEntry
+	nil,                            // 63: tower.hostd.v1.StartProcessRequest.EnvEntry
+	(*timestamppb.Timestamp)(nil),  // 64: google.protobuf.Timestamp
+	(*v1alpha1.TargetMetrics)(nil), // 65: tower.targets.v1alpha1.TargetMetrics
 }
 var file_tower_hostd_v1_host_proto_depIdxs = []int32{
 	5,  // 0: tower.hostd.v1.ExecRequest.start:type_name -> tower.hostd.v1.ExecStart
 	3,  // 1: tower.hostd.v1.ExecStart.instance:type_name -> tower.hostd.v1.Instance
-	59, // 2: tower.hostd.v1.ExecStart.env:type_name -> tower.hostd.v1.ExecStart.EnvEntry
+	61, // 2: tower.hostd.v1.ExecStart.env:type_name -> tower.hostd.v1.ExecStart.EnvEntry
 	3,  // 3: tower.hostd.v1.ReadFileRequest.instance:type_name -> tower.hostd.v1.Instance
 	10, // 4: tower.hostd.v1.WriteFileRequest.start:type_name -> tower.hostd.v1.WriteFileStart
 	3,  // 5: tower.hostd.v1.WriteFileStart.instance:type_name -> tower.hostd.v1.Instance
@@ -4006,12 +4094,12 @@ var file_tower_hostd_v1_host_proto_depIdxs = []int32{
 	3,  // 19: tower.hostd.v1.CheckoutRequest.instance:type_name -> tower.hostd.v1.Instance
 	3,  // 20: tower.hostd.v1.UpdateOriginRequest.instance:type_name -> tower.hostd.v1.Instance
 	22, // 21: tower.hostd.v1.ReadMirrorRequest.source:type_name -> tower.hostd.v1.MirrorSource
-	60, // 22: tower.hostd.v1.ReadMirrorResponse.entries:type_name -> tower.hostd.v1.ReadMirrorResponse.EntriesEntry
+	62, // 22: tower.hostd.v1.ReadMirrorResponse.entries:type_name -> tower.hostd.v1.ReadMirrorResponse.EntriesEntry
 	3,  // 23: tower.hostd.v1.PushRequest.instance:type_name -> tower.hostd.v1.Instance
 	3,  // 24: tower.hostd.v1.TicketRequest.instance:type_name -> tower.hostd.v1.Instance
 	3,  // 25: tower.hostd.v1.JoinTailnetRequest.instance:type_name -> tower.hostd.v1.Instance
 	3,  // 26: tower.hostd.v1.StartProcessRequest.instance:type_name -> tower.hostd.v1.Instance
-	61, // 27: tower.hostd.v1.StartProcessRequest.env:type_name -> tower.hostd.v1.StartProcessRequest.EnvEntry
+	63, // 27: tower.hostd.v1.StartProcessRequest.env:type_name -> tower.hostd.v1.StartProcessRequest.EnvEntry
 	3,  // 28: tower.hostd.v1.AttachProcessRequest.instance:type_name -> tower.hostd.v1.Instance
 	50, // 29: tower.hostd.v1.AttachProcessResponse.output:type_name -> tower.hostd.v1.ProcessOutput
 	51, // 30: tower.hostd.v1.AttachProcessResponse.end:type_name -> tower.hostd.v1.ProcessEnd
@@ -4022,57 +4110,60 @@ var file_tower_hostd_v1_host_proto_depIdxs = []int32{
 	2,  // 35: tower.hostd.v1.SignalProcessRequest.signal:type_name -> tower.hostd.v1.Signal
 	3,  // 36: tower.hostd.v1.ListProcessesRequest.instance:type_name -> tower.hostd.v1.Instance
 	57, // 37: tower.hostd.v1.ListProcessesResponse.processes:type_name -> tower.hostd.v1.Process
-	62, // 38: tower.hostd.v1.Process.start_time:type_name -> google.protobuf.Timestamp
+	64, // 38: tower.hostd.v1.Process.start_time:type_name -> google.protobuf.Timestamp
 	52, // 39: tower.hostd.v1.Process.exit:type_name -> tower.hostd.v1.ProcessExit
-	62, // 40: tower.hostd.v1.TicketResponse.expire_time:type_name -> google.protobuf.Timestamp
-	40, // 41: tower.hostd.v1.ReadMirrorResponse.EntriesEntry.value:type_name -> tower.hostd.v1.MirrorEntry
-	4,  // 42: tower.hostd.v1.HostService.Exec:input_type -> tower.hostd.v1.ExecRequest
-	7,  // 43: tower.hostd.v1.HostService.ReadFile:input_type -> tower.hostd.v1.ReadFileRequest
-	9,  // 44: tower.hostd.v1.HostService.WriteFile:input_type -> tower.hostd.v1.WriteFileRequest
-	12, // 45: tower.hostd.v1.HostService.Copy:input_type -> tower.hostd.v1.CopyRequest
-	14, // 46: tower.hostd.v1.HostService.ScanCopy:input_type -> tower.hostd.v1.ScanCopyRequest
-	20, // 47: tower.hostd.v1.HostService.BuildImage:input_type -> tower.hostd.v1.BuildImageRequest
-	23, // 48: tower.hostd.v1.HostService.ResolveImage:input_type -> tower.hostd.v1.ResolveImageRequest
-	26, // 49: tower.hostd.v1.HostService.Capture:input_type -> tower.hostd.v1.CaptureRequest
-	28, // 50: tower.hostd.v1.HostService.DeleteArtifact:input_type -> tower.hostd.v1.DeleteArtifactRequest
-	30, // 51: tower.hostd.v1.HostService.Fetch:input_type -> tower.hostd.v1.FetchRequest
-	32, // 52: tower.hostd.v1.HostService.Checkout:input_type -> tower.hostd.v1.CheckoutRequest
-	34, // 53: tower.hostd.v1.HostService.UpdateOrigin:input_type -> tower.hostd.v1.UpdateOriginRequest
-	36, // 54: tower.hostd.v1.HostService.CommitsBehind:input_type -> tower.hostd.v1.CommitsBehindRequest
-	38, // 55: tower.hostd.v1.HostService.ReadMirror:input_type -> tower.hostd.v1.ReadMirrorRequest
-	41, // 56: tower.hostd.v1.HostService.Push:input_type -> tower.hostd.v1.PushRequest
-	43, // 57: tower.hostd.v1.HostService.Ticket:input_type -> tower.hostd.v1.TicketRequest
-	46, // 58: tower.hostd.v1.HostService.StartProcess:input_type -> tower.hostd.v1.StartProcessRequest
-	48, // 59: tower.hostd.v1.HostService.AttachProcess:input_type -> tower.hostd.v1.AttachProcessRequest
-	53, // 60: tower.hostd.v1.HostService.SignalProcess:input_type -> tower.hostd.v1.SignalProcessRequest
-	55, // 61: tower.hostd.v1.HostService.ListProcesses:input_type -> tower.hostd.v1.ListProcessesRequest
-	44, // 62: tower.hostd.v1.HostService.JoinTailnet:input_type -> tower.hostd.v1.JoinTailnetRequest
-	6,  // 63: tower.hostd.v1.HostService.Exec:output_type -> tower.hostd.v1.ExecResponse
-	8,  // 64: tower.hostd.v1.HostService.ReadFile:output_type -> tower.hostd.v1.ReadFileResponse
-	11, // 65: tower.hostd.v1.HostService.WriteFile:output_type -> tower.hostd.v1.WriteFileResponse
-	13, // 66: tower.hostd.v1.HostService.Copy:output_type -> tower.hostd.v1.CopyResponse
-	17, // 67: tower.hostd.v1.HostService.ScanCopy:output_type -> tower.hostd.v1.ScanCopyResponse
-	25, // 68: tower.hostd.v1.HostService.BuildImage:output_type -> tower.hostd.v1.BuildImageResponse
-	24, // 69: tower.hostd.v1.HostService.ResolveImage:output_type -> tower.hostd.v1.ResolveImageResponse
-	27, // 70: tower.hostd.v1.HostService.Capture:output_type -> tower.hostd.v1.CaptureResponse
-	29, // 71: tower.hostd.v1.HostService.DeleteArtifact:output_type -> tower.hostd.v1.DeleteArtifactResponse
-	31, // 72: tower.hostd.v1.HostService.Fetch:output_type -> tower.hostd.v1.FetchResponse
-	33, // 73: tower.hostd.v1.HostService.Checkout:output_type -> tower.hostd.v1.CheckoutResponse
-	35, // 74: tower.hostd.v1.HostService.UpdateOrigin:output_type -> tower.hostd.v1.UpdateOriginResponse
-	37, // 75: tower.hostd.v1.HostService.CommitsBehind:output_type -> tower.hostd.v1.CommitsBehindResponse
-	39, // 76: tower.hostd.v1.HostService.ReadMirror:output_type -> tower.hostd.v1.ReadMirrorResponse
-	42, // 77: tower.hostd.v1.HostService.Push:output_type -> tower.hostd.v1.PushResponse
-	58, // 78: tower.hostd.v1.HostService.Ticket:output_type -> tower.hostd.v1.TicketResponse
-	47, // 79: tower.hostd.v1.HostService.StartProcess:output_type -> tower.hostd.v1.StartProcessResponse
-	49, // 80: tower.hostd.v1.HostService.AttachProcess:output_type -> tower.hostd.v1.AttachProcessResponse
-	54, // 81: tower.hostd.v1.HostService.SignalProcess:output_type -> tower.hostd.v1.SignalProcessResponse
-	56, // 82: tower.hostd.v1.HostService.ListProcesses:output_type -> tower.hostd.v1.ListProcessesResponse
-	45, // 83: tower.hostd.v1.HostService.JoinTailnet:output_type -> tower.hostd.v1.JoinTailnetResponse
-	63, // [63:84] is the sub-list for method output_type
-	42, // [42:63] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	64, // 40: tower.hostd.v1.TicketResponse.expire_time:type_name -> google.protobuf.Timestamp
+	65, // 41: tower.hostd.v1.WatchMetricsResponse.metrics:type_name -> tower.targets.v1alpha1.TargetMetrics
+	40, // 42: tower.hostd.v1.ReadMirrorResponse.EntriesEntry.value:type_name -> tower.hostd.v1.MirrorEntry
+	4,  // 43: tower.hostd.v1.HostService.Exec:input_type -> tower.hostd.v1.ExecRequest
+	7,  // 44: tower.hostd.v1.HostService.ReadFile:input_type -> tower.hostd.v1.ReadFileRequest
+	9,  // 45: tower.hostd.v1.HostService.WriteFile:input_type -> tower.hostd.v1.WriteFileRequest
+	12, // 46: tower.hostd.v1.HostService.Copy:input_type -> tower.hostd.v1.CopyRequest
+	14, // 47: tower.hostd.v1.HostService.ScanCopy:input_type -> tower.hostd.v1.ScanCopyRequest
+	20, // 48: tower.hostd.v1.HostService.BuildImage:input_type -> tower.hostd.v1.BuildImageRequest
+	23, // 49: tower.hostd.v1.HostService.ResolveImage:input_type -> tower.hostd.v1.ResolveImageRequest
+	26, // 50: tower.hostd.v1.HostService.Capture:input_type -> tower.hostd.v1.CaptureRequest
+	28, // 51: tower.hostd.v1.HostService.DeleteArtifact:input_type -> tower.hostd.v1.DeleteArtifactRequest
+	30, // 52: tower.hostd.v1.HostService.Fetch:input_type -> tower.hostd.v1.FetchRequest
+	32, // 53: tower.hostd.v1.HostService.Checkout:input_type -> tower.hostd.v1.CheckoutRequest
+	34, // 54: tower.hostd.v1.HostService.UpdateOrigin:input_type -> tower.hostd.v1.UpdateOriginRequest
+	36, // 55: tower.hostd.v1.HostService.CommitsBehind:input_type -> tower.hostd.v1.CommitsBehindRequest
+	38, // 56: tower.hostd.v1.HostService.ReadMirror:input_type -> tower.hostd.v1.ReadMirrorRequest
+	41, // 57: tower.hostd.v1.HostService.Push:input_type -> tower.hostd.v1.PushRequest
+	43, // 58: tower.hostd.v1.HostService.Ticket:input_type -> tower.hostd.v1.TicketRequest
+	46, // 59: tower.hostd.v1.HostService.StartProcess:input_type -> tower.hostd.v1.StartProcessRequest
+	48, // 60: tower.hostd.v1.HostService.AttachProcess:input_type -> tower.hostd.v1.AttachProcessRequest
+	53, // 61: tower.hostd.v1.HostService.SignalProcess:input_type -> tower.hostd.v1.SignalProcessRequest
+	55, // 62: tower.hostd.v1.HostService.ListProcesses:input_type -> tower.hostd.v1.ListProcessesRequest
+	44, // 63: tower.hostd.v1.HostService.JoinTailnet:input_type -> tower.hostd.v1.JoinTailnetRequest
+	59, // 64: tower.hostd.v1.HostService.WatchMetrics:input_type -> tower.hostd.v1.WatchMetricsRequest
+	6,  // 65: tower.hostd.v1.HostService.Exec:output_type -> tower.hostd.v1.ExecResponse
+	8,  // 66: tower.hostd.v1.HostService.ReadFile:output_type -> tower.hostd.v1.ReadFileResponse
+	11, // 67: tower.hostd.v1.HostService.WriteFile:output_type -> tower.hostd.v1.WriteFileResponse
+	13, // 68: tower.hostd.v1.HostService.Copy:output_type -> tower.hostd.v1.CopyResponse
+	17, // 69: tower.hostd.v1.HostService.ScanCopy:output_type -> tower.hostd.v1.ScanCopyResponse
+	25, // 70: tower.hostd.v1.HostService.BuildImage:output_type -> tower.hostd.v1.BuildImageResponse
+	24, // 71: tower.hostd.v1.HostService.ResolveImage:output_type -> tower.hostd.v1.ResolveImageResponse
+	27, // 72: tower.hostd.v1.HostService.Capture:output_type -> tower.hostd.v1.CaptureResponse
+	29, // 73: tower.hostd.v1.HostService.DeleteArtifact:output_type -> tower.hostd.v1.DeleteArtifactResponse
+	31, // 74: tower.hostd.v1.HostService.Fetch:output_type -> tower.hostd.v1.FetchResponse
+	33, // 75: tower.hostd.v1.HostService.Checkout:output_type -> tower.hostd.v1.CheckoutResponse
+	35, // 76: tower.hostd.v1.HostService.UpdateOrigin:output_type -> tower.hostd.v1.UpdateOriginResponse
+	37, // 77: tower.hostd.v1.HostService.CommitsBehind:output_type -> tower.hostd.v1.CommitsBehindResponse
+	39, // 78: tower.hostd.v1.HostService.ReadMirror:output_type -> tower.hostd.v1.ReadMirrorResponse
+	42, // 79: tower.hostd.v1.HostService.Push:output_type -> tower.hostd.v1.PushResponse
+	58, // 80: tower.hostd.v1.HostService.Ticket:output_type -> tower.hostd.v1.TicketResponse
+	47, // 81: tower.hostd.v1.HostService.StartProcess:output_type -> tower.hostd.v1.StartProcessResponse
+	49, // 82: tower.hostd.v1.HostService.AttachProcess:output_type -> tower.hostd.v1.AttachProcessResponse
+	54, // 83: tower.hostd.v1.HostService.SignalProcess:output_type -> tower.hostd.v1.SignalProcessResponse
+	56, // 84: tower.hostd.v1.HostService.ListProcesses:output_type -> tower.hostd.v1.ListProcessesResponse
+	45, // 85: tower.hostd.v1.HostService.JoinTailnet:output_type -> tower.hostd.v1.JoinTailnetResponse
+	60, // 86: tower.hostd.v1.HostService.WatchMetrics:output_type -> tower.hostd.v1.WatchMetricsResponse
+	65, // [65:87] is the sub-list for method output_type
+	43, // [43:65] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_tower_hostd_v1_host_proto_init() }
@@ -4111,7 +4202,7 @@ func file_tower_hostd_v1_host_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_hostd_v1_host_proto_rawDesc), len(file_tower_hostd_v1_host_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   59,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

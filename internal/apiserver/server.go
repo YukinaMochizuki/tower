@@ -329,6 +329,7 @@ func (s *Server) Handler(chain auth.Chain) http.Handler {
 	mux.Handle(iamv1alpha1connect.NewServiceTokenIssuerServiceHandler(tokenIssuer{s}, s.interceptors(chain)))
 	mux.Handle(environmentsv1alpha1connect.NewRetryServiceHandler(retryService{s}, s.interceptors(chain)))
 	mux.Handle(targetsv1alpha1connect.NewTargetActionServiceHandler(targetActionService{s}, s.interceptors(chain)))
+	mux.Handle(targetsv1alpha1connect.NewTargetMetricsServiceHandler(targetMetricsService{s}, s.interceptors(chain)))
 	mux.Handle(environmentsv1alpha1connect.NewEnvironmentServiceHandler(environmentService{s}, s.interceptors(chain),
 		connect.WithInterceptors(interactive{}), connect.WithReadMaxBytes(maxEnvironmentMessage)))
 	mux.HandleFunc(tunnel.Path, s.openTunnel(chain))

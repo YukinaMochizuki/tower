@@ -110,6 +110,55 @@ type BaseImages interface {
 // Host says what the host has besides its pool.
 type Host interface {
 	Info(ctx context.Context) (HostInfo, error)
+	// Counters reads the host's counters and gauges as they are now.
+	Counters(ctx context.Context) (HostCounters, error)
+	// Temperatures reads the host's sensors, one a device; a host without
+	// any has none.
+	Temperatures(ctx context.Context) ([]Temperature, error)
+}
+
+// HostCounters is one reading of the host. What counts up does so since the
+// host booted; a pointer is nil on a host that does not say.
+type HostCounters struct {
+	// CPUBusy and CPUTotal are the time of all the host's CPUs together, in
+	// ticks of the same length.
+	CPUBusy, CPUTotal            uint64
+	Load                         float64
+	Uptime                       time.Duration
+	MemoryTotal, MemoryAvailable uint64
+	// ZFSCache is what ZFS's ARC holds, which MemoryAvailable does not
+	// count, though ZFS gives it back under pressure.
+	ZFSCache           *uint64
+	ZFSHits, ZFSMisses *uint64
+	// Disks and Nets are the host's own disks and network cards, by name.
+	Disks, Nets              map[string]Flow
+	CPUWait, MemWait, IOWait *time.Duration
+}
+
+// Flow is the bytes that went through a device: read or received, and
+// written or sent.
+type Flow struct{ In, Out uint64 }
+
+// Temperature is one device's, in degrees Celsius.
+type Temperature struct {
+	Label   string
+	Celsius float64
+	// High is where the device says it is too hot; zero when it does not.
+	High float64
+}
+
+// GuestUsage is one reading of a running guest.
+type GuestUsage struct {
+	Name   string
+	Labels Labels
+	CPUs   int
+	// CPU is the CPU time it has used since it started.
+	CPU time.Duration
+	// Memory is what it holds of the host's, but for file cache, which
+	// the host counts as available too; MemoryLimit is what it may.
+	Memory, MemoryLimit uint64
+	// Err is why its CPU and Memory could not be read, when they could not.
+	Err error
 }
 
 // HostInfo is the host's memory and CPUs.
@@ -200,6 +249,18 @@ type Storage interface {
 	// then, and no disk is cloned from it.
 	DestroyGolden(ctx context.Context, name string) error
 	Pool(ctx context.Context) (Pool, error)
+	// PoolCheck says what the pool's last scrub and its devices' error
+	// counters found.
+	PoolCheck(ctx context.Context) (PoolCheck, error)
+}
+
+// PoolCheck is how the pool's devices have done.
+type PoolCheck struct {
+	// Errors counts the read, write and checksum errors of its devices.
+	Errors uint64
+	// Scan is zpool's line on its last scrub or resilver, or the one under
+	// way; empty when there was none.
+	Scan string
 }
 
 // GuestSpec is what a container and a VM are both made of.
@@ -261,6 +322,9 @@ type Guests interface {
 	Remove(ctx context.Context, name string) error
 	Inspect(ctx context.Context, name string) (Guest, error)
 	List(ctx context.Context) ([]Guest, error)
+	// Usage reads every running guest, by name. It is read every few
+	// seconds, so it costs the host far less than List.
+	Usage(ctx context.Context) ([]GuestUsage, error)
 	// Exec runs a command in a running guest until it ends or ctx does,
 	// which kills it, and returns its exit code.
 	Exec(ctx context.Context, name string, spec ExecSpec) (int, error)

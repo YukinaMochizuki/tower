@@ -60,6 +60,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/chvm/launcher"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/docker"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/usage"
 )
 
 // Hostname is every VM's (see the package's comment).
@@ -121,6 +122,7 @@ type Driver struct {
 	// guestHash is tower-guest's sha256, which a VM's copy is checked
 	// against.
 	guestHash string
+	usage     *usage.Reader
 
 	mu sync.Mutex
 	// ready are the VMs ssh reaches with tower-guest in place, by name, at
@@ -187,6 +189,13 @@ func New(ctx context.Context, cfg Config) (*Driver, error) {
 	}
 	sum := sha256.Sum256(b)
 	d := &Driver{cfg: cfg, cli: cfg.Docker, keys: keys, guestHash: hex.EncodeToString(sum[:]), ready: map[string]*readyVM{}}
+	d.usage = &usage.Reader{
+		Docker: cfg.Docker, Label: docker.LabelDriver + "=vm",
+		Guest: func(labels map[string]string) (driver.GuestUsage, bool) {
+			s, ours := specOf(labels)
+			return driver.GuestUsage{Labels: hostdLabels(labels), CPUs: s.CPUs, MemoryLimit: s.Memory}, ours
+		},
+	}
 	if err := d.ensureImage(ctx); err != nil {
 		return nil, err
 	}
@@ -409,6 +418,8 @@ func (d *Driver) Inspect(ctx context.Context, name string) (driver.Guest, error)
 	}
 	return guestOf(c, s), nil
 }
+
+func (d *Driver) Usage(ctx context.Context) ([]driver.GuestUsage, error) { return d.usage.Usage(ctx) }
 
 func (d *Driver) List(ctx context.Context) ([]driver.Guest, error) {
 	res, err := d.cli.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: make(client.Filters).Add("label", docker.LabelDriver+"=vm")})

@@ -75,6 +75,10 @@ type Host struct {
 	// closed.
 	holdMakes chan struct{}
 	execs     []Exec
+	// counters and usage are what the host and its guests, by name, have
+	// used, as the test set them.
+	counters *driver.HostCounters
+	usage    map[string]driver.GuestUsage
 	// changed wakes the reads following a process, by guest and id.
 	changed map[string]chan struct{}
 }
@@ -322,6 +326,19 @@ func (h *Host) HoldPulls(ref string) (release func()) {
 	}
 }
 
+// SetCounters sets what the host's counters read from now on.
+func (h *Host) SetCounters(c driver.HostCounters) { h.mu.Lock(); h.counters = &c; h.mu.Unlock() }
+
+// SetUsage sets what the guest of the name has used and holds from now on.
+func (h *Host) SetUsage(name string, cpu time.Duration, memory uint64) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.usage == nil {
+		h.usage = map[string]driver.GuestUsage{}
+	}
+	h.usage[name] = driver.GuestUsage{CPU: cpu, Memory: memory}
+}
+
 // SetHealth sets the pool's health.
 func (h *Host) SetHealth(health string) { h.mu.Lock(); h.health = health; h.mu.Unlock() }
 
@@ -496,6 +513,24 @@ func diskName(path string) string { return filepath.Base(path) }
 func diskPath(name string) string { return "/fake/pool/" + name }
 
 type info struct{ h *Host }
+
+func (i info) Counters(ctx context.Context) (driver.HostCounters, error) {
+	i.h.mu.Lock()
+	c, err := i.h.counters, i.h.failures["host.Counters"]
+	i.h.mu.Unlock()
+	if err != nil {
+		return driver.HostCounters{}, err
+	}
+	if c != nil {
+		return *c, nil
+	}
+	in, err := i.Info(ctx)
+	return driver.HostCounters{MemoryTotal: in.MemoryTotal, MemoryAvailable: in.MemoryFree}, err
+}
+
+func (i info) Temperatures(context.Context) ([]driver.Temperature, error) {
+	return []driver.Temperature{{Label: "CPU", Celsius: 50, High: 95}}, nil
+}
 
 func (i info) Info(context.Context) (driver.HostInfo, error) {
 	var running uint64

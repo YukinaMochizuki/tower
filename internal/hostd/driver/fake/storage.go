@@ -169,3 +169,12 @@ func (s storage) Pool(context.Context) (driver.Pool, error) {
 	})
 	return out, err
 }
+
+func (s storage) PoolCheck(context.Context) (driver.PoolCheck, error) {
+	var out driver.PoolCheck
+	err := s.h.read("storage.PoolCheck", func() error {
+		out.Scan = "scrub repaired 0B in 00:00:01 with 0 errors on Sun Dec 13 00:00:01 2026"
+		return nil
+	})
+	return out, err
+}

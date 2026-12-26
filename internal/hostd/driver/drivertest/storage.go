@@ -193,6 +193,9 @@ func testPool(t *testing.T, h Harness) {
 	if p.Name == "" || p.Health == "" || p.Size == 0 || p.Free > p.Size {
 		t.Errorf("pool: %+v", p)
 	}
+	if c, err := h.Drivers.Storage.PoolCheck(t.Context()); err != nil || c.Errors != 0 {
+		t.Errorf("the pool's check: %+v, %v; want no error", c, err)
+	}
 	if v, err := h.Drivers.Storage.Version(t.Context()); err != nil || v == "" {
 		t.Errorf("version: %q, %v", v, err)
 	}

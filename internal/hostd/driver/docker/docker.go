@@ -47,6 +47,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/guest"
 	"github.com/YukinaMochizuki/tower/internal/guest/guestops"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/usage"
 )
 
 // Labels the driver sets on what it makes, beside hostd's.
@@ -111,7 +112,8 @@ type Driver struct {
 	cfg Config
 	cli *client.Client
 	// mu serializes Create, so one of a name is made once.
-	mu sync.Mutex
+	mu    sync.Mutex
+	usage *usage.Reader
 }
 
 var _ driver.Containers = (*Driver)(nil)
@@ -135,7 +137,13 @@ func New(ctx context.Context, cfg Config) (*Driver, error) {
 	if _, err := cfg.Client.Ping(ctx, client.PingOptions{}); err != nil {
 		return nil, fmt.Errorf("docker: %w", err)
 	}
-	return &Driver{cfg: cfg, cli: cfg.Client}, nil
+	return &Driver{cfg: cfg, cli: cfg.Client, usage: &usage.Reader{
+		Docker: cfg.Client, Label: LabelDriver + "=container",
+		Guest: func(labels map[string]string) (driver.GuestUsage, bool) {
+			s, ours := specOf(labels)
+			return driver.GuestUsage{Labels: hostdLabels(labels), CPUs: s.CPUs, MemoryLimit: s.Memory}, ours
+		},
+	}}, nil
 }
 
 // Dial makes a client of Docker at host, such as unix:///run/docker.sock;
@@ -478,6 +486,8 @@ func (d *Driver) Inspect(ctx context.Context, name string) (driver.Guest, error)
 	}
 	return d.guestOf(c, s), nil
 }
+
+func (d *Driver) Usage(ctx context.Context) ([]driver.GuestUsage, error) { return d.usage.Usage(ctx) }
 
 func (d *Driver) List(ctx context.Context) ([]driver.Guest, error) {
 	res, err := d.cli.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: make(client.Filters).Add("label", LabelDriver+"=container")})

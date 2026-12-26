@@ -171,9 +171,21 @@ func testLifecycle(t *testing.T, h Harness, k GuestKind) {
 		t.Errorf("the guest is not listed with its labels: %+v", list)
 	}
 
+	used, err := g.Usage(ctx)
+	mustNot(t, "reading usage", err)
+	named := func(u driver.GuestUsage) bool { return u.Name == n }
+	if i := slices.IndexFunc(used, named); i < 0 || !maps.Equal(used[i].Labels, spec.Labels) || used[i].CPUs != spec.CPUs || used[i].MemoryLimit != spec.Memory {
+		t.Errorf("the usage of a running guest: %+v; want it there with its spec", used)
+	}
+
 	mustNot(t, "stopping", g.Stop(ctx, n))
 	if got, _ := g.Inspect(ctx, n); got.Running {
 		t.Errorf("a guest stopped: %+v", got)
+	}
+	used, err = g.Usage(ctx)
+	mustNot(t, "reading usage", err)
+	if slices.ContainsFunc(used, named) {
+		t.Errorf("a stopped guest has a usage: %+v", used)
 	}
 	mustNot(t, "stopping again", g.Stop(ctx, n))
 	mustNot(t, "removing", g.Remove(ctx, n))

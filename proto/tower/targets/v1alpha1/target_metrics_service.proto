@@ -1,0 +1,147 @@
+syntax = "proto3";
+
+package tower.targets.v1alpha1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+// TargetMetricsService says what a Target's machines are doing. It is not
+// a resource's service, so it is written by hand rather than generated:
+// its numbers are in no object, as each would write one every few seconds.
+// See docs/decisions/target-metrics.md.
+service TargetMetricsService {
+  // WatchTargetMetrics streams a Target's metrics: what is kept of the
+  // last hour first, then each sample as it is taken, until the call ends.
+  // While someone watches, a target samples itself more often. ROLE_ADMIN,
+  // ROLE_WORKSTREAM, root on the host and the system alone. A target that
+  // does not answer is UNAVAILABLE; one that has no metrics, such as a
+  // host whose hostd is older than them, UNIMPLEMENTED.
+  rpc WatchTargetMetrics(WatchTargetMetricsRequest) returns (stream WatchTargetMetricsResponse);
+}
+
+message WatchTargetMetricsRequest {
+  string name = 1;
+}
+
+message WatchTargetMetricsResponse {
+  TargetMetrics metrics = 1;
+}
+
+// TargetMetrics is a piece of what a target's metrics are.
+message TargetMetrics {
+  // Each series' oldest first. An hour sample of a time already sent, on
+  // a hangar target, adds the instances that one lacked, whose numbers
+  // came later; nothing else is sent twice.
+  repeated MetricsSample samples = 1;
+  // How the host's hardware does, when it was read again: rarely.
+  HostHardware hardware = 2;
+  // Everything kept has been sent, with this message: what follows is new.
+  bool caught_up = 3;
+}
+
+// MetricsSeries says how finely a sample was taken, and how long it is
+// kept. The series cover the same time apart: neither fills the other's
+// gaps.
+enum MetricsSeries {
+  METRICS_SERIES_UNSPECIFIED = 0;
+  // Taken always and kept for an hour: every ten seconds on a hostd
+  // target, every minute on a hangar one.
+  METRICS_SERIES_HOUR = 1;
+  // Taken only while someone watches, and kept for five minutes.
+  METRICS_SERIES_LIVE = 2;
+}
+
+// MetricsSample is a target over an interval: its rates are the
+// interval's mean, its amounts are as they were at its end. A field left
+// unset is not known, never zero.
+message MetricsSample {
+  MetricsSeries series = 1;
+  // When the interval ended.
+  google.protobuf.Timestamp time = 2;
+  google.protobuf.Duration interval = 3;
+  // Unset on a target whose host is not tower's to read.
+  HostSample host = 4;
+  // The running instances. One that could not be read is among them, with
+  // neither its cpu nor its memory_bytes.
+  repeated InstanceSample instances = 5;
+  // Instances could not be read, so none is listed.
+  bool instances_unknown = 6;
+}
+
+message HostSample {
+  // How busy all its CPUs were together, from 0 to 1.
+  optional double cpu = 1;
+  int32 cpus = 2;
+  // The load average of the last minute.
+  double load = 3;
+  google.protobuf.Duration uptime = 4;
+  int64 memory_total_bytes = 5;
+  // What a new process could have: free memory and file cache.
+  int64 memory_available_bytes = 6;
+  // What ZFS's cache holds, which memory_available_bytes leaves out though
+  // ZFS gives it back; unset without ZFS.
+  optional int64 zfs_cache_bytes = 7;
+  // The share of reads ZFS's cache answered, from 0 to 1; unset when there
+  // was none.
+  optional double zfs_cache_hits = 8;
+  // Bytes a second, of its own disks and network cards together.
+  optional double disk_read = 9;
+  optional double disk_write = 10;
+  optional double net_receive = 11;
+  optional double net_send = 12;
+  // The share of the time, from 0 to 1, some task waited for a CPU, for
+  // memory or for a disk.
+  optional double cpu_pressure = 13;
+  optional double memory_pressure = 14;
+  optional double io_pressure = 15;
+}
+
+message InstanceSample {
+  // The Instance's.
+  string project = 1;
+  string name = 2;
+  // In CPUs: 1.5 is one and a half of them busy.
+  optional double cpu = 3;
+  int32 cpus = 4;
+  optional int64 memory_bytes = 5;
+  int64 memory_limit_bytes = 6;
+  InstanceMemoryKind memory_kind = 7;
+}
+
+// InstanceMemoryKind is what an instance's memory counts.
+enum InstanceMemoryKind {
+  INSTANCE_MEMORY_KIND_UNSPECIFIED = 0;
+  // What its processes use, file cache left out.
+  INSTANCE_MEMORY_KIND_USED = 1;
+  // What it holds of its host's, a VM's guest cache included; it seldom
+  // shrinks.
+  INSTANCE_MEMORY_KIND_HELD = 2;
+}
+
+// HostHardware is how a host's hardware does.
+message HostHardware {
+  google.protobuf.Timestamp time = 1;
+  repeated Temperature temperatures = 2;
+  ZfsPool pool = 3;
+}
+
+message Temperature {
+  // The device, such as CPU or NVMe 1.
+  string label = 1;
+  double celsius = 2;
+  // Where the device says it is too hot; unset when it does not.
+  optional double high_celsius = 3;
+}
+
+message ZfsPool {
+  string name = 1;
+  // zpool's, such as ONLINE or DEGRADED.
+  string health = 2;
+  int64 size_bytes = 3;
+  int64 free_bytes = 4;
+  // Read, write and checksum errors its devices counted.
+  int64 errors = 5;
+  // zpool's line on the last scrub or resilver, or the one under way;
+  // empty when there was none.
+  string scan = 6;
+}

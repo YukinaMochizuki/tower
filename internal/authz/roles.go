@@ -172,6 +172,19 @@ func MayAbandonTargets(c Caller) bool {
 	return false
 }
 
+// MayWatchTargetMetrics reports whether c may call TargetMetricsService:
+// an admin token, root on the host, ROLE_WORKSTREAM, which reads every
+// Instance a target's metrics name, and the system.
+func MayWatchTargetMetrics(c Caller) bool {
+	switch c.Type {
+	case auth.System, auth.Local:
+		return true
+	case auth.ServiceToken:
+		return c.Role == iamv1alpha1.Role_ROLE_ADMIN || c.Role == iamv1alpha1.Role_ROLE_WORKSTREAM
+	}
+	return false
+}
+
 // MayIssueTokens reports whether c may call ServiceTokenIssuerService: an
 // admin token, root on the host, and the system.
 func MayIssueTokens(c Caller) bool {

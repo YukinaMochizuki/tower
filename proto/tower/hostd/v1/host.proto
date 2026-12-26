@@ -10,6 +10,7 @@ syntax = "proto3";
 package tower.hostd.v1;
 
 import "google/protobuf/timestamp.proto";
+import "tower/targets/v1alpha1/target_metrics_service.proto";
 
 // HostService is what tower asks of the host of one target. Every call may
 // fail UNAVAILABLE when the host cannot tell what happened.
@@ -92,6 +93,9 @@ service HostService {
   // key is held in memory for the call alone; the instance's status
   // reports how the join went (docs/decisions/tailnet.md).
   rpc JoinTailnet(JoinTailnetRequest) returns (JoinTailnetResponse);
+  // WatchMetrics streams the host's metrics as TargetMetricsService says.
+  // A host older than it answers UNIMPLEMENTED.
+  rpc WatchMetrics(WatchMetricsRequest) returns (stream WatchMetricsResponse);
 }
 
 // Instance names an Instance object of the target.
@@ -536,4 +540,10 @@ message TicketResponse {
   string url = 1;
   // When the URL stops working, if the host bounds it.
   google.protobuf.Timestamp expire_time = 2;
+}
+
+message WatchMetricsRequest {}
+
+message WatchMetricsResponse {
+  tower.targets.v1alpha1.TargetMetrics metrics = 1;
 }
