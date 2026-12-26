@@ -31,16 +31,34 @@ const (
 
 var _ provider.MetricsWatcher = (*Target)(nil)
 
-// WatchMetrics reads each running instance's usage from hangar, which
-// keeps the last hour of it, every metricsEvery. hangar says nothing of its
-// nodes, so there is no host. It sends after every read, though no instance
-// runs, so that a target with none is told from one that went silent.
+// WatchMetrics follows the project's usage (projectmetrics.go), or, of a
+// hangar older than that, reads each instance's. hangar says nothing of its
+// nodes, so there is no host.
 func (t *Target) WatchMetrics(ctx context.Context, send func(*targetsv1alpha1.TargetMetrics) error) error {
+	err := t.watchProject(ctx, send)
+	if connect.CodeOf(err) == connect.CodeUnimplemented {
+		return t.pollUsage(ctx, send)
+	}
+	return err
+}
+
+// pollUsage reads each running instance's usage from hangar, which keeps
+// the last hour of it, every metricsEvery. It sends after every read, though
+// no instance runs, so that a target with none is told from one that went
+// silent. Once hangar was upgraded, it follows the project's usage.
+func (t *Target) pollUsage(ctx context.Context, send func(*targetsv1alpha1.TargetMetrics) error) error {
 	var w usageWatch
 	tick := t.clock.NewTicker(metricsEvery)
 	defer tick.Stop()
+	asked := t.clock.Now()
 	for caughtUp := false; ; caughtUp = true {
 		now := t.clock.Now()
+		if now.Sub(asked) >= projectAgainEvery {
+			asked = now
+			if _, err := t.api.ProjectUsage(ctx); err == nil {
+				return t.watchProject(ctx, send)
+			}
+		}
 		used, err := t.usages(ctx, w.last)
 		if err != nil {
 			return fmt.Errorf("target %s: reading its instances' usage: %w", t.cfg.Target, providerError(err))
@@ -198,16 +216,21 @@ func latest(used []usage, now time.Time) *targetsv1alpha1.MetricsSample {
 func (u usage) sample(p *hangarcompute.MachineUsagePoint) *targetsv1alpha1.InstanceSample {
 	s := &targetsv1alpha1.InstanceSample{
 		Project: u.project, Name: u.instance, Cpus: u.GetVcpus(), MemoryLimitBytes: u.GetMemoryLimitBytes(),
+		MemoryKind: memoryKind(u.GetMemoryKind()),
 	}
 	if p != nil {
 		cpu := p.GetCpu() * float64(u.GetVcpus())
 		s.Cpu, s.MemoryBytes = &cpu, p.MemoryBytes
 	}
-	switch u.GetMemoryKind() {
-	case hangarcompute.MachineMemoryKind_MACHINE_MEMORY_KIND_GUEST_USED:
-		s.MemoryKind = targetsv1alpha1.InstanceMemoryKind_INSTANCE_MEMORY_KIND_USED
-	case hangarcompute.MachineMemoryKind_MACHINE_MEMORY_KIND_HOST_HELD:
-		s.MemoryKind = targetsv1alpha1.InstanceMemoryKind_INSTANCE_MEMORY_KIND_HELD
-	}
 	return s
+}
+
+func memoryKind(k hangarcompute.MachineMemoryKind) targetsv1alpha1.InstanceMemoryKind {
+	switch k {
+	case hangarcompute.MachineMemoryKind_MACHINE_MEMORY_KIND_GUEST_USED:
+		return targetsv1alpha1.InstanceMemoryKind_INSTANCE_MEMORY_KIND_USED
+	case hangarcompute.MachineMemoryKind_MACHINE_MEMORY_KIND_HOST_HELD:
+		return targetsv1alpha1.InstanceMemoryKind_INSTANCE_MEMORY_KIND_HELD
+	}
+	return targetsv1alpha1.InstanceMemoryKind_INSTANCE_MEMORY_KIND_UNSPECIFIED
 }

@@ -222,9 +222,11 @@ func (x *WatchTargetMetricsResponse) GetMetrics() *TargetMetrics {
 // TargetMetrics is a piece of what a target's metrics are.
 type TargetMetrics struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Each series' oldest first. An hour sample of a time already sent, on
-	// a hangar target, adds the instances that one lacked, whose numbers
-	// came later; nothing else is sent twice.
+	// Each series' oldest first. A hangar target may send an hour sample of
+	// a time already sent, as numbers of it came later: its project, if it
+	// has one, and each of its instances stand for that one's, and what it
+	// does not have stays. It may send its last live sample again too, the
+	// same.
 	Samples []*MetricsSample `protobuf:"bytes,1,rep,name=samples,proto3" json:"samples,omitempty"`
 	// How the host's hardware does, when it was read again: rarely.
 	Hardware *HostHardware `protobuf:"bytes,2,opt,name=hardware,proto3" json:"hardware,omitempty"`
@@ -301,8 +303,11 @@ type MetricsSample struct {
 	Instances []*InstanceSample `protobuf:"bytes,5,rep,name=instances,proto3" json:"instances,omitempty"`
 	// Instances could not be read, so none is listed.
 	InstancesUnknown bool `protobuf:"varint,6,opt,name=instances_unknown,json=instancesUnknown,proto3" json:"instances_unknown,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Of a hangar target alone; unset when its hangar is older than the call
+	// that tells it, or has no sample.
+	Project       *ProjectSample `protobuf:"bytes,7,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MetricsSample) Reset() {
@@ -377,6 +382,227 @@ func (x *MetricsSample) GetInstancesUnknown() bool {
 	return false
 }
 
+func (x *MetricsSample) GetProject() *ProjectSample {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+// ProjectSample is what all the running machines of a target's hangar
+// project use together, those no Instance is, as its system container,
+// among them. A sum is of the machines whose own is known, zero when there
+// is no such machine, and unset when there are and none is known.
+type ProjectSample struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// In CPUs, as an InstanceSample's; and the machines' own CPUs.
+	Cpu  *float64 `protobuf:"fixed64,1,opt,name=cpu,proto3,oneof" json:"cpu,omitempty"`
+	Cpus *float64 `protobuf:"fixed64,2,opt,name=cpus,proto3,oneof" json:"cpus,omitempty"`
+	// Two kinds of memory that do not add up, as InstanceMemoryKind says
+	// them, each with the machines' own: containers', and VMs'.
+	MemoryUsedBytes      *int64 `protobuf:"varint,3,opt,name=memory_used_bytes,json=memoryUsedBytes,proto3,oneof" json:"memory_used_bytes,omitempty"`
+	MemoryUsedLimitBytes *int64 `protobuf:"varint,4,opt,name=memory_used_limit_bytes,json=memoryUsedLimitBytes,proto3,oneof" json:"memory_used_limit_bytes,omitempty"`
+	MemoryHeldBytes      *int64 `protobuf:"varint,5,opt,name=memory_held_bytes,json=memoryHeldBytes,proto3,oneof" json:"memory_held_bytes,omitempty"`
+	MemoryHeldLimitBytes *int64 `protobuf:"varint,6,opt,name=memory_held_limit_bytes,json=memoryHeldLimitBytes,proto3,oneof" json:"memory_held_limit_bytes,omitempty"`
+	// Bytes a second.
+	DiskRead  *float64 `protobuf:"fixed64,7,opt,name=disk_read,json=diskRead,proto3,oneof" json:"disk_read,omitempty"`
+	DiskWrite *float64 `protobuf:"fixed64,8,opt,name=disk_write,json=diskWrite,proto3,oneof" json:"disk_write,omitempty"`
+	// What one machine sends another of the project is in both.
+	NetReceive *float64 `protobuf:"fixed64,9,opt,name=net_receive,json=netReceive,proto3,oneof" json:"net_receive,omitempty"`
+	NetSend    *float64 `protobuf:"fixed64,10,opt,name=net_send,json=netSend,proto3,oneof" json:"net_send,omitempty"`
+	// The highest of its containers' shares of the time, from 0 to 1, some
+	// task waited for a CPU, for memory or for a disk. VMs tell none.
+	CpuPressure    *float64 `protobuf:"fixed64,11,opt,name=cpu_pressure,json=cpuPressure,proto3,oneof" json:"cpu_pressure,omitempty"`
+	MemoryPressure *float64 `protobuf:"fixed64,12,opt,name=memory_pressure,json=memoryPressure,proto3,oneof" json:"memory_pressure,omitempty"`
+	IoPressure     *float64 `protobuf:"fixed64,13,opt,name=io_pressure,json=ioPressure,proto3,oneof" json:"io_pressure,omitempty"`
+	// Two kinds of disk space that do not add up, each with the disks' size:
+	// what the filesystems of running containers say is used, and what every
+	// other disk holds on its storage.
+	FilesystemUsedBytes *int64 `protobuf:"varint,14,opt,name=filesystem_used_bytes,json=filesystemUsedBytes,proto3,oneof" json:"filesystem_used_bytes,omitempty"`
+	FilesystemSizeBytes *int64 `protobuf:"varint,15,opt,name=filesystem_size_bytes,json=filesystemSizeBytes,proto3,oneof" json:"filesystem_size_bytes,omitempty"`
+	StorageUsedBytes    *int64 `protobuf:"varint,16,opt,name=storage_used_bytes,json=storageUsedBytes,proto3,oneof" json:"storage_used_bytes,omitempty"`
+	StorageSizeBytes    *int64 `protobuf:"varint,17,opt,name=storage_size_bytes,json=storageSizeBytes,proto3,oneof" json:"storage_size_bytes,omitempty"`
+	// The most machines that cpu or a memory leaves out, and that a disk's or
+	// the network's figure does: a guest or VMM older than hangar's reading
+	// of those tells none until its machine starts again.
+	LoadMachinesMissing int32 `protobuf:"varint,18,opt,name=load_machines_missing,json=loadMachinesMissing,proto3" json:"load_machines_missing,omitempty"`
+	IoMachinesMissing   int32 `protobuf:"varint,19,opt,name=io_machines_missing,json=ioMachinesMissing,proto3" json:"io_machines_missing,omitempty"`
+	// The most hangar nodes that any one of these leaves out.
+	NodesMissing  int32 `protobuf:"varint,20,opt,name=nodes_missing,json=nodesMissing,proto3" json:"nodes_missing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectSample) Reset() {
+	*x = ProjectSample{}
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectSample) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectSample) ProtoMessage() {}
+
+func (x *ProjectSample) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectSample.ProtoReflect.Descriptor instead.
+func (*ProjectSample) Descriptor() ([]byte, []int) {
+	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ProjectSample) GetCpu() float64 {
+	if x != nil && x.Cpu != nil {
+		return *x.Cpu
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetCpus() float64 {
+	if x != nil && x.Cpus != nil {
+		return *x.Cpus
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetMemoryUsedBytes() int64 {
+	if x != nil && x.MemoryUsedBytes != nil {
+		return *x.MemoryUsedBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetMemoryUsedLimitBytes() int64 {
+	if x != nil && x.MemoryUsedLimitBytes != nil {
+		return *x.MemoryUsedLimitBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetMemoryHeldBytes() int64 {
+	if x != nil && x.MemoryHeldBytes != nil {
+		return *x.MemoryHeldBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetMemoryHeldLimitBytes() int64 {
+	if x != nil && x.MemoryHeldLimitBytes != nil {
+		return *x.MemoryHeldLimitBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetDiskRead() float64 {
+	if x != nil && x.DiskRead != nil {
+		return *x.DiskRead
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetDiskWrite() float64 {
+	if x != nil && x.DiskWrite != nil {
+		return *x.DiskWrite
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetNetReceive() float64 {
+	if x != nil && x.NetReceive != nil {
+		return *x.NetReceive
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetNetSend() float64 {
+	if x != nil && x.NetSend != nil {
+		return *x.NetSend
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetCpuPressure() float64 {
+	if x != nil && x.CpuPressure != nil {
+		return *x.CpuPressure
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetMemoryPressure() float64 {
+	if x != nil && x.MemoryPressure != nil {
+		return *x.MemoryPressure
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetIoPressure() float64 {
+	if x != nil && x.IoPressure != nil {
+		return *x.IoPressure
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetFilesystemUsedBytes() int64 {
+	if x != nil && x.FilesystemUsedBytes != nil {
+		return *x.FilesystemUsedBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetFilesystemSizeBytes() int64 {
+	if x != nil && x.FilesystemSizeBytes != nil {
+		return *x.FilesystemSizeBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetStorageUsedBytes() int64 {
+	if x != nil && x.StorageUsedBytes != nil {
+		return *x.StorageUsedBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetStorageSizeBytes() int64 {
+	if x != nil && x.StorageSizeBytes != nil {
+		return *x.StorageSizeBytes
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetLoadMachinesMissing() int32 {
+	if x != nil {
+		return x.LoadMachinesMissing
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetIoMachinesMissing() int32 {
+	if x != nil {
+		return x.IoMachinesMissing
+	}
+	return 0
+}
+
+func (x *ProjectSample) GetNodesMissing() int32 {
+	if x != nil {
+		return x.NodesMissing
+	}
+	return 0
+}
+
 type HostSample struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How busy all its CPUs were together, from 0 to 1.
@@ -410,7 +636,7 @@ type HostSample struct {
 
 func (x *HostSample) Reset() {
 	*x = HostSample{}
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[4]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -422,7 +648,7 @@ func (x *HostSample) String() string {
 func (*HostSample) ProtoMessage() {}
 
 func (x *HostSample) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[4]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -435,7 +661,7 @@ func (x *HostSample) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostSample.ProtoReflect.Descriptor instead.
 func (*HostSample) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{4}
+	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *HostSample) GetCpu() float64 {
@@ -554,13 +780,18 @@ type InstanceSample struct {
 	MemoryBytes      *int64             `protobuf:"varint,5,opt,name=memory_bytes,json=memoryBytes,proto3,oneof" json:"memory_bytes,omitempty"`
 	MemoryLimitBytes int64              `protobuf:"varint,6,opt,name=memory_limit_bytes,json=memoryLimitBytes,proto3" json:"memory_limit_bytes,omitempty"`
 	MemoryKind       InstanceMemoryKind `protobuf:"varint,7,opt,name=memory_kind,json=memoryKind,proto3,enum=tower.targets.v1alpha1.InstanceMemoryKind" json:"memory_kind,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Bytes a second. Of a hangar target's instances alone, as ProjectSample.
+	DiskRead      *float64 `protobuf:"fixed64,8,opt,name=disk_read,json=diskRead,proto3,oneof" json:"disk_read,omitempty"`
+	DiskWrite     *float64 `protobuf:"fixed64,9,opt,name=disk_write,json=diskWrite,proto3,oneof" json:"disk_write,omitempty"`
+	NetReceive    *float64 `protobuf:"fixed64,10,opt,name=net_receive,json=netReceive,proto3,oneof" json:"net_receive,omitempty"`
+	NetSend       *float64 `protobuf:"fixed64,11,opt,name=net_send,json=netSend,proto3,oneof" json:"net_send,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *InstanceSample) Reset() {
 	*x = InstanceSample{}
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[5]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -572,7 +803,7 @@ func (x *InstanceSample) String() string {
 func (*InstanceSample) ProtoMessage() {}
 
 func (x *InstanceSample) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[5]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -585,7 +816,7 @@ func (x *InstanceSample) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceSample.ProtoReflect.Descriptor instead.
 func (*InstanceSample) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{5}
+	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *InstanceSample) GetProject() string {
@@ -637,6 +868,34 @@ func (x *InstanceSample) GetMemoryKind() InstanceMemoryKind {
 	return InstanceMemoryKind_INSTANCE_MEMORY_KIND_UNSPECIFIED
 }
 
+func (x *InstanceSample) GetDiskRead() float64 {
+	if x != nil && x.DiskRead != nil {
+		return *x.DiskRead
+	}
+	return 0
+}
+
+func (x *InstanceSample) GetDiskWrite() float64 {
+	if x != nil && x.DiskWrite != nil {
+		return *x.DiskWrite
+	}
+	return 0
+}
+
+func (x *InstanceSample) GetNetReceive() float64 {
+	if x != nil && x.NetReceive != nil {
+		return *x.NetReceive
+	}
+	return 0
+}
+
+func (x *InstanceSample) GetNetSend() float64 {
+	if x != nil && x.NetSend != nil {
+		return *x.NetSend
+	}
+	return 0
+}
+
 // HostHardware is how a host's hardware does.
 type HostHardware struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -649,7 +908,7 @@ type HostHardware struct {
 
 func (x *HostHardware) Reset() {
 	*x = HostHardware{}
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[6]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -661,7 +920,7 @@ func (x *HostHardware) String() string {
 func (*HostHardware) ProtoMessage() {}
 
 func (x *HostHardware) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[6]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -674,7 +933,7 @@ func (x *HostHardware) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostHardware.ProtoReflect.Descriptor instead.
 func (*HostHardware) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{6}
+	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *HostHardware) GetTime() *timestamppb.Timestamp {
@@ -711,7 +970,7 @@ type Temperature struct {
 
 func (x *Temperature) Reset() {
 	*x = Temperature{}
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[7]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -723,7 +982,7 @@ func (x *Temperature) String() string {
 func (*Temperature) ProtoMessage() {}
 
 func (x *Temperature) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[7]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -736,7 +995,7 @@ func (x *Temperature) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Temperature.ProtoReflect.Descriptor instead.
 func (*Temperature) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{7}
+	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Temperature) GetLabel() string {
@@ -778,7 +1037,7 @@ type ZfsPool struct {
 
 func (x *ZfsPool) Reset() {
 	*x = ZfsPool{}
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[8]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -790,7 +1049,7 @@ func (x *ZfsPool) String() string {
 func (*ZfsPool) ProtoMessage() {}
 
 func (x *ZfsPool) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[8]
+	mi := &file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -803,7 +1062,7 @@ func (x *ZfsPool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZfsPool.ProtoReflect.Descriptor instead.
 func (*ZfsPool) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{8}
+	return file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ZfsPool) GetName() string {
@@ -860,14 +1119,59 @@ const file_tower_targets_v1alpha1_target_metrics_service_proto_rawDesc = "" +
 	"\rTargetMetrics\x12?\n" +
 	"\asamples\x18\x01 \x03(\v2%.tower.targets.v1alpha1.MetricsSampleR\asamples\x12@\n" +
 	"\bhardware\x18\x02 \x01(\v2$.tower.targets.v1alpha1.HostHardwareR\bhardware\x12\x1b\n" +
-	"\tcaught_up\x18\x03 \x01(\bR\bcaughtUp\"\xe0\x02\n" +
+	"\tcaught_up\x18\x03 \x01(\bR\bcaughtUp\"\xa1\x03\n" +
 	"\rMetricsSample\x12=\n" +
 	"\x06series\x18\x01 \x01(\x0e2%.tower.targets.v1alpha1.MetricsSeriesR\x06series\x12.\n" +
 	"\x04time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x125\n" +
 	"\binterval\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\binterval\x126\n" +
 	"\x04host\x18\x04 \x01(\v2\".tower.targets.v1alpha1.HostSampleR\x04host\x12D\n" +
 	"\tinstances\x18\x05 \x03(\v2&.tower.targets.v1alpha1.InstanceSampleR\tinstances\x12+\n" +
-	"\x11instances_unknown\x18\x06 \x01(\bR\x10instancesUnknown\"\xe0\x05\n" +
+	"\x11instances_unknown\x18\x06 \x01(\bR\x10instancesUnknown\x12?\n" +
+	"\aproject\x18\a \x01(\v2%.tower.targets.v1alpha1.ProjectSampleR\aproject\"\xc8\t\n" +
+	"\rProjectSample\x12\x15\n" +
+	"\x03cpu\x18\x01 \x01(\x01H\x00R\x03cpu\x88\x01\x01\x12\x17\n" +
+	"\x04cpus\x18\x02 \x01(\x01H\x01R\x04cpus\x88\x01\x01\x12/\n" +
+	"\x11memory_used_bytes\x18\x03 \x01(\x03H\x02R\x0fmemoryUsedBytes\x88\x01\x01\x12:\n" +
+	"\x17memory_used_limit_bytes\x18\x04 \x01(\x03H\x03R\x14memoryUsedLimitBytes\x88\x01\x01\x12/\n" +
+	"\x11memory_held_bytes\x18\x05 \x01(\x03H\x04R\x0fmemoryHeldBytes\x88\x01\x01\x12:\n" +
+	"\x17memory_held_limit_bytes\x18\x06 \x01(\x03H\x05R\x14memoryHeldLimitBytes\x88\x01\x01\x12 \n" +
+	"\tdisk_read\x18\a \x01(\x01H\x06R\bdiskRead\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"disk_write\x18\b \x01(\x01H\aR\tdiskWrite\x88\x01\x01\x12$\n" +
+	"\vnet_receive\x18\t \x01(\x01H\bR\n" +
+	"netReceive\x88\x01\x01\x12\x1e\n" +
+	"\bnet_send\x18\n" +
+	" \x01(\x01H\tR\anetSend\x88\x01\x01\x12&\n" +
+	"\fcpu_pressure\x18\v \x01(\x01H\n" +
+	"R\vcpuPressure\x88\x01\x01\x12,\n" +
+	"\x0fmemory_pressure\x18\f \x01(\x01H\vR\x0ememoryPressure\x88\x01\x01\x12$\n" +
+	"\vio_pressure\x18\r \x01(\x01H\fR\n" +
+	"ioPressure\x88\x01\x01\x127\n" +
+	"\x15filesystem_used_bytes\x18\x0e \x01(\x03H\rR\x13filesystemUsedBytes\x88\x01\x01\x127\n" +
+	"\x15filesystem_size_bytes\x18\x0f \x01(\x03H\x0eR\x13filesystemSizeBytes\x88\x01\x01\x121\n" +
+	"\x12storage_used_bytes\x18\x10 \x01(\x03H\x0fR\x10storageUsedBytes\x88\x01\x01\x121\n" +
+	"\x12storage_size_bytes\x18\x11 \x01(\x03H\x10R\x10storageSizeBytes\x88\x01\x01\x122\n" +
+	"\x15load_machines_missing\x18\x12 \x01(\x05R\x13loadMachinesMissing\x12.\n" +
+	"\x13io_machines_missing\x18\x13 \x01(\x05R\x11ioMachinesMissing\x12#\n" +
+	"\rnodes_missing\x18\x14 \x01(\x05R\fnodesMissingB\x06\n" +
+	"\x04_cpuB\a\n" +
+	"\x05_cpusB\x14\n" +
+	"\x12_memory_used_bytesB\x1a\n" +
+	"\x18_memory_used_limit_bytesB\x14\n" +
+	"\x12_memory_held_bytesB\x1a\n" +
+	"\x18_memory_held_limit_bytesB\f\n" +
+	"\n" +
+	"_disk_readB\r\n" +
+	"\v_disk_writeB\x0e\n" +
+	"\f_net_receiveB\v\n" +
+	"\t_net_sendB\x0f\n" +
+	"\r_cpu_pressureB\x12\n" +
+	"\x10_memory_pressureB\x0e\n" +
+	"\f_io_pressureB\x18\n" +
+	"\x16_filesystem_used_bytesB\x18\n" +
+	"\x16_filesystem_size_bytesB\x15\n" +
+	"\x13_storage_used_bytesB\x15\n" +
+	"\x13_storage_size_bytes\"\xe0\x05\n" +
 	"\n" +
 	"HostSample\x12\x15\n" +
 	"\x03cpu\x18\x01 \x01(\x01H\x00R\x03cpu\x88\x01\x01\x12\x12\n" +
@@ -899,7 +1203,7 @@ const file_tower_targets_v1alpha1_target_metrics_service_proto_rawDesc = "" +
 	"\t_net_sendB\x0f\n" +
 	"\r_cpu_pressureB\x12\n" +
 	"\x10_memory_pressureB\x0e\n" +
-	"\f_io_pressure\"\xa5\x02\n" +
+	"\f_io_pressure\"\xeb\x03\n" +
 	"\x0eInstanceSample\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x15\n" +
@@ -908,9 +1212,21 @@ const file_tower_targets_v1alpha1_target_metrics_service_proto_rawDesc = "" +
 	"\fmemory_bytes\x18\x05 \x01(\x03H\x01R\vmemoryBytes\x88\x01\x01\x12,\n" +
 	"\x12memory_limit_bytes\x18\x06 \x01(\x03R\x10memoryLimitBytes\x12K\n" +
 	"\vmemory_kind\x18\a \x01(\x0e2*.tower.targets.v1alpha1.InstanceMemoryKindR\n" +
-	"memoryKindB\x06\n" +
+	"memoryKind\x12 \n" +
+	"\tdisk_read\x18\b \x01(\x01H\x02R\bdiskRead\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"disk_write\x18\t \x01(\x01H\x03R\tdiskWrite\x88\x01\x01\x12$\n" +
+	"\vnet_receive\x18\n" +
+	" \x01(\x01H\x04R\n" +
+	"netReceive\x88\x01\x01\x12\x1e\n" +
+	"\bnet_send\x18\v \x01(\x01H\x05R\anetSend\x88\x01\x01B\x06\n" +
 	"\x04_cpuB\x0f\n" +
-	"\r_memory_bytes\"\xbc\x01\n" +
+	"\r_memory_bytesB\f\n" +
+	"\n" +
+	"_disk_readB\r\n" +
+	"\v_disk_writeB\x0e\n" +
+	"\f_net_receiveB\v\n" +
+	"\t_net_send\"\xbc\x01\n" +
 	"\fHostHardware\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12G\n" +
 	"\ftemperatures\x18\x02 \x03(\v2#.tower.targets.v1alpha1.TemperatureR\ftemperatures\x123\n" +
@@ -954,7 +1270,7 @@ func file_tower_targets_v1alpha1_target_metrics_service_proto_rawDescGZIP() []by
 }
 
 var file_tower_targets_v1alpha1_target_metrics_service_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_tower_targets_v1alpha1_target_metrics_service_proto_goTypes = []any{
 	(MetricsSeries)(0),                 // 0: tower.targets.v1alpha1.MetricsSeries
 	(InstanceMemoryKind)(0),            // 1: tower.targets.v1alpha1.InstanceMemoryKind
@@ -962,35 +1278,37 @@ var file_tower_targets_v1alpha1_target_metrics_service_proto_goTypes = []any{
 	(*WatchTargetMetricsResponse)(nil), // 3: tower.targets.v1alpha1.WatchTargetMetricsResponse
 	(*TargetMetrics)(nil),              // 4: tower.targets.v1alpha1.TargetMetrics
 	(*MetricsSample)(nil),              // 5: tower.targets.v1alpha1.MetricsSample
-	(*HostSample)(nil),                 // 6: tower.targets.v1alpha1.HostSample
-	(*InstanceSample)(nil),             // 7: tower.targets.v1alpha1.InstanceSample
-	(*HostHardware)(nil),               // 8: tower.targets.v1alpha1.HostHardware
-	(*Temperature)(nil),                // 9: tower.targets.v1alpha1.Temperature
-	(*ZfsPool)(nil),                    // 10: tower.targets.v1alpha1.ZfsPool
-	(*timestamppb.Timestamp)(nil),      // 11: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),        // 12: google.protobuf.Duration
+	(*ProjectSample)(nil),              // 6: tower.targets.v1alpha1.ProjectSample
+	(*HostSample)(nil),                 // 7: tower.targets.v1alpha1.HostSample
+	(*InstanceSample)(nil),             // 8: tower.targets.v1alpha1.InstanceSample
+	(*HostHardware)(nil),               // 9: tower.targets.v1alpha1.HostHardware
+	(*Temperature)(nil),                // 10: tower.targets.v1alpha1.Temperature
+	(*ZfsPool)(nil),                    // 11: tower.targets.v1alpha1.ZfsPool
+	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),        // 13: google.protobuf.Duration
 }
 var file_tower_targets_v1alpha1_target_metrics_service_proto_depIdxs = []int32{
 	4,  // 0: tower.targets.v1alpha1.WatchTargetMetricsResponse.metrics:type_name -> tower.targets.v1alpha1.TargetMetrics
 	5,  // 1: tower.targets.v1alpha1.TargetMetrics.samples:type_name -> tower.targets.v1alpha1.MetricsSample
-	8,  // 2: tower.targets.v1alpha1.TargetMetrics.hardware:type_name -> tower.targets.v1alpha1.HostHardware
+	9,  // 2: tower.targets.v1alpha1.TargetMetrics.hardware:type_name -> tower.targets.v1alpha1.HostHardware
 	0,  // 3: tower.targets.v1alpha1.MetricsSample.series:type_name -> tower.targets.v1alpha1.MetricsSeries
-	11, // 4: tower.targets.v1alpha1.MetricsSample.time:type_name -> google.protobuf.Timestamp
-	12, // 5: tower.targets.v1alpha1.MetricsSample.interval:type_name -> google.protobuf.Duration
-	6,  // 6: tower.targets.v1alpha1.MetricsSample.host:type_name -> tower.targets.v1alpha1.HostSample
-	7,  // 7: tower.targets.v1alpha1.MetricsSample.instances:type_name -> tower.targets.v1alpha1.InstanceSample
-	12, // 8: tower.targets.v1alpha1.HostSample.uptime:type_name -> google.protobuf.Duration
-	1,  // 9: tower.targets.v1alpha1.InstanceSample.memory_kind:type_name -> tower.targets.v1alpha1.InstanceMemoryKind
-	11, // 10: tower.targets.v1alpha1.HostHardware.time:type_name -> google.protobuf.Timestamp
-	9,  // 11: tower.targets.v1alpha1.HostHardware.temperatures:type_name -> tower.targets.v1alpha1.Temperature
-	10, // 12: tower.targets.v1alpha1.HostHardware.pool:type_name -> tower.targets.v1alpha1.ZfsPool
-	2,  // 13: tower.targets.v1alpha1.TargetMetricsService.WatchTargetMetrics:input_type -> tower.targets.v1alpha1.WatchTargetMetricsRequest
-	3,  // 14: tower.targets.v1alpha1.TargetMetricsService.WatchTargetMetrics:output_type -> tower.targets.v1alpha1.WatchTargetMetricsResponse
-	14, // [14:15] is the sub-list for method output_type
-	13, // [13:14] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	12, // 4: tower.targets.v1alpha1.MetricsSample.time:type_name -> google.protobuf.Timestamp
+	13, // 5: tower.targets.v1alpha1.MetricsSample.interval:type_name -> google.protobuf.Duration
+	7,  // 6: tower.targets.v1alpha1.MetricsSample.host:type_name -> tower.targets.v1alpha1.HostSample
+	8,  // 7: tower.targets.v1alpha1.MetricsSample.instances:type_name -> tower.targets.v1alpha1.InstanceSample
+	6,  // 8: tower.targets.v1alpha1.MetricsSample.project:type_name -> tower.targets.v1alpha1.ProjectSample
+	13, // 9: tower.targets.v1alpha1.HostSample.uptime:type_name -> google.protobuf.Duration
+	1,  // 10: tower.targets.v1alpha1.InstanceSample.memory_kind:type_name -> tower.targets.v1alpha1.InstanceMemoryKind
+	12, // 11: tower.targets.v1alpha1.HostHardware.time:type_name -> google.protobuf.Timestamp
+	10, // 12: tower.targets.v1alpha1.HostHardware.temperatures:type_name -> tower.targets.v1alpha1.Temperature
+	11, // 13: tower.targets.v1alpha1.HostHardware.pool:type_name -> tower.targets.v1alpha1.ZfsPool
+	2,  // 14: tower.targets.v1alpha1.TargetMetricsService.WatchTargetMetrics:input_type -> tower.targets.v1alpha1.WatchTargetMetricsRequest
+	3,  // 15: tower.targets.v1alpha1.TargetMetricsService.WatchTargetMetrics:output_type -> tower.targets.v1alpha1.WatchTargetMetricsResponse
+	15, // [15:16] is the sub-list for method output_type
+	14, // [14:15] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_tower_targets_v1alpha1_target_metrics_service_proto_init() }
@@ -1000,14 +1318,15 @@ func file_tower_targets_v1alpha1_target_metrics_service_proto_init() {
 	}
 	file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[4].OneofWrappers = []any{}
 	file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[5].OneofWrappers = []any{}
-	file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[7].OneofWrappers = []any{}
+	file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[6].OneofWrappers = []any{}
+	file_tower_targets_v1alpha1_target_metrics_service_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_targets_v1alpha1_target_metrics_service_proto_rawDesc), len(file_tower_targets_v1alpha1_target_metrics_service_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

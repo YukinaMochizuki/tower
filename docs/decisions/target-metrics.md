@@ -40,12 +40,19 @@ one instance. Watched closely, the numbers change every two seconds.
 - **The hardware is read once a minute, only while watched**, apart from
   the samples: `zpool` hangs on a pool whose devices are gone, and the
   pool is then unknown while the temperatures go on.
-- **A hangar target has its instances and no host.** hangar keeps the last
-  hour of each machine's use, a point a minute, and tells its nodes' to
-  nobody. The provider reads each running instance every 30 seconds while
-  someone watches, one after another, within the front door's limits. An
-  instance that does not answer has its minutes sent once it does, in a
-  second sample of the same time.
+- **A hangar target has its project and its instances, and no host.**
+  hangar keeps the last hour of what a project's machines use, a point a
+  minute, and tells its nodes' to nobody. The provider passes on hangar's
+  own watch of the project (hangar: `docs/decisions/project-usage.md`): a
+  sample every ten seconds, or every two where hangar's administrators
+  allow the project that. The kinds of memory and of disk space hangar
+  tells apart stay apart. Minutes a node of hangar was not read in are sent
+  again once it is, in second samples of the same times.
+- **A hangar older than that watch is read instance by instance**, every 30
+  seconds, one after another, within the front door's limits. An instance
+  that does not answer has its minutes sent once it does, also in a second
+  sample of the same time.
+  Every ten minutes hangar is asked whether it has the watch by now.
 - **ROLE_ADMIN and ROLE_WORKSTREAM watch.** A sample names instances of
   every project on the target, which both may already list.
 
@@ -53,5 +60,7 @@ one instance. Watched closely, the numbers change every two seconds.
 
 - What a VM holds is its guest's file cache too, and seldom shrinks; the
   sample says which kind of memory an instance's is.
+- A project's totals count its machines that are no Instance, as its system
+  container, so they are more than its instances' sum.
 - Containers of the host that are not hostd's guests are in its totals and
   in no instance's.

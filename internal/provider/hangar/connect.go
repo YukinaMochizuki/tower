@@ -43,6 +43,7 @@ type Connect struct {
 	globals    storagev1alpha1connect.ImageServiceClient
 	projects   tenancyv1alpha1connect.ProjectServiceClient
 	usage      computev1alpha1connect.MachineCapabilityServiceClient
+	projUsage  tenancyv1alpha1connect.ProjectCapabilityServiceClient
 }
 
 var _ API = (*Connect)(nil)
@@ -248,6 +249,7 @@ func NewConnect(endpoint, project, token string, hc *http.Client) *Connect {
 	c.machines = computev1alpha1connect.NewMachineServiceClient(hc, c.endpoint, opts...)
 	c.globals = storagev1alpha1connect.NewImageServiceClient(hc, c.endpoint, opts...)
 	c.usage = computev1alpha1connect.NewMachineCapabilityServiceClient(hc, c.endpoint, opts...)
+	c.projUsage = tenancyv1alpha1connect.NewProjectCapabilityServiceClient(hc, c.endpoint, opts...)
 	c.projects = tenancyv1alpha1connect.NewProjectServiceClient(hc, c.endpoint, opts...)
 	return c
 }
@@ -287,6 +289,31 @@ func (c *Connect) Usage(ctx context.Context, kind, name string) (*hangarcompute.
 	return r.Msg, nil
 }
 
+func (c *Connect) ProjectUsage(ctx context.Context) (*hangartenancy.ProjectUsageResponse, error) {
+	r, err := c.projUsage.ProjectUsage(ctx, connect.NewRequest(&hangartenancy.ProjectUsageRequest{Project: c.project}))
+	if err != nil {
+		return nil, apiError("the usage of project "+c.project, err)
+	}
+	return r.Msg, nil
+}
+
+func (c *Connect) WatchProjectUsage(ctx context.Context, each func(*hangartenancy.WatchProjectUsageResponse) error) error {
+	stream, err := c.projUsage.WatchProjectUsage(ctx, connect.NewRequest(&hangartenancy.WatchProjectUsageRequest{Project: c.project}))
+	if err != nil {
+		return apiError("the usage of project "+c.project, err)
+	}
+	defer func() { _ = stream.Close() }()
+	for stream.Receive() {
+		if err := each(stream.Msg()); err != nil {
+			return err
+		}
+	}
+	if err := stream.Err(); err != nil {
+		return apiError("the usage of project "+c.project, err)
+	}
+	return connect.NewError(connect.CodeUnavailable, fmt.Errorf("hangar ended the watch of project %s's usage", c.project))
+}
+
 func (c *Connect) Project(ctx context.Context) (*hangartenancy.Project, error) {
 	r, err := c.projects.GetProject(ctx, connect.NewRequest(&hangartenancy.GetProjectRequest{Name: c.project}))
 	if err != nil {
@@ -295,14 +322,26 @@ func (c *Connect) Project(ctx context.Context) (*hangartenancy.Project, error) {
 	return r.Msg.GetProject(), nil
 }
 
-// bearer sends the token with every call.
-func bearer(token string) connect.UnaryInterceptorFunc {
-	return func(next connect.UnaryFunc) connect.UnaryFunc {
-		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			req.Header().Set("Authorization", "Bearer "+token)
-			return next(ctx, req)
-		}
+// bearer sends the token with every call, a stream's too.
+type bearer string
+
+func (b bearer) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
+	return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+		req.Header().Set("Authorization", "Bearer "+string(b))
+		return next(ctx, req)
 	}
+}
+
+func (b bearer) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
+	return func(ctx context.Context, spec connect.Spec) connect.StreamingClientConn {
+		conn := next(ctx, spec)
+		conn.RequestHeader().Set("Authorization", "Bearer "+string(b))
+		return conn
+	}
+}
+
+func (b bearer) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
+	return next
 }
 
 // kind is a Kind over one hangar service's calls.
