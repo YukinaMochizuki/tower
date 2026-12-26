@@ -719,16 +719,6 @@ func (s *Server) boxInstanceSpec(ctx context.Context, key controller.Key, box *e
 			return nil, "", err
 		}
 	}
-	// Recorded before the instance names them, so pruning, which reads the
-	// use, never takes a golden an instance is about to be made of.
-	for _, g := range []string{img.GetMetadata().GetName(), warm} {
-		if g == "" {
-			continue
-		}
-		if err := s.goldenUsed(ctx, key.Project, g); err != nil {
-			return nil, "", err
-		}
-	}
 	// Its devcontainer's containerEnv, recorded with its image's build.
 	var build buildSpec
 	if _, err := s.getRecord(ctx, goldenBuildKey(key.Project, img.GetMetadata().GetName()), &build); err != nil {
@@ -737,6 +727,18 @@ func (s *Server) boxInstanceSpec(ctx context.Context, key controller.Key, box *e
 	env, err := imageBoxEnv(ctx, p, img.GetStatus().GetArtifact(), build.Env)
 	if err != nil {
 		return nil, "", fmt.Errorf("%w: %w", errImageEnv, err)
+	}
+	// Recorded before the instance names them, so pruning, which reads the
+	// use, never takes a golden an instance is about to be made of; and only
+	// once the image is read: the box controller watches goldens, so a write
+	// on an attempt that fails would retry it at once, never backing off.
+	for _, g := range []string{img.GetMetadata().GetName(), warm} {
+		if g == "" {
+			continue
+		}
+		if err := s.goldenUsed(ctx, key.Project, g); err != nil {
+			return nil, "", err
+		}
 	}
 	res, growth := boxDisks(target, resources)
 	return &envv1alpha1.InstanceSpec{
