@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	metav1 "github.com/YukinaMochizuki/tower/gen/go/tower/meta/v1"
@@ -299,6 +300,39 @@ func TestABoxSaysWhyItsImageIsNotResolved(t *testing.T) {
 	b := w.waitBox("dev", envv1alpha1.BoxPhase_BOX_PHASE_READY)
 	if c := condition(b.GetStatus().GetConditions(), apiserver.BoxReady); c.GetStatus() != metav1.ConditionStatus_CONDITION_STATUS_TRUE {
 		t.Errorf("Ready %v once the registry answers", c)
+	}
+}
+
+// TestAFailedImageReadIsNotAUseOfItsGolden: a box whose image's environment
+// cannot be read is not made of the image's golden yet, so the golden's last
+// use stays as it was. The box controller watches goldens, so a write there
+// would wake the box at once, on every attempt, in place of its backoff.
+func TestAFailedImageReadIsNotAUseOfItsGolden(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	img := w.readyBox("dev").GetStatus().GetImageGolden()
+	w.waitSettled()
+	used := w.goldenOf(img).GetStatus().GetLastUseTime().AsTime()
+
+	w.clock.Advance(time.Minute)
+	w.fake.FailResolves(errors.New("lookup tower.example.com: no such host"))
+	w.mustApply(registry.Box, box("next", "api"))
+	testutil.Eventually(t, "the box saying its image's environment cannot be read", func() (bool, string) {
+		b := w.box("next")
+		c := condition(b.GetStatus().GetConditions(), apiserver.BoxReady)
+		return c.GetReason() == "ImageUnresolved" && strings.Contains(c.GetMessage(), "reading its image's environment"), b.GetStatus().String()
+	})
+	if got := w.goldenOf(img).GetStatus().GetLastUseTime().AsTime(); !got.Equal(used) {
+		t.Errorf("golden %s last used %v after a failed read, want %v still", img, got, used)
+	}
+
+	w.fake.FailResolves(nil)
+	// Its retry is pending, so the controllers never settle: move the clock
+	// past the longest backoff instead.
+	w.clock.Advance(controllerMaxWait)
+	w.waitBox("next", envv1alpha1.BoxPhase_BOX_PHASE_READY)
+	if got := w.goldenOf(img).GetStatus().GetLastUseTime().AsTime(); !got.After(used) {
+		t.Errorf("golden %s last used %v once a box is made of it, want after %v", img, got, used)
 	}
 }
 
