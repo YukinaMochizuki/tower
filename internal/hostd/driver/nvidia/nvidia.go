@@ -51,10 +51,11 @@ var graphicsLibraries = []string{"libGLX_nvidia.so", "libEGL_nvidia.so", "libnvi
 // concurrent use.
 type Host struct {
 	// Run runs a command and returns its output, VulkanManifests are where
-	// the host's may be, and Proc is /proc, unless set otherwise for a test.
+	// the host's may be, and Proc and Dev are /proc and /dev, unless set
+	// otherwise for a test.
 	Run             func(ctx context.Context, name string, args ...string) (string, error)
 	VulkanManifests []string
-	Proc            string
+	Proc, Dev       string
 
 	mu sync.Mutex
 	// last is what NVIDIA's programs were last asked.
@@ -113,6 +114,24 @@ func (h *Host) cards() string {
 
 // Present says NVIDIA's kernel driver has a GPU now.
 func (h *Host) Present() bool { return h.cards() != "" }
+
+// sharedDevices are the driver's devices beside one for each GPU.
+var sharedDevices = []string{"nvidiactl", "nvidia-uvm", "nvidia-uvm-tools", "nvidia-modeset"}
+
+// Devices are the driver's device files there are, that a container given
+// the GPUs opens. It runs nothing: the toolkit makes them at boot, before
+// Docker starts.
+func (h *Host) Devices() []string {
+	dev := cmp.Or(h.Dev, "/dev")
+	found, _ := filepath.Glob(filepath.Join(dev, "nvidia[0-9]*")) // Its one error is of the pattern.
+	for _, name := range sharedDevices {
+		p := filepath.Join(dev, name)
+		if _, err := os.Stat(p); err == nil {
+			found = append(found, p)
+		}
+	}
+	return found
+}
 
 // VulkanManifest is the host's own, "" when it has none.
 func (h *Host) VulkanManifest() string {

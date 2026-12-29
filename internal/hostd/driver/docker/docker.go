@@ -405,6 +405,10 @@ func (d *Driver) graphicsManifest(name string, gpu bool) (string, error) {
 	return m, d.writeEGLManifest()
 }
 
+func device(path string) container.DeviceMapping {
+	return container.DeviceMapping{PathOnHost: path, PathInContainer: path, CgroupPermissions: "rwm"}
+}
+
 // hostConfig is how Docker is to run a container of cs on netName, its
 // processes kept in procs: a TUN device, NET_ADMIN and tailscale for one
 // that joins a tailnet alone, and the GPUs, with the host's Vulkan manifest
@@ -435,6 +439,12 @@ func (d *Driver) hostConfig(cs driver.ContainerSpec, netName, procs, vulkanManif
 	if cs.GPU {
 		// What docker run --gpus all asks for.
 		host.DeviceRequests = []container.DeviceRequest{{Driver: "nvidia", Count: -1, Capabilities: [][]string{{"gpu"}}}}
+		// Its devices again, by name: the toolkit adds them behind
+		// Docker's back, so systemd, which holds the container's cgroup,
+		// takes them away at its next reload unless Docker names them.
+		for _, p := range d.cfg.NVIDIA.Devices() {
+			host.Devices = append(host.Devices, device(p))
+		}
 		host.Mounts = append(host.Mounts,
 			mount.Mount{Type: mount.TypeBind, Source: vulkanManifest, Target: nvidia.ContainerVulkanManifest, ReadOnly: true},
 			mount.Mount{Type: mount.TypeBind, Source: d.eglManifest(), Target: nvidia.ContainerEGLManifest, ReadOnly: true},
@@ -444,7 +454,7 @@ func (d *Driver) hostConfig(cs driver.ContainerSpec, netName, procs, vulkanManif
 		// tailscaled's TUN device and NET_ADMIN, which init drops for all
 		// else (docs/decisions/tailnet.md).
 		host.CapAdd = []string{"NET_ADMIN"}
-		host.Devices = []container.DeviceMapping{{PathOnHost: "/dev/net/tun", PathInContainer: "/dev/net/tun", CgroupPermissions: "rwm"}}
+		host.Devices = append(host.Devices, device("/dev/net/tun"))
 		host.Mounts = append(host.Mounts,
 			mount.Mount{Type: mount.TypeBind, Source: d.cfg.Tailscaled, Target: guest.Tailscaled, ReadOnly: true},
 			mount.Mount{Type: mount.TypeBind, Source: d.cfg.Tailscale, Target: guest.Tailscale, ReadOnly: true},

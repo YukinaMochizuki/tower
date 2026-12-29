@@ -84,9 +84,17 @@ Unity fail.
 - Whether Docker itself can give a GPU is not in the report: it looks for
   NVIDIA's toolkit only as it starts. Until it is restarted after the
   toolkit's installation, a box that asks fails, with Docker's words.
-- NVIDIA's documentation says a container whose devices its toolkit added
-  may lose them when systemd reloads (`systemctl daemon-reload`), under
-  Docker's systemd cgroup driver. Not tried here. A restart of the box gives
-  them back.
+- hostd names the GPUs' device files to Docker itself, beside asking for
+  the GPUs. NVIDIA's toolkit adds them without Docker or systemd knowing, so
+  under Docker's systemd cgroup driver a container loses them after a
+  `systemctl daemon-reload`: tried, one still had its GPU 3 seconds after
+  the reload and not 28 seconds after, while one whose devices were named
+  kept it. A box made before this loses its GPU so until it is made again; a
+  restart gives it back until the next reload.
+- Docker starts no container that names a device the host lacks. The
+  toolkit's `nvidia-cdi-refresh.service` makes them at boot, before Docker,
+  from 1.20.1 on. A box made with a GPU since taken out of the host has to
+  be made again; so has one made while a device file was missing, which has
+  that device only until the next reload.
 - A box made before this keeps 64 MiB of shared memory until it is made
   again.

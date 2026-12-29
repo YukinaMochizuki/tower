@@ -24,10 +24,15 @@ import (
 // them, and for what drawing with them needs; it keeps every other
 // confinement, and its caller cannot take the driver's parts away.
 func TestGPUOnlyWhenAsked(t *testing.T) {
-	d := &Driver{cfg: Config{StateDir: "/var/lib/tower-hostd", GuestBinary: "/g"}}
+	dev := t.TempDir()
+	card := filepath.Join(dev, "nvidia0")
+	if err := os.WriteFile(card, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d := &Driver{cfg: Config{StateDir: "/var/lib/tower-hostd", GuestBinary: "/g", NVIDIA: &nvidia.Host{Dev: dev}}}
 	cs := driver.ContainerSpec{GuestSpec: driver.GuestSpec{Name: "c"}, Env: map[string]string{"NVIDIA_DRIVER_CAPABILITIES": "compute"}}
 	plain := d.hostConfig(cs, "net", "/procs", "")
-	if len(plain.DeviceRequests) != 0 || len(plain.Mounts) != 3 || plain.ShmSize != 2<<30 {
+	if len(plain.DeviceRequests) != 0 || len(plain.Devices) != 0 || len(plain.Mounts) != 3 || plain.ShmSize != 2<<30 {
 		t.Errorf("a container given no GPU: devices %v, mounts %v, shm %d", plain.DeviceRequests, plain.Mounts, plain.ShmSize)
 	}
 	if env := containerEnv(cs); !slices.Equal(env, []string{"NVIDIA_DRIVER_CAPABILITIES=compute"}) {
@@ -48,7 +53,7 @@ func TestGPUOnlyWhenAsked(t *testing.T) {
 	if bound[nvidia.ContainerVulkanManifest] != "/host/nvidia_icd.json" || bound[nvidia.ContainerEGLManifest] != d.eglManifest() {
 		t.Errorf("its mounts %v", bound)
 	}
-	if len(gpu.CapAdd) != 0 || len(gpu.Devices) != 0 || gpu.Privileged || !slices.Contains(gpu.CapDrop, "NET_RAW") || !slices.Contains(gpu.SecurityOpt, "no-new-privileges") {
+	if len(gpu.CapAdd) != 0 || !slices.Equal(gpu.Devices, []container.DeviceMapping{device(card)}) || gpu.Privileged || !slices.Contains(gpu.CapDrop, "NET_RAW") || !slices.Contains(gpu.SecurityOpt, "no-new-privileges") {
 		t.Errorf("a container given the GPUs: caps +%v -%v, devices %v, security %v", gpu.CapAdd, gpu.CapDrop, gpu.Devices, gpu.SecurityOpt)
 	}
 	if env := containerEnv(cs); !slices.Equal(env, []string{"NVIDIA_DRIVER_CAPABILITIES=" + nvidia.Capabilities}) {
@@ -145,7 +150,12 @@ func TestAContainerKeepsItsGPUs(t *testing.T) {
 	dir := t.TempDir()
 	manifest, disk, guestBinary := filepath.Join(dir, "nvidia_icd.json"), filepath.Join(dir, "disk"), filepath.Join(dir, "tower-guest")
 	card := filepath.Join(dir, "proc", "driver", "nvidia", "gpus", "0000:01:00.0")
-	for _, p := range []string{manifest, guestBinary} {
+	dev := filepath.Join(dir, "dev")
+	if err := os.Mkdir(dev, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	node := filepath.Join(dev, "nvidia0")
+	for _, p := range []string{manifest, guestBinary, node} {
 		if err := os.WriteFile(p, nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -157,7 +167,7 @@ func TestAContainerKeepsItsGPUs(t *testing.T) {
 	}
 	d, err := New(t.Context(), Config{
 		Client: cli, StateDir: filepath.Join(dir, "state"), GuestBinary: guestBinary, Tailscaled: guestBinary, Tailscale: guestBinary,
-		NVIDIA: &nvidia.Host{Proc: filepath.Join(dir, "proc"), VulkanManifests: []string{manifest}},
+		NVIDIA: &nvidia.Host{Dev: dev, Proc: filepath.Join(dir, "proc"), VulkanManifests: []string{manifest}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -171,6 +181,10 @@ func TestAContainerKeepsItsGPUs(t *testing.T) {
 		}
 		if h := fd.made.HostConfig; len(h.DeviceRequests) != 1 || !slices.ContainsFunc(h.Mounts, func(m mount.Mount) bool { return m.Source == manifest }) {
 			t.Errorf("%s: Docker was asked for devices %v, mounts %v", when, h.DeviceRequests, h.Mounts)
+		}
+		// Named to Docker, so that systemd's reload does not take them away.
+		if !slices.Contains(fd.made.HostConfig.Devices, device(node)) {
+			t.Errorf("%s: Docker was told of the devices %v", when, fd.made.HostConfig.Devices)
 		}
 	}
 	cs := driver.ContainerSpec{GuestSpec: driver.GuestSpec{Name: "c", Disk: disk}, Image: "img", GPU: true}
@@ -202,6 +216,9 @@ func TestAContainerKeepsItsGPUs(t *testing.T) {
 		t.Fatalf("made %d times, want again to join", fd.creates)
 	}
 	hasGPU("made again")
+	if !slices.Contains(fd.made.HostConfig.Devices, device("/dev/net/tun")) {
+		t.Errorf("made again to join, its devices %v", fd.made.HostConfig.Devices)
+	}
 
 	if err := os.Remove(card); err != nil {
 		t.Fatal(err)
