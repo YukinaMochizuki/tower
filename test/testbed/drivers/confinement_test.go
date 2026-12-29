@@ -86,6 +86,44 @@ func capSet(t *testing.T, hex string) uint64 {
 	return v
 }
 
+// TestAContainersLimitsAreItsCgroups: limits set on a running container are
+// its cgroup's at once, its first process going on, and swap stays bounded
+// as Docker bounds it at the container's making.
+func TestAContainersLimitsAreItsCgroups(t *testing.T) {
+	h := harness(t)
+	name := guestOf(t, h, "container")
+	pid := inspect(t, name, "{{.State.Pid}}")
+	cgroup := func(file string) string {
+		t.Helper()
+		b, err := os.ReadFile("/proc/" + pid + "/cgroup")
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir := "/sys/fs/cgroup" + strings.TrimPrefix(strings.TrimSpace(string(b)), "0::")
+		v, err := os.ReadFile(dir + "/" + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(string(v))
+	}
+	if err := h.Drivers.Containers.SetLimits(t.Context(), name, 2, 3<<30); err != nil {
+		t.Fatal(err)
+	}
+	if got := inspect(t, name, "{{.State.Pid}}"); got != pid {
+		t.Errorf("its first process is %s, was %s", got, pid)
+	}
+	for file, want := range map[string]string{
+		"cpu.max": "200000 100000", "memory.max": strconv.Itoa(3 << 30), "memory.swap.max": strconv.Itoa(3 << 30),
+	} {
+		if got := cgroup(file); got != want {
+			t.Errorf("its %s is %q, want %q", file, got, want)
+		}
+	}
+	if got := inspect(t, name, "{{.HostConfig.PidsLimit}}"); got != "8192" {
+		t.Errorf("its pids limit became %s", got)
+	}
+}
+
 // TestAVMsHypervisorIsConfined: a VM's Cloud Hypervisor runs as a user of
 // its own, with no capability; its launcher, once that runs, keeps
 // DAC_OVERRIDE and KILL alone; its container drops Docker's default

@@ -98,7 +98,7 @@ func CPU(s string) (int32, error) {
 		return 0, err
 	}
 	if !v.IsInt() {
-		return 0, fmt.Errorf("cpu %q is a fraction; a VM's vCPUs are whole, such as 1 or 2", s)
+		return 0, fmt.Errorf("cpu %q is a fraction; CPUs are whole, such as 1 or 2", s)
 	}
 	n := v.Num()
 	if n.Sign() < 1 {

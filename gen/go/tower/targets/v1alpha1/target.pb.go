@@ -494,8 +494,22 @@ type TargetSettings struct {
 	// with no pool, and the target says so. On a hostd target it does not
 	// apply.
 	SystemMemoryReservedPercent int32 `protobuf:"varint,26,opt,name=system_memory_reserved_percent,json=systemMemoryReservedPercent,proto3" json:"system_memory_reserved_percent,omitempty"`
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
+	// On a hostd target, the most CPUs a box, or a warm golden's builder, may
+	// use, a whole number such as "8"; unset, 2. It is a limit, not a
+	// reservation: the target's boxes may together be given more than the
+	// host has, and share it evenly when it is busy. More than the host has
+	// is all of the host's. A box takes a change as it runs, and its own
+	// resources.cpu wins over it (docs/decisions/box-limits.md). On a hangar
+	// target it does not apply.
+	BoxCpu string `protobuf:"bytes,27,opt,name=box_cpu,json=boxCpu,proto3" json:"box_cpu,omitempty"`
+	// The same for the most memory, a quantity of at least 512Mi such as
+	// "8Gi"; unset, 4Gi. A box takes more as it runs, and less only once it is
+	// stopped: a running one that holds more than it may would have its
+	// processes killed. Its own resources.memory wins over it. On a hangar
+	// target it does not apply.
+	BoxMemory     string `protobuf:"bytes,28,opt,name=box_memory,json=boxMemory,proto3" json:"box_memory,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TargetSettings) Reset() {
@@ -708,6 +722,20 @@ func (x *TargetSettings) GetSystemMemoryReservedPercent() int32 {
 		return x.SystemMemoryReservedPercent
 	}
 	return 0
+}
+
+func (x *TargetSettings) GetBoxCpu() string {
+	if x != nil {
+		return x.BoxCpu
+	}
+	return ""
+}
+
+func (x *TargetSettings) GetBoxMemory() string {
+	if x != nil {
+		return x.BoxMemory
+	}
+	return ""
 }
 
 // BoostSize is an amount of cpu and memory, as quantities such as "8" and
@@ -2132,7 +2160,7 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x0fBaseImagesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\r\n" +
-	"\vHostdTarget\"\x90\f\n" +
+	"\vHostdTarget\"\xc8\f\n" +
 	"\x0eTargetSettings\x12A\n" +
 	"\x0fidle_stop_after\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\ridleStopAfter\x12\x1f\n" +
 	"\vwarm_budget\x18\x02 \x01(\tR\n" +
@@ -2165,7 +2193,10 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x1bbox_memory_reserved_percent\x18\x17 \x01(\x05R\x18boxMemoryReservedPercent\x12A\n" +
 	"\x1dboost_memory_reserved_percent\x18\x18 \x01(\x05R\x1aboostMemoryReservedPercent\x12E\n" +
 	"\x1fmachine_memory_reserved_percent\x18\x19 \x01(\x05R\x1cmachineMemoryReservedPercent\x12C\n" +
-	"\x1esystem_memory_reserved_percent\x18\x1a \x01(\x05R\x1bsystemMemoryReservedPercent\"5\n" +
+	"\x1esystem_memory_reserved_percent\x18\x1a \x01(\x05R\x1bsystemMemoryReservedPercent\x12\x17\n" +
+	"\abox_cpu\x18\x1b \x01(\tR\x06boxCpu\x12\x1d\n" +
+	"\n" +
+	"box_memory\x18\x1c \x01(\tR\tboxMemory\"5\n" +
 	"\tBoostSize\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\tR\x03cpu\x12\x16\n" +
 	"\x06memory\x18\x02 \x01(\tR\x06memory\"Q\n" +

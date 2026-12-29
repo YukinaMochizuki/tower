@@ -57,10 +57,10 @@ picks, its services and its agent included.
   starts.
 - **hangar's containers alone.** Their guests' cgroup2 is writable and
   delegated (nsdelegate). hostd's boxes are Docker containers sharing one
-  host with no reservation, whose limit Docker raises live, so hostd needs
-  neither the measure nor a boost: its processes report no usage, and no
-  rusage stands in for it. VMs (machines) are left out until a cgroup made
-  beside systemd's own is decided on.
+  host with no reservation, up to limits their target sets
+  (`box-limits.md`), so hostd needs neither the measure nor a boost: its
+  processes report no usage, and no rusage stands in for it. VMs (machines)
+  are left out until a cgroup made beside systemd's own is decided on.
 - **A start alone runs as root; the command runs as the container's
   user.** Only root makes a cgroup under `/tower`, and a devcontainer's
   image usually runs as a user of its own (`remoteUser`), as hangar's exec

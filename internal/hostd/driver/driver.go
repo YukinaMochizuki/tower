@@ -408,6 +408,10 @@ type Containers interface {
 	// Tailnet saying the old ones until then. A host without tailscale
 	// refuses one to join with ErrStartFailed.
 	SetTailnet(ctx context.Context, name string, t *ContainerTailnet) error
+	// SetLimits changes the most CPUs and memory a made container may use,
+	// running or stopped, ending none of its processes itself: memory below
+	// what a running one holds is the kernel's to reclaim or kill for.
+	SetLimits(ctx context.Context, name string, cpus int, memory uint64) error
 }
 
 // What a process is started with and read back as, internal/guest's,

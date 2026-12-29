@@ -208,6 +208,20 @@ message TargetSettings {
   // with no pool, and the target says so. On a hostd target it does not
   // apply.
   int32 system_memory_reserved_percent = 26;
+  // On a hostd target, the most CPUs a box, or a warm golden's builder, may
+  // use, a whole number such as "8"; unset, 2. It is a limit, not a
+  // reservation: the target's boxes may together be given more than the
+  // host has, and share it evenly when it is busy. More than the host has
+  // is all of the host's. A box takes a change as it runs, and its own
+  // resources.cpu wins over it (docs/decisions/box-limits.md). On a hangar
+  // target it does not apply.
+  string box_cpu = 27;
+  // The same for the most memory, a quantity of at least 512Mi such as
+  // "8Gi"; unset, 4Gi. A box takes more as it runs, and less only once it is
+  // stopped: a running one that holds more than it may would have its
+  // processes killed. Its own resources.memory wins over it. On a hangar
+  // target it does not apply.
+  string box_memory = 28;
 }
 
 // BoostSize is an amount of cpu and memory, as quantities such as "8" and

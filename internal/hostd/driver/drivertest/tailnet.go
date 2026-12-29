@@ -167,10 +167,15 @@ func testTailnetAddedAndRemoved(t *testing.T, h Harness) {
 	c, ctx := h.Drivers.Containers, t.Context()
 	n := h.containers().guestWithDisk(t, h, "later")
 	mustNot(t, "writing its workspace", c.WriteFile(ctx, n, "/workspace/kept", 0o644, 0, strings.NewReader("kept")))
+	// Other limits than it was made with, which it keeps as it is made again.
+	mustNot(t, "setting its limits", c.SetLimits(ctx, n, 2, 2<<30))
 	added := &driver.ContainerTailnet{Hostname: name(t, ""), AcceptRoutes: true}
 	mustNot(t, "adding its tailnet", c.SetTailnet(ctx, n, added))
 	g, err := c.Inspect(ctx, n)
 	mustNot(t, "inspecting it", err)
+	if g.CPUs != 2 || g.Memory != 2<<30 {
+		t.Errorf("after its tailnet was added: %d CPUs and %d bytes, want the 2 and 2Gi set", g.CPUs, g.Memory)
+	}
 	if g.Running || g.Tailnet == nil || *g.Tailnet != *added {
 		t.Fatalf("after its tailnet was added: running %v, tailnet %+v; want it stopped, joining %+v", g.Running, g.Tailnet, added)
 	}

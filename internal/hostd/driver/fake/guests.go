@@ -146,6 +146,17 @@ func (c containers) SetTailnet(_ context.Context, name string, t *driver.Contain
 	})
 }
 
+func (c containers) SetLimits(_ context.Context, name string, cpus int, memory uint64) error {
+	return c.h.change("containers.SetLimits", func() error {
+		gu, err := c.get(name)
+		if err != nil {
+			return err
+		}
+		gu.Spec.CPUs, gu.Spec.Memory = cpus, memory
+		return nil
+	})
+}
+
 // TailnetSets is how many times a running container's hostname or routes
 // were set on its node; Remade how many times it was made again to join
 // or leave a tailnet.

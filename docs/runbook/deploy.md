@@ -509,6 +509,23 @@ EOF
 tower token create hostd-host-c --role hostd --target host-c --secret-file hostd.token
 ```
 
+A box there may use up to 2 CPUs and 4Gi. For a host with room for more, set
+`box_cpu` and `box_memory` in its settings, at any time: the boxes it runs
+take them without a restart, less memory once they are stopped
+(`docs/decisions/box-limits.md`). `tower apply` replaces the whole `spec`,
+so start from the one the target has (`tower get target host-c -o yaml`):
+
+```yaml
+spec: {hostd: {}, settings: {box_cpu: "8", box_memory: 8Gi}}
+```
+
+Upgrade hostd before setting them: one that does not know them leaves the
+boxes it runs as they are. Check a box on the host:
+
+```sh
+docker inspect -f '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' <container>
+```
+
 Copy `hostd.token` to the host as `/etc/tower/hostd.token`, root's alone
 (0600): hostd refuses a token file anyone else can read. Copy tower's
 `/var/lib/tower/ticket-key.pub` to `/etc/tower/ticket-key.pub`, and the

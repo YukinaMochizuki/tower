@@ -153,6 +153,18 @@ func TestTargetsAreChecked(t *testing.T) {
 		"a golden budget's low mark set alone over tower's high one": func(t *targetsv1alpha1.Target) {
 			t.Spec.Settings = &targetsv1alpha1.TargetSettings{GoldenBudgetLow: "1Ti"}
 		},
+		"box CPUs that are a fraction": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxCpu: "1.5"}
+		},
+		"no box CPUs": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxCpu: "0"}
+		},
+		"a box memory that is no quantity": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxMemory: "lots"}
+		},
+		"a box memory that forgot its unit": func(t *targetsv1alpha1.Target) {
+			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxMemory: "8"}
+		},
 		"a negative share of memory reserved": func(t *targetsv1alpha1.Target) {
 			t.Spec.Settings = &targetsv1alpha1.TargetSettings{BoxMemoryReservedPercent: -1}
 		},
@@ -182,6 +194,15 @@ func TestTargetsAreChecked(t *testing.T) {
 			t.Errorf("a target with %s: %v, want invalid", what, err)
 		}
 	}
+	for field, set := range map[string]*targetsv1alpha1.TargetSettings{
+		"spec.settings.box_cpu": {BoxCpu: "1.5"}, "spec.settings.box_memory": {BoxMemory: "511Mi"},
+	} {
+		tg := hostdTarget("new")
+		tg.Spec.Settings = set
+		if err := applyAs(t, a, registry.Target, tg); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), field) {
+			t.Errorf("a target with %v: %v, want invalid, naming %s", set, err, field)
+		}
+	}
 	// A provider never changes, either way.
 	hostd := hostdTarget("h")
 	if err := applyAs(t, a, registry.Target, hostd); connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -201,7 +222,7 @@ func TestTargetsAreChecked(t *testing.T) {
 		BoxWorkspaceDisk: "4Gi", BoxWorkspaceDiskMax: "4Gi", BoxRootDisk: "10Gi", BoxRootDiskMax: "50Gi",
 		BoxWorkspaceDiskGrowThreshold: "50%", BoxWorkspaceDiskGrowStep: "16x", BoxRootDiskGrowThreshold: "95%", BoxRootDiskGrowStep: "1Gi",
 		WarmSettle: durationpb.New(time.Hour), WarmOffPeak: &targetsv1alpha1.TimeWindow{Start: "22:00", End: "06:00", TimeZone: "Asia/Taipei"},
-		BoxMemoryReservedPercent: 25,
+		BoxMemoryReservedPercent: 25, BoxCpu: "8", BoxMemory: "8Gi",
 	}
 	if err := applyAs(t, a, registry.Target, set); err != nil {
 		t.Errorf("settings on a target: %v", err)

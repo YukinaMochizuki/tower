@@ -118,9 +118,9 @@ func TestCPU(t *testing.T) {
 	rejects := []struct {
 		in, msg string
 	}{
-		{"500m", "vCPUs are whole"},
-		{"1.5", "vCPUs are whole"},
-		{"1001m", "vCPUs are whole"},
+		{"500m", "CPUs are whole"},
+		{"1.5", "CPUs are whole"},
+		{"1001m", "CPUs are whole"},
 		{"0", "at least 1"},
 		{"0.0", "at least 1"},
 		{"-1", "at least 1"},

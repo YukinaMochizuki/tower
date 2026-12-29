@@ -151,6 +151,18 @@ func validateTarget(_ context.Context, _ *Server, _ authz.Caller, _, obj proto.M
 			return invalid("spec.settings.warm_off_peak: %v", err)
 		}
 	}
+	if c := set.GetBoxCpu(); c != "" {
+		if _, err := quantity.CPU(c); err != nil {
+			return invalid("spec.settings.box_cpu: %v", err)
+		}
+	}
+	if m := set.GetBoxMemory(); m != "" {
+		if b, err := quantity.Bytes(m); err != nil {
+			return invalid("spec.settings.box_memory: %v", err)
+		} else if b < minBoxMemory {
+			return invalid("spec.settings.box_memory must be at least %s", quantity.FormatMemory(minBoxMemory))
+		}
+	}
 	for name, q := range map[string]string{
 		"box_workspace_disk": set.GetBoxWorkspaceDisk(), "box_workspace_disk_max": set.GetBoxWorkspaceDiskMax(),
 		"box_root_disk": set.GetBoxRootDisk(), "box_root_disk_max": set.GetBoxRootDiskMax(),

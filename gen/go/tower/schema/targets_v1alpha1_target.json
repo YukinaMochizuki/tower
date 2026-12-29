@@ -353,6 +353,14 @@
           "pattern": "^-?[0-9]+(\\.[0-9]{1,9})?s$",
           "type": "string"
         },
+        "boxCpu": {
+          "description": "On a hostd target, the most CPUs a box, or a warm golden's builder, may use, a whole number such as \"8\"; unset, 2. It is a limit, not a reservation: the target's boxes may together be given more than the host has, and share it evenly when it is busy. More than the host has is all of the host's. A box takes a change as it runs, and its own resources.cpu wins over it (docs/decisions/box-limits.md). On a hangar target it does not apply.",
+          "type": "string"
+        },
+        "boxMemory": {
+          "description": "The same for the most memory, a quantity of at least 512Mi such as \"8Gi\"; unset, 4Gi. A box takes more as it runs, and less only once it is stopped: a running one that holds more than it may would have its processes killed. Its own resources.memory wins over it. On a hangar target it does not apply.",
+          "type": "string"
+        },
         "boxMemoryReservedPercent": {
           "description": "On a hangar target, the share of a box's memory it is guaranteed, a whole percentage from 1 to 100: its container reserves that much of its memory in whole 256Mi, 512Mi at least, and shares the rest with the tenant's other machines as a pool (hangar: docs/decisions/memory-pool.md); unset or 100, a box reserves all of its memory. hangar refuses a reservation below memory unless the tenant's plan has a memory_limit_percent above 100 and its billing account is not PAY_AS_YOU_GO, and a box it refuses fails, saying so. A box takes it as it is made or starts again from stopped; a boost takes boost_memory_reserved_percent, and a warm golden's builder always reserves all of its memory. A machine shares the CPUs by what it reserves, so a box that reserves less runs slower when the host's CPUs are all busy. On a hostd target it does not apply.",
           "format": "int32",

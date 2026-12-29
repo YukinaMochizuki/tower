@@ -90,6 +90,62 @@ func TestUsage(t *testing.T) {
 	}
 }
 
+// TestLimitsAreTheCgroups: with CgroupLimits a guest's CPUs and memory limit
+// are its cgroup's at each pass, one not bounded there as Guest says, and
+// without it they are always what Guest says.
+func TestLimitsAreTheCgroups(t *testing.T) {
+	const id = "aaaa1111"
+	docker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(req.URL.Path, "/containers/json") {
+			_ = json.NewEncoder(w).Encode([]map[string]any{{"Id": id, "Names": []string{"/tower-box"}}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"Id": id, "State": map[string]any{"Pid": 42}})
+	}))
+	defer docker.Close()
+	cli, err := client.New(client.WithHost("tcp://"+docker.Listener.Addr().String()), client.WithAPIVersion("1.52"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	proc, cgroup := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(proc, "42", "cgroup"), "0::/docker-"+id+".scope\n")
+	dir := filepath.Join(cgroup, "docker-"+id+".scope")
+	write(t, filepath.Join(dir, "cpu.stat"), "usage_usec 1\n")
+	write(t, filepath.Join(dir, "memory.current"), "1\n")
+	write(t, filepath.Join(dir, "memory.stat"), "inactive_file 0\nactive_file 0\n")
+	reader := func(cgroupLimits bool) *usage.Reader {
+		return &usage.Reader{Docker: cli, Label: "l=container", Proc: proc, Cgroup: cgroup, CgroupLimits: cgroupLimits, Guest: func(map[string]string) (driver.GuestUsage, bool) {
+			return driver.GuestUsage{CPUs: 2, MemoryLimit: 4096}, true
+		}}
+	}
+	container, vm := reader(true), reader(false)
+	for _, tc := range []struct {
+		cpuMax, memoryMax string
+		cpus              int
+		memory            uint64
+	}{
+		{"200000 100000\n", "4096\n", 2, 4096},
+		{"800000 100000\n", "8192\n", 8, 8192},
+		{"max 100000\n", "max\n", 2, 4096},
+	} {
+		write(t, filepath.Join(dir, "cpu.max"), tc.cpuMax)
+		write(t, filepath.Join(dir, "memory.max"), tc.memoryMax)
+		for r, want := range map[*usage.Reader]driver.GuestUsage{
+			container: {CPUs: tc.cpus, MemoryLimit: tc.memory}, vm: {CPUs: 2, MemoryLimit: 4096},
+		} {
+			got, err := r.Usage(t.Context())
+			if err != nil || len(got) != 1 {
+				t.Fatalf("usage %+v, %v", got, err)
+			}
+			if got[0].CPUs != want.CPUs || got[0].MemoryLimit != want.MemoryLimit {
+				t.Errorf("cgroup at %q and %q, CgroupLimits %t: %d CPUs and %d bytes, want %d and %d", tc.cpuMax, tc.memoryMax, r.CgroupLimits,
+					got[0].CPUs, got[0].MemoryLimit, want.CPUs, want.MemoryLimit)
+			}
+		}
+	}
+}
+
 // TestASlowDockerIsFoundInPasses: a pass cut short keeps the cgroups it
 // found, so that every guest is read after a few.
 func TestASlowDockerIsFoundInPasses(t *testing.T) {

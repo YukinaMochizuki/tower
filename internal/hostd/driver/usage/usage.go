@@ -33,6 +33,10 @@ type Reader struct {
 	// Guest is what a container of labels is, but for its name, CPU and
 	// Memory; false for one not the driver's.
 	Guest func(labels map[string]string) (driver.GuestUsage, bool)
+	// CgroupLimits has a guest's CPUs and MemoryLimit read from its
+	// container's cgroup, where they change as it runs, over what Guest
+	// says: for guests that are the container, not a VM within it.
+	CgroupLimits bool
 	// Proc and Cgroup are /proc and /sys/fs/cgroup, unless set otherwise
 	// for a test.
 	Proc, Cgroup string
@@ -75,6 +79,9 @@ func (r *Reader) Usage(ctx context.Context) ([]driver.GuestUsage, error) {
 				continue // it stopped since it was listed
 			}
 			dirs[c.ID] = dir
+			if r.CgroupLimits {
+				u.CPUs, u.MemoryLimit = limits(dir, u.CPUs, u.MemoryLimit)
+			}
 		}
 		out = append(out, u)
 	}
@@ -145,6 +152,24 @@ func read(dir string) (cpu time.Duration, memory uint64, err error) {
 		return 0, 0, fmt.Errorf("%s: %w", dir, err)
 	}
 	return time.Duration(usec) * time.Microsecond, held - min(held, inactive+active), nil
+}
+
+// limits are the CPUs and memory a cgroup may use; one it does not bound, or
+// that cannot be read, is as given.
+func limits(dir string, cpus int, memory uint64) (int, uint64) {
+	if b, err := os.ReadFile(filepath.Join(dir, "cpu.max")); err == nil {
+		// "<quota> <period>", in microseconds; "max <period>" is no bound.
+		var quota, period int
+		if n, _ := fmt.Sscan(string(b), &quota, &period); n == 2 && period > 0 {
+			cpus = quota / period
+		}
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "memory.max")); err == nil {
+		if m, err := strconv.ParseUint(strings.TrimSpace(string(b)), 10, 64); err == nil {
+			memory = m
+		}
+	}
+	return cpus, memory
 }
 
 // value is a counter of a flat keyed cgroup file.

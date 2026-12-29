@@ -120,6 +120,7 @@ func RunGuests(t *testing.T, h Harness, k GuestKind) {
 	}{
 		{"Lifecycle", testLifecycle},
 		{"VMResize", testVMResize},
+		{"ContainerLimits", testContainerLimits},
 		{"Networks", testNetworks},
 		{"Exec", testGuestExec},
 		{"EnvironmentIsPerCommand", testGuestEnv},
@@ -225,6 +226,57 @@ func testVMResize(t *testing.T, h Harness, k GuestKind) {
 		t.Errorf("a VM resized reads %q of what it wrote before", got)
 	}
 	is(t, "resizing a VM that is not there", v.Resize(ctx, name(t, "never-made"), 1, 1<<30), driver.ErrNotFound)
+}
+
+// testContainerLimits: a running container takes new limits as it runs, up
+// and down, and a stopped one keeps those it is given as it starts; what the
+// driver says of it are the limits it has.
+func testContainerLimits(t *testing.T, h Harness, k GuestKind) {
+	if k.DiskKind != driver.Dataset {
+		t.Skip("a VM is resized")
+	}
+	c, ctx := h.Drivers.Containers, t.Context()
+	n := k.guestWithDisk(t, h, "limits")
+	before, err := c.Inspect(ctx, n)
+	mustNot(t, "inspecting", err)
+	const file = "/tmp/kept"
+	mustNot(t, "writing a file", c.WriteFile(ctx, n, file, 0o644, 0, strings.NewReader("kept")))
+	has := func(what string, cpus int, memory uint64) driver.Guest {
+		t.Helper()
+		got, err := c.Inspect(ctx, n)
+		mustNot(t, "inspecting", err)
+		if got.CPUs != cpus || got.Memory != memory {
+			t.Errorf("%s: %d CPUs and %d bytes, want %d and %d", what, got.CPUs, got.Memory, cpus, memory)
+		}
+		if !got.Running {
+			return got
+		}
+		used, err := c.Usage(ctx)
+		mustNot(t, "reading usage", err)
+		i := slices.IndexFunc(used, func(u driver.GuestUsage) bool { return u.Name == n })
+		if i < 0 || used[i].CPUs != cpus || used[i].MemoryLimit != memory {
+			t.Errorf("%s: its usage is not of %d CPUs and %d bytes: %+v", what, cpus, memory, used)
+		}
+		return got
+	}
+
+	mustNot(t, "raising a running container's limits", c.SetLimits(ctx, n, 2, 3<<30))
+	mustNot(t, "setting the same again", c.SetLimits(ctx, n, 2, 3<<30))
+	if got := has("raised", 2, 3<<30); !got.Running || !got.StartedAt.Equal(before.StartedAt) {
+		t.Errorf("a container whose limits changed: %+v, was %+v", got, before)
+	}
+	if got := readFile(t, c, n, file); got != "kept" {
+		t.Errorf("a container whose limits changed reads %q of what it wrote before", got)
+	}
+	mustNot(t, "lowering a running container's limits", c.SetLimits(ctx, n, 1, 1<<30))
+	has("lowered", 1, 1<<30)
+
+	mustNot(t, "stopping", c.Stop(ctx, n))
+	mustNot(t, "setting a stopped container's limits", c.SetLimits(ctx, n, 2, 2<<30))
+	has("stopped", 2, 2<<30)
+	mustNot(t, "starting", c.Start(ctx, n))
+	has("started again", 2, 2<<30)
+	is(t, "the limits of a container that is not there", c.SetLimits(ctx, name(t, "never-made"), 1, 1<<30), driver.ErrNotFound)
 }
 
 func testNetworks(t *testing.T, h Harness, k GuestKind) {
