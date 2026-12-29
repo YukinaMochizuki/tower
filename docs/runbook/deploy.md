@@ -497,7 +497,7 @@ then `systemctl reload tower-guest-network`.
 
 **A host with an NVIDIA GPU** can give it to the boxes that ask
 (`docs/decisions/box-gpu.md`). Beside the driver, install NVIDIA's container
-toolkit, and the driver's graphics packages at the driver's own version,
+toolkit, 1.20.1 or later, and the driver's graphics packages at the driver's own version,
 which its compute packages (`nvidia-driver-cuda`) leave out. On Debian, from
 NVIDIA's repository:
 
@@ -515,7 +515,13 @@ what is missing.
 
 To lend the GPU to a VM, first stop or delete in tower every box that has
 it. hostd starts again a container stopped by hand, and the driver cannot be
-unloaded while one uses it.
+unloaded while one uses it. Once the GPU is back, and before starting a box
+that has it, make `nvidia-uvm`'s device files again, whose number may have
+changed:
+
+```sh
+rm -f /dev/nvidia-uvm /dev/nvidia-uvm-tools && systemctl restart nvidia-cdi-refresh
+```
 
 ### 2. Its target and token
 

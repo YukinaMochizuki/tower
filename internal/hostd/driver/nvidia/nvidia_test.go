@@ -203,3 +203,27 @@ func TestAnAnswerAges(t *testing.T) {
 		}
 	})
 }
+
+// TestDevices: one for each GPU and those they share, and no other of the
+// driver's files; those there are, on a host that lacks some.
+func TestDevices(t *testing.T) {
+	dev := t.TempDir()
+	h := &nvidia.Host{Dev: dev}
+	if got := h.Devices(); len(got) != 0 {
+		t.Errorf("on a host with none: %v", got)
+	}
+	var want []string
+	for _, add := range [][]string{{"nvidia0", "nvidia1", "nvidiactl"}, {"nvidia-uvm", "nvidia-uvm-tools", "nvidia-modeset"}} {
+		for _, n := range append([]string{"nvidia-caps", "null"}, add...) {
+			if err := os.WriteFile(filepath.Join(dev, n), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, n := range add {
+			want = append(want, filepath.Join(dev, n))
+		}
+		if got := h.Devices(); !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	}
+}
