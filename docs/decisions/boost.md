@@ -40,9 +40,9 @@ resize a machine's CPUs or memory while it runs (it grows disks only).
   (`makeBoxInstance`): the box's image golden, `/workspace` cloned from
   its first repository's warm golden, on the box's workstream network. Its
   size is chosen for the job, up to 8 vCPU, within hangar's shape rules.
-  hangar targets only: a hostd box is a Docker container sharing its
-  host, whose memory is a limit and not a reservation, and which can be
-  raised while it runs (decided with the human, 2026-10-29).
+  hangar targets only (decided with the human, 2026-10-29): a hostd box is
+  a Docker container sharing its host, whose CPUs and memory are limits and
+  not reservations, which its target sets (`box-limits.md`).
 - **One boost per box, reused, deleted when idle.** The first job routed
   to a boost makes it; later ones run on the same boost while it lives,
   with its caches warm. It is deleted, not stopped, once no job has run

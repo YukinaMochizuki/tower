@@ -111,7 +111,8 @@ type Config struct {
 type Driver struct {
 	cfg Config
 	cli *client.Client
-	// mu serializes Create, so one of a name is made once.
+	// mu serializes what makes or changes a container, so one of a name is
+	// made once.
 	mu    sync.Mutex
 	usage *usage.Reader
 }
@@ -138,7 +139,7 @@ func New(ctx context.Context, cfg Config) (*Driver, error) {
 		return nil, fmt.Errorf("docker: %w", err)
 	}
 	return &Driver{cfg: cfg, cli: cfg.Client, usage: &usage.Reader{
-		Docker: cfg.Client, Label: LabelDriver + "=container",
+		Docker: cfg.Client, Label: LabelDriver + "=container", CgroupLimits: true,
 		Guest: func(labels map[string]string) (driver.GuestUsage, bool) {
 			s, ours := specOf(labels)
 			return driver.GuestUsage{Labels: hostdLabels(labels), CPUs: s.CPUs, MemoryLimit: s.Memory}, ours
@@ -164,7 +165,8 @@ func (d *Driver) Version(ctx context.Context) (string, error) {
 	return "docker " + v.Version, nil
 }
 
-// spec is what LabelSpec holds.
+// spec is what LabelSpec holds, fixed at its container's making: CPUs and
+// Memory are what it was made with, limitsOf what it has.
 type spec struct {
 	Disk    string `json:"disk"`
 	Network string `json:"network,omitempty"`
@@ -385,7 +387,7 @@ func (d *Driver) hostConfig(cs driver.ContainerSpec, netName, procs string) *con
 		CapDrop:       []string{"NET_RAW"},
 		SecurityOpt:   []string{"no-new-privileges"},
 		RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyDisabled},
-		Resources:     container.Resources{NanoCPUs: int64(cs.CPUs) * 1e9, Memory: int64(cs.Memory), PidsLimit: ptr(int64(BoxPidsLimit))},
+		Resources:     container.Resources{NanoCPUs: int64(cs.CPUs) * nanoCPU, Memory: int64(cs.Memory), PidsLimit: ptr(int64(BoxPidsLimit))},
 		NetworkMode:   container.NetworkMode(netName),
 		DNS:           d.cfg.DNS,
 	}
@@ -455,10 +457,44 @@ func (d *Driver) running(ctx context.Context, name string) (container.InspectRes
 	return c, s, nil
 }
 
+// nanoCPU is one CPU as Docker's NanoCPUs counts them.
+const nanoCPU = 1_000_000_000
+
+// limitsOf are the CPUs and memory a container may use now.
+func limitsOf(c container.InspectResponse, s spec) (cpus int, memory uint64) {
+	if c.HostConfig == nil {
+		return s.CPUs, s.Memory
+	}
+	return int(c.HostConfig.NanoCPUs / nanoCPU), uint64(max(0, c.HostConfig.Memory))
+}
+
+// SetLimits is Docker's update of a container's cgroup.
+func (d *Driver) SetLimits(ctx context.Context, name string, cpus int, memory uint64) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	c, s, err := d.inspect(ctx, name)
+	if err != nil {
+		return err
+	}
+	if haveCPUs, haveMemory := limitsOf(c, s); haveCPUs == cpus && haveMemory == memory {
+		return nil
+	}
+	// Docker refuses memory above the memory and swap limit the container
+	// has, so both are given: twice the memory, as Docker makes one.
+	_, err = d.cli.ContainerUpdate(ctx, name, client.ContainerUpdateOptions{Resources: &container.Resources{
+		NanoCPUs: int64(cpus) * nanoCPU, Memory: int64(memory), MemorySwap: 2 * int64(memory),
+	}})
+	if cerrdefs.IsNotFound(err) {
+		return fmt.Errorf("container %s: %w", name, driver.ErrNotFound)
+	}
+	return err
+}
+
 func (d *Driver) guestOf(c container.InspectResponse, s spec) driver.Guest {
 	name := strings.TrimPrefix(c.Name, "/")
+	cpus, memory := limitsOf(c, s)
 	g := driver.Guest{
-		GuestSpec: driver.GuestSpec{Name: name, Disk: s.Disk, Network: s.Network, Alias: s.Alias, CPUs: s.CPUs, Memory: s.Memory, Labels: hostdLabels(c.Config.Labels)},
+		GuestSpec: driver.GuestSpec{Name: name, Disk: s.Disk, Network: s.Network, Alias: s.Alias, CPUs: cpus, Memory: memory, Labels: hostdLabels(c.Config.Labels)},
 		Image:     s.Image,
 		Tailnet:   d.tailnetOf(name, s),
 	}

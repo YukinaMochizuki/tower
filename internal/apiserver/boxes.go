@@ -314,6 +314,9 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 	if spec.GetTailnet() == nil {
 		st.Conditions = dropTailnetJoined(st.GetConditions())
 	}
+	if in, err = s.syncBoxLimits(ctx, target, box, in); err != nil {
+		return err
+	}
 
 	boosted, err := s.boostActivity(ctx, key)
 	if err != nil {

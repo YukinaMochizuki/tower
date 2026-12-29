@@ -136,6 +136,18 @@ func (h *Host) converge(ctx context.Context, in *envv1alpha1.Instance) (observed
 		}
 	}
 	labels := driver.Labels{driver.LabelOwner: h.cfg.Target, driver.LabelUID: uid, driver.LabelProject: ref.GetProject(), driver.LabelInstance: ref.GetName()}
+	cpus, memory := 0, uint64(0)
+	if c, err := quantity.CPU(spec.GetResources().GetCpu()); err == nil {
+		cpus = int(c)
+	}
+	if m, err := quantity.Bytes(spec.GetResources().GetMemory()); err == nil {
+		memory = m
+	}
+	if !vm && !made {
+		if cpus, err = h.containerCPUs(ctx, cpus); err != nil {
+			return observed{}, err
+		}
+	}
 	if !made {
 		from := ""
 		if gname := spec.GetDiskGolden(); gname != "" && disk == nil {
@@ -176,9 +188,7 @@ func (h *Host) converge(ctx context.Context, in *envv1alpha1.Instance) (observed
 			}
 			d = &made
 		}
-		cpus, _ := quantity.CPU(spec.GetResources().GetCpu())
-		memory, _ := quantity.Bytes(spec.GetResources().GetMemory())
-		gs := driver.GuestSpec{Name: name, Disk: d.Path, Network: network, Alias: spec.GetAlias(), CPUs: int(cpus), Memory: memory, Labels: labels}
+		gs := driver.GuestSpec{Name: name, Disk: d.Path, Network: network, Alias: spec.GetAlias(), CPUs: cpus, Memory: memory, Labels: labels}
 		if vm {
 			err = h.d.VMs.Create(ctx, driver.VMSpec{GuestSpec: gs, BaseImage: spec.GetImage(), BaseImageDigest: spec.GetBaseImageDigest()})
 		} else {
@@ -227,14 +237,25 @@ func (h *Host) converge(ctx context.Context, in *envv1alpha1.Instance) (observed
 			return observed{}, err
 		}
 	}
-	if spec.GetRunState() == envv1alpha1.RunState_RUN_STATE_STOPPED {
+	stop := spec.GetRunState() == envv1alpha1.RunState_RUN_STATE_STOPPED
+	if stop {
 		if err := g.Stop(ctx, name); err != nil {
 			return observed{}, err
 		}
-	} else if err := g.Start(ctx, name); errors.Is(err, driver.ErrStartFailed) {
-		return failed("StartFailed", err), nil
-	} else if err != nil {
-		return observed{}, err
+	}
+	// Once stopped, or before it starts: limits it is to have stopped never
+	// reach what runs in it.
+	if made && !vm {
+		h.limit(ctx, cur, cpus, memory)
+	}
+	if !stop {
+		err := g.Start(ctx, name)
+		if errors.Is(err, driver.ErrStartFailed) {
+			return failed("StartFailed", err), nil
+		}
+		if err != nil {
+			return observed{}, err
+		}
 	}
 	// Read back: what is reported is what the host has.
 	got, err := g.Inspect(ctx, name)
@@ -261,6 +282,38 @@ func (h *Host) converge(ctx context.Context, in *envv1alpha1.Instance) (observed
 		}
 	}
 	return o, nil
+}
+
+// containerCPUs are the CPUs a container asked to have cpus is given: Docker
+// refuses more than the host has, so all of the host's then.
+func (h *Host) containerCPUs(ctx context.Context, cpus int) (int, error) {
+	info, err := h.d.Host.Info(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return min(cpus, info.CPUs), nil
+}
+
+// limit gives a made container the CPUs and memory asked of it
+// (docs/decisions/box-limits.md). One that cannot take them keeps those it
+// has, tried again at the next converge, and still starts and stops.
+func (h *Host) limit(ctx context.Context, cur driver.Guest, cpus int, memory uint64) {
+	if cpus == 0 || memory == 0 {
+		return
+	}
+	log := h.log.With("guest", cur.Name, "cpus", cpus, "memory", quantity.FormatMemory(memory))
+	cpus, err := h.containerCPUs(ctx, cpus)
+	if err == nil {
+		if cur.CPUs == cpus && cur.Memory == memory {
+			return
+		}
+		err = h.d.Containers.SetLimits(ctx, cur.Name, cpus, memory)
+	}
+	if err != nil {
+		log.Warn("a container keeps the limits it has", "error", err)
+		return
+	}
+	log.Info("a container's limits changed")
 }
 
 // containerTailnet is the tailnet a container instance's spec joins, nil

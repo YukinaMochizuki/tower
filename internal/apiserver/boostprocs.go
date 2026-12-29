@@ -531,7 +531,7 @@ func (h environmentService) startBoosted(ctx context.Context, c authz.Caller, e 
 		return nil, invalid("a boost is a box's: %s has none", e)
 	}
 	if e.target.GetSpec().GetHangar() == nil {
-		return nil, failedPrecondition("%s runs on a hostd target, which has no boosts: its box's memory is a limit, raised as it runs", e)
+		return nil, failedPrecondition("%s runs on a hostd target, which has no boosts: a box there may use up to its target's box_cpu and box_memory at any time", e)
 	}
 	set := settingsOf(e.target)
 	boxKey := controller.Key{Project: e.key.Project, Name: e.key.Name}

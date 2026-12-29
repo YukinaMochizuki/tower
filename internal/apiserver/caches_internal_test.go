@@ -172,7 +172,8 @@ func TestGrowStepsCountAsHangarGrows(t *testing.T) {
 // TestABoxsDisksGrowOnAHangarTarget: a box's disks grow on a hangar
 // target, from tower's defaults or the target's settings, its own
 // resources.disk the start of /workspace; on a hostd target they do not,
-// and the box's resources are tower's defaults as before.
+// and the box's CPU and memory are its own, else the target's, else tower's
+// defaults, which a hangar target's box_cpu and box_memory leave alone.
 func TestABoxsDisksGrowOnAHangarTarget(t *testing.T) {
 	t.Parallel()
 	hangar := func(set *targetsv1alpha1.TargetSettings) *targetsv1alpha1.Target {
@@ -181,6 +182,9 @@ func TestABoxsDisksGrowOnAHangarTarget(t *testing.T) {
 		}}
 	}
 	hostd := &targetsv1alpha1.Target{Spec: &targetsv1alpha1.TargetSpec{Provider: &targetsv1alpha1.TargetSpec_Hostd{Hostd: &targetsv1alpha1.HostdTarget{}}}}
+	sized := &targetsv1alpha1.TargetSettings{BoxCpu: "8", BoxMemory: "8Gi"}
+	sizedHostd := proto.Clone(hostd).(*targetsv1alpha1.Target)
+	sizedHostd.Spec.Settings = sized
 	// /workspace grows by 4Gi at 80%, the root by 2Gi at 90%.
 	defaults := &envv1alpha1.DiskGrowth{
 		WorkspaceMax: "30Gi", Root: "2Gi", RootMax: "30Gi", Threshold: "80%", Step: "4Gi", RootThreshold: "90%", RootStep: "2Gi",
@@ -196,6 +200,16 @@ func TestABoxsDisksGrowOnAHangarTarget(t *testing.T) {
 		},
 		"hostd, the box's own disk": {
 			target: hostd, box: &envv1alpha1.Resources{Disk: "8Gi"}, resources: &envv1alpha1.Resources{Cpu: "2", Memory: "4Gi", Disk: "8Gi"},
+		},
+		"hostd, the target's settings": {
+			target: sizedHostd, resources: &envv1alpha1.Resources{Cpu: "8", Memory: "8Gi", Disk: "40Gi"},
+		},
+		"hostd, the box's own over the target's": {
+			target: sizedHostd, box: &envv1alpha1.Resources{Cpu: "3"}, resources: &envv1alpha1.Resources{Cpu: "3", Memory: "8Gi", Disk: "40Gi"},
+		},
+		"hangar, a hostd target's settings": {
+			target: hangar(sized), resources: &envv1alpha1.Resources{Cpu: "2", Memory: "2Gi", Disk: "2Gi"},
+			growth: defaults,
 		},
 		"hangar, tower's defaults": {
 			target: hangar(nil), resources: &envv1alpha1.Resources{Cpu: "2", Memory: "2Gi", Disk: "2Gi"},

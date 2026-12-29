@@ -100,6 +100,10 @@ const (
 // defaultResources' container memory.
 const DefaultHangarBoxMemory = "2Gi"
 
+// minBoxMemory is the least box_memory a target takes: below it a box's own
+// checkouts and setup would not fit.
+const minBoxMemory = 512 << 20
+
 // A box's or a boost's least memory reserved below its memory, and the
 // step a reservation is a whole number of, as hangar takes one (hangar:
 // internal/apiserver/memorypool.go, checkReserved); the least is above
@@ -197,6 +201,8 @@ type settings struct {
 	// warmOffPeak is when a warm golden is rebuilt for staleness alone,
 	// nil at any time.
 	warmOffPeak *dailyWindow
+	// The CPUs and memory of a box on a hostd target, as quantities.
+	boxCPU, boxMemory string
 	// The start and max of a box's /workspace and root disks, as
 	// quantities.
 	workspaceDisk, workspaceDiskMax, rootDisk, rootDiskMax string
@@ -214,7 +220,9 @@ type settings struct {
 
 func settingsOf(t *targetsv1alpha1.Target) settings {
 	set := t.GetSpec().GetSettings()
+	container := defaultResources[envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER]
 	s := settings{
+		boxCPU: container.GetCpu(), boxMemory: container.GetMemory(),
 		idleStopAfter: DefaultIdleStopAfter, warmBudget: mustBytes(DefaultWarmBudget), warmWindow: DefaultWarmWindow,
 		goldenBudget: mustBytes(DefaultGoldenBudget), goldenBudgetLow: mustBytes(DefaultGoldenBudgetLow),
 		warmMaxAge: DefaultWarmMaxAge, warmMaxCommitsBehind: DefaultWarmMaxCommitsBehind, warmMinHold: DefaultWarmMinHold,
@@ -225,6 +233,12 @@ func settingsOf(t *targetsv1alpha1.Target) settings {
 		boostResources: defaultBoostResources, boostMax: defaultBoostMax, boostBudget: defaultBoostBudget,
 		boostIdle: DefaultBoostIdle, boostStartTimeout: DefaultBoostStartTimeout,
 		boxMemoryReservedPercent: 100, boostMemoryReservedPercent: 100, machineMemoryReservedPercent: 100, systemMemoryReservedPercent: 100,
+	}
+	if _, err := quantity.CPU(set.GetBoxCpu()); err == nil {
+		s.boxCPU = set.GetBoxCpu()
+	}
+	if b, err := quantity.Bytes(set.GetBoxMemory()); err == nil && b >= minBoxMemory {
+		s.boxMemory = set.GetBoxMemory()
 	}
 	if p := set.GetBoxMemoryReservedPercent(); p >= 1 && p <= 100 {
 		s.boxMemoryReservedPercent = p
@@ -376,14 +390,16 @@ func (w *dailyWindow) contains(t time.Time) bool {
 // boxDisks are the resources and disk growth of a box's container, or a
 // warm golden's builder, on target t, from r, the box's own: on a target
 // that grows disks, /workspace starts at r's disk, else at the setting,
-// and both disks grow as the settings say; on any other, they are r with
-// tower's defaults, and do not grow.
+// and both disks grow as the settings say; on any other, its CPU and memory
+// are r's, else the settings', and its disk is r's, else tower's default,
+// and does not grow.
 func boxDisks(t *targetsv1alpha1.Target, r *envv1alpha1.Resources) (*envv1alpha1.Resources, *envv1alpha1.DiskGrowth) {
 	kind := envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER
+	set := settingsOf(t)
 	if t.GetSpec().GetHangar() == nil {
+		r = &envv1alpha1.Resources{Cpu: cmp.Or(r.GetCpu(), set.boxCPU), Memory: cmp.Or(r.GetMemory(), set.boxMemory), Disk: r.GetDisk()}
 		return withDefaults(kind, r), nil
 	}
-	set := settingsOf(t)
 	r = &envv1alpha1.Resources{Cpu: r.GetCpu(), Memory: cmp.Or(r.GetMemory(), DefaultHangarBoxMemory), Disk: cmp.Or(r.GetDisk(), set.workspaceDisk)}
 	return withDefaults(kind, r), &envv1alpha1.DiskGrowth{
 		WorkspaceMax: set.workspaceDiskMax, Root: set.rootDisk, RootMax: set.rootDiskMax,

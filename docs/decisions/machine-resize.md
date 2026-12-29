@@ -103,5 +103,6 @@ Neither can resize a running VM in place.
 - hostd's memory check is against what the host reports free, which
   counts nothing a stopped machine will ask for as it starts: starting
   several stopped machines can still overcommit a host, as before.
-- Boxes are not resized this way; a boost is their larger size
-  (`boost.md`).
+- Boxes are not resized this way. On a hangar target a boost is their larger
+  size (`boost.md`); on a hostd target their limits change as they run
+  (`box-limits.md`).
