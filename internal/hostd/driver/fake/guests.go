@@ -33,7 +33,7 @@ type vms struct{ guests }
 func (c containers) Create(_ context.Context, spec driver.ContainerSpec) error {
 	return c.create("containers.Create", spec.GuestSpec, spec.Image, func(cur *guest) error {
 		if cur != nil {
-			if (cur.Tailnet == nil) != (spec.Tailnet == nil) {
+			if (cur.Tailnet == nil) != (spec.Tailnet == nil) || cur.GPU != spec.GPU {
 				return fmt.Errorf("container %s is there, made otherwise: %w", spec.Name, driver.ErrConflict)
 			}
 			if cur.Env == nil {
@@ -44,9 +44,12 @@ func (c containers) Create(_ context.Context, spec driver.ContainerSpec) error {
 		if !c.h.st.Pulled[spec.Image] {
 			return fmt.Errorf("image %s is not pulled: %w", spec.Image, driver.ErrNotFound)
 		}
+		if spec.GPU && c.h.gpuErr != nil {
+			return fmt.Errorf("container %s is given the host's GPUs: %w: %w", spec.Name, c.h.gpuErr, driver.ErrStartFailed)
+		}
 		return nil
 	}, func(gu *guest) {
-		gu.Env = maps.Clone(spec.Env)
+		gu.Env, gu.GPU = maps.Clone(spec.Env), spec.GPU
 		if spec.Tailnet != nil {
 			t := *spec.Tailnet
 			gu.Tailnet = &t
@@ -335,6 +338,9 @@ func (g guests) Start(_ context.Context, name string) error {
 		if d == nil {
 			return fmt.Errorf("%s %s: its disk is gone: %w", g.kind, name, driver.ErrStartFailed)
 		}
+		if !gu.Running && gu.GPU && len(g.h.gpus) == 0 {
+			return fmt.Errorf("%s %s: the host's GPUs are gone: %w", g.kind, name, driver.ErrStartFailed)
+		}
 		// A VM's blank disk is written from its base image at its first
 		// start, as chvm's is, only from one of the digest it was made for.
 		if g.kind == "vm" && d.Spec.From == "" && !gu.BaseWritten {
@@ -383,7 +389,7 @@ func (g guests) guestOf(gu *guest) driver.Guest {
 		nt := *gu.Tailnet
 		t = &nt
 	}
-	return driver.Guest{GuestSpec: spec, Image: gu.Image, Running: gu.Running, StartedAt: gu.StartedAt, Address: gu.Address, Created: gu.Created, Tailnet: t}
+	return driver.Guest{GuestSpec: spec, Image: gu.Image, Running: gu.Running, StartedAt: gu.StartedAt, Address: gu.Address, Created: gu.Created, Tailnet: t, GPU: gu.GPU}
 }
 
 func (g guests) Inspect(_ context.Context, name string) (driver.Guest, error) {

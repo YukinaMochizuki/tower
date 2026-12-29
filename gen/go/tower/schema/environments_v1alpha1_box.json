@@ -59,6 +59,10 @@
           "description": "The image the box is made of when its first checkout has no devcontainer at its ref, or one tower cannot make a box of (its DevcontainerFellBack condition says why), with its add-ons layered on: workstream sends the repository's boxImage or its own default, as its setup \"auto\" falls back to them. Empty is tower's --default-box-image; a box with neither fails. Not with image or image_build.",
           "type": "string"
         },
+        "gpu": {
+          "$ref": "#/$defs/tower.environments.v1alpha1.GPURequest",
+          "description": "Set, gives the box every GPU of its target's host, for graphics and for computing, shared with whatever else uses them there. Unset, a box has none. A box is refused on a target that reports no GPU (Capacity.gpus); one placed there later is FAILED, its Ready condition's reason NoGPU. One whose target stops reporting any once its image is chosen, before its instance is made, waits for it, with that reason. See docs/decisions/box-gpu.md."
+        },
         "image": {
           "description": "An explicit base image, which skips the first checkout's devcontainer. At most one of image and image_build is set.",
           "type": "string"
@@ -205,6 +209,12 @@
           "type": "string"
         }
       },
+      "type": "object"
+    },
+    "tower.environments.v1alpha1.GPURequest": {
+      "additionalProperties": false,
+      "description": "GPURequest asks for GPUs, by being set: {} is all of the host's. It is a message for what a target that gives out GPUs one by one would need, such as how many and of what kind (docs/decisions/box-gpu.md).",
+      "properties": {},
       "type": "object"
     },
     "tower.environments.v1alpha1.ImageBuild": {

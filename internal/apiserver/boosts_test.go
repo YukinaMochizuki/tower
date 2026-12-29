@@ -95,13 +95,15 @@ func boostWorld(t *testing.T, set *targetsv1alpha1.TargetSettings) *world {
 // TestABoostedProcessRunsOnItsBoost: a boosted start answers at once that
 // the box's boost is starting, with a ticket; the boost is made as the
 // box's instance is, of the target's default size, on its network under an
-// alias of its own; asked again once it is READY, the process starts on it
-// with an id of tower's, and every later process call on the box reaches
-// it, listed with the box's own, each saying where it runs.
+// alias of its own, without the box's GPU; asked again once it is READY,
+// the process starts on it with an id of tower's, and every later process
+// call on the box reaches it, listed with the box's own, each saying where
+// it runs.
 func TestABoostedProcessRunsOnItsBoost(t *testing.T) {
 	t.Parallel()
 	w := boostWorld(t, nil)
-	box := w.readyBox("dev")
+	w.reportGPUs("t1", w.fake, laptopGPU)
+	box := w.readyBox("dev", withGPU)
 	own := startProcess(t, w.as(workstream).envs, &envv1alpha1.StartProcessRequest{Environment: boxEnv("dev"), Command: &envv1alpha1.StartProcessRequest_Argv{Argv: &envv1alpha1.Argv{Args: []string{"sleep"}}}})
 
 	first := w.start(boostOn("dev", "sleep"))
@@ -117,7 +119,7 @@ func TestABoostedProcessRunsOnItsBoost(t *testing.T) {
 	boxIn, _ := w.instance(box.GetStatus().GetInstance())
 	if got := in.GetSpec(); got.GetResources().GetCpu() != "8" || got.GetResources().GetMemory() != "8192Mi" ||
 		got.GetImage() != boxIn.GetSpec().GetImage() || got.GetDiskGolden() != boxIn.GetSpec().GetDiskGolden() ||
-		got.GetNetwork() != "ws1" || got.GetAlias() != "dev-boost" {
+		got.GetNetwork() != "ws1" || got.GetAlias() != "dev-boost" || got.GetGpu() != nil || boxIn.GetSpec().GetGpu() == nil {
 		t.Errorf("the boost's instance is %v; the box's %v", got, boxIn.GetSpec())
 	}
 	if b.GetStatus().GetSetupStartTime() == nil || b.GetStatus().GetSetupEndTime() == nil {

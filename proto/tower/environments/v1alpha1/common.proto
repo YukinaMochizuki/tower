@@ -34,3 +34,8 @@ message Resources {
   // Such as "40Gi"; a disk only grows.
   string disk = 3;
 }
+
+// GPURequest asks for GPUs, by being set: {} is all of the host's. It is a
+// message for what a target that gives out GPUs one by one would need, such
+// as how many and of what kind (docs/decisions/box-gpu.md).
+message GPURequest {}

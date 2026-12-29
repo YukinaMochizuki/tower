@@ -286,6 +286,16 @@ message TargetStatus {
   bool base_images_known = 13;
 }
 
+// GPU is one GPU of a target's host.
+message GPU {
+  // Its name, such as "NVIDIA GeForce RTX 3050 Ti Laptop GPU".
+  string name = 1;
+  // Its memory, as a quantity; empty when it does not say.
+  string memory = 2;
+  // The version of its driver.
+  string driver_version = 3;
+}
+
 // OfferedBaseImage is one base image a target has, or is making.
 message OfferedBaseImage {
   // tower's name of it, such as "debian-13", which Blueprint.base_image
@@ -346,6 +356,12 @@ message Capacity {
   // this room is never less than memory_free.
   string memory_ceiling_total = 7;
   string memory_ceiling_free = 8;
+  // The GPUs a box on the target may be given (BoxSpec.gpu), as its hostd
+  // last found them; empty when it has none a box could use, which a fact
+  // "gpu" then says why of, and on a hangar target. They are here, which
+  // hostd writes whole, so one from before them that reports later leaves
+  // none (docs/decisions/box-gpu.md).
+  repeated GPU gpus = 9;
 }
 
 // Usage is what holds the target's disk, by what it is for.

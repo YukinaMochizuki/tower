@@ -29,6 +29,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/gitmirror"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/hostinfo"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/images"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/nvidia"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/zfsstore"
 )
 
@@ -134,9 +135,10 @@ func (e Env) Drivers(ctx context.Context) (driver.Drivers, error) {
 	if err != nil {
 		return driver.Drivers{}, err
 	}
+	gpus := &nvidia.Host{}
 	containers, err := docker.New(ctx, docker.Config{
 		Client: cli, StateDir: e.StateDir(), GuestBinary: e.GuestBinary(), DNS: GuestDNS,
-		Tailscaled: Tailscale + "/tailscaled", Tailscale: Tailscale + "/tailscale",
+		Tailscaled: Tailscale + "/tailscaled", Tailscale: Tailscale + "/tailscale", NVIDIA: gpus,
 	})
 	if err != nil {
 		return driver.Drivers{}, err
@@ -171,7 +173,7 @@ func (e Env) Drivers(ctx context.Context) (driver.Drivers, error) {
 	if err != nil {
 		return driver.Drivers{}, err
 	}
-	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, BaseImages: base, Host: hostinfo.Host{}}, nil
+	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, BaseImages: base, Host: hostinfo.Host{NVIDIA: gpus}}, nil
 }
 
 // Remote makes, once, a repository with a commit on main in the place,

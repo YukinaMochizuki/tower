@@ -115,6 +115,18 @@ type Host interface {
 	// Temperatures reads the host's sensors, one a device; a host without
 	// any has none.
 	Temperatures(ctx context.Context) ([]Temperature, error)
+	// GPUs are the host's GPUs a container can be given
+	// (ContainerSpec.GPU); on a host whose GPUs no container can use, its
+	// error says why.
+	GPUs(ctx context.Context) ([]GPU, error)
+}
+
+// GPU is one GPU of the host's.
+type GPU struct {
+	Name string
+	// Memory is in bytes, zero when it does not say.
+	Memory        uint64
+	DriverVersion string
 }
 
 // HostCounters is one reading of the host. What counts up does so since the
@@ -291,6 +303,8 @@ type Guest struct {
 	// Tailnet is the tailnet a container joins as it is now, nil for none
 	// and for a VM.
 	Tailnet *ContainerTailnet
+	// GPU says a container has the host's GPUs.
+	GPU bool
 }
 
 // Network is a workstream network on the host.
@@ -314,7 +328,8 @@ type Guests interface {
 	// RemoveNetwork removes a network; one a guest is on is ErrBusy.
 	RemoveNetwork(ctx context.Context, name string) error
 	// Start starts a guest, or leaves it running; one that does not
-	// start is ErrStartFailed.
+	// start is ErrStartFailed, a container given GPUs the host has no more
+	// among them.
 	Start(ctx context.Context, name string) error
 	// Stop stops a guest, or leaves it stopped.
 	Stop(ctx context.Context, name string) error
@@ -362,7 +377,13 @@ type ContainerSpec struct {
 	// Tailnet, set, joins it to a tailnet as a node of its own; nil joins
 	// none, and it has no TUN device and no NET_ADMIN.
 	Tailnet *ContainerTailnet `json:",omitempty"`
+	// GPU gives it every GPU of the host (docs/decisions/box-gpu.md).
+	GPU bool `json:",omitempty"`
 }
+
+// ShmSize is the shared memory of every container, /dev/shm, counted in
+// its own memory: a browser and Unity fail on Docker's own 64 MiB.
+const ShmSize = 2 << 30
 
 // ContainerTailnet is a tailnet a container joins: it gets a TUN device
 // and NET_ADMIN, which only its tailscaled keeps, started before its
@@ -387,7 +408,8 @@ type Containers interface {
 	Processes
 	// Create makes a container, stopped, once: one of the name made
 	// otherwise is ErrConflict. A host without tailscale refuses one that
-	// joins a tailnet with ErrStartFailed.
+	// joins a tailnet with ErrStartFailed, and one that lacks what drawing
+	// with its GPUs needs one given them.
 	Create(ctx context.Context, spec ContainerSpec) error
 	// Tailnet says how the join of a container that joins a tailnet
 	// stands; one that joins none is ErrNotFound.

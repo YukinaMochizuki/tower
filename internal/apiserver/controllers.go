@@ -52,8 +52,12 @@ func (s *Server) newControllers() []*controller.Controller {
 		controller.Watch{Kind: registry.Repository.Kind, Map: s.inProject(registry.Box), SkipResync: true},
 		// A tailnet's key set after its box is given then (boxTailnet).
 		controller.Watch{Kind: registry.Secret.Kind, Map: s.inProject(registry.Box), SkipResync: true},
-		// A target's box_cpu and box_memory changed reach its boxes then.
-		controller.Watch{Kind: registry.Target.Kind, Map: s.boxesToLimit, SkipResync: true},
+		// A target's box_cpu and box_memory changed reach its boxes then, and
+		// one that has a GPU now looks at the boxes refused one again. A
+		// controller takes one Watch a kind.
+		controller.Watch{Kind: registry.Target.Kind, Map: func(ctx context.Context, o store.Object) []controller.Key {
+			return append(s.boxesToLimit(ctx, o), s.boxesWaitingForGPU(ctx, o)...)
+		}, SkipResync: true},
 	)
 	s.machineCtrl = c("machine", s.reconcileMachine,
 		controller.Watch{Kind: registry.Machine.Kind, Map: controller.Self},

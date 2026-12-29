@@ -41,6 +41,7 @@ func newHost(t *testing.T, path string) *fake.Host {
 // TestConformance holds the fake host to the drivers' contract.
 func TestConformance(t *testing.T) {
 	h := newHost(t, "")
+	h.SetGPUs([]driver.GPU{{Name: "drivertest"}}, nil)
 	drivertest.Run(t, harness(t, h))
 	if s := h.State(); !s.Empty() {
 		t.Errorf("the suites left %+v on the host", s)

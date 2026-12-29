@@ -158,6 +158,18 @@ func (s *Server) boxSteps(ctx context.Context, key controller.Key, box *envv1alp
 		}
 		target = t
 	}
+	// Refused before anything is built for it, and looked at again once the
+	// target has a GPU (boxesWaitingForGPU).
+	if spec.GetGpu() != nil && st.ImageGolden == "" && st.Instance == "" {
+		why, err := s.gpuRefusal(ctx, target)
+		if err != nil {
+			return err
+		}
+		if why != "" {
+			bs.not(envv1alpha1.BoxPhase_BOX_PHASE_FAILED, boxNoGPU, why)
+			return nil
+		}
+	}
 	p, err := s.providerFor(st.Target)
 	if err != nil {
 		bs.cond(BoxReady, false, "TargetUnavailable", err.Error())
@@ -660,6 +672,18 @@ func fellBack(st *envv1alpha1.BoxStatus) bool {
 // makeBoxInstance makes the box's instance (boxInstanceSpec).
 func (s *Server) makeBoxInstance(ctx context.Context, key controller.Key, box *envv1alpha1.Box, p provider.Provider, target *targetsv1alpha1.Target, img *envv1alpha1.Golden, name string, bs *boxState) error {
 	st, spec := bs.st, box.GetSpec()
+	if spec.GetGpu() != nil {
+		// A GPU gone since the box was let through, as one lent to a VM, may
+		// come back: the box waits (boxesWaitingForGPU).
+		why, err := s.gpuRefusal(ctx, target)
+		if err != nil {
+			return err
+		}
+		if why != "" {
+			bs.not(envv1alpha1.BoxPhase_BOX_PHASE_PENDING, boxNoGPU, why)
+			return nil
+		}
+	}
 	is, warm, err := s.boxInstanceSpec(ctx, key, box, p, target, img, spec.GetResources(), "")
 	if errors.Is(err, errImageEnv) {
 		bs.cond(BoxReady, false, "ImageUnresolved", "reading its image's environment, retried: "+strings.TrimPrefix(err.Error(), errImageEnv.Error()+": "))
@@ -671,11 +695,12 @@ func (s *Server) makeBoxInstance(ctx context.Context, key controller.Key, box *e
 	// The box's own: its boost and a warm golden's builder, which
 	// boxInstanceSpec and boxDisks make too, reserve all of their memory.
 	is.MemoryReserved = boxMemoryReserved(target, is.GetResources().GetMemory())
-	// The box's own node: never its boost's, which boxInstanceSpec makes
-	// too.
+	// The box's own node and GPUs: never its boost's, which boxInstanceSpec
+	// makes too.
 	if tn := spec.GetTailnet(); tn != nil {
 		is.Tailnet = proto.Clone(tn).(*envv1alpha1.Tailnet)
 	}
+	is.Gpu = proto.CloneOf(spec.GetGpu())
 	if spec.GetRunState() == envv1alpha1.RunState_RUN_STATE_STOPPED {
 		is.RunState = envv1alpha1.RunState_RUN_STATE_STOPPED
 	}

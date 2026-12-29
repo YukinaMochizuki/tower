@@ -66,6 +66,43 @@ func (h Harness) vms() GuestKind {
 	}
 }
 
+// testContainerGPU: a container has the host's GPUs only when given them,
+// one of a name made without them conflicts with one given them, and it
+// keeps them as its tailnet is added; skipped on a host without any.
+func testContainerGPU(t *testing.T, h Harness, k GuestKind) {
+	if k.DiskKind != driver.Dataset {
+		t.Skip("a VM is given no GPU")
+	}
+	if gpus, err := h.Drivers.Host.GPUs(t.Context()); err != nil || len(gpus) == 0 {
+		t.Skipf("the host has no GPU a container can use: %v", err)
+	}
+	c, ctx := h.Drivers.Containers, t.Context()
+	spec := func(gs driver.GuestSpec, gpu bool) driver.ContainerSpec {
+		return driver.ContainerSpec{GuestSpec: gs, Image: h.Local(t, h.Image), GPU: gpu}
+	}
+	for what, gpu := range map[string]bool{"gpu": true, "no-gpu": false} {
+		given := k
+		var made driver.GuestSpec
+		given.Create = func(t *testing.T, gs driver.GuestSpec) error {
+			made = gs
+			return c.Create(t.Context(), spec(gs, gpu))
+		}
+		n := given.guestWithDisk(t, h, what)
+		g, err := c.Inspect(ctx, n)
+		mustNot(t, "inspecting it", err)
+		if g.GPU != gpu {
+			t.Errorf("a container made with GPU %v has %v", gpu, g.GPU)
+		}
+		is(t, "the same container made otherwise", c.Create(ctx, spec(made, !gpu)), driver.ErrConflict)
+		mustNot(t, "adding its tailnet", c.SetTailnet(ctx, n, &driver.ContainerTailnet{Hostname: name(t, "")}))
+		g, err = c.Inspect(ctx, n)
+		mustNot(t, "inspecting it again", err)
+		if g.GPU != gpu {
+			t.Errorf("a container of GPU %v has %v once its tailnet was added", gpu, g.GPU)
+		}
+	}
+}
+
 // testContainerEnv: a container's environment, given in its spec, reaches
 // every command in it with each value as written, a newline and a control
 // byte included, as docker run -e gives them; a command's own wins.
@@ -121,6 +158,7 @@ func RunGuests(t *testing.T, h Harness, k GuestKind) {
 		{"Lifecycle", testLifecycle},
 		{"VMResize", testVMResize},
 		{"ContainerLimits", testContainerLimits},
+		{"ContainerGPU", testContainerGPU},
 		{"Networks", testNetworks},
 		{"Exec", testGuestExec},
 		{"EnvironmentIsPerCommand", testGuestEnv},

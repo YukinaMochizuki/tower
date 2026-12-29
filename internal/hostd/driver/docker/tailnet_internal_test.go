@@ -64,14 +64,14 @@ func TestAGuestsStatusIsReadSafely(t *testing.T) {
 // made with NET_ADMIN, the TUN device, tailscale and its node's directory.
 func TestNetAdminOnlyWhenAsked(t *testing.T) {
 	d := &Driver{cfg: Config{StateDir: "/var/lib/tower-hostd", GuestBinary: "/g", Tailscaled: "/ts/tailscaled", Tailscale: "/ts/tailscale"}}
-	plain := d.hostConfig(driver.ContainerSpec{GuestSpec: driver.GuestSpec{Name: "c"}}, "net", "/procs")
+	plain := d.hostConfig(driver.ContainerSpec{GuestSpec: driver.GuestSpec{Name: "c"}}, "net", "/procs", "")
 	if len(plain.CapAdd) != 0 || len(plain.Devices) != 0 || len(plain.Mounts) != 3 {
 		t.Errorf("a container that joins no tailnet: caps %v, devices %v, mounts %v", plain.CapAdd, plain.Devices, plain.Mounts)
 	}
 	if !slices.Contains(plain.CapDrop, "NET_RAW") || !slices.Contains(plain.SecurityOpt, "no-new-privileges") {
 		t.Errorf("a container keeps NET_RAW or may gain privileges: %v %v", plain.CapDrop, plain.SecurityOpt)
 	}
-	joins := d.hostConfig(driver.ContainerSpec{GuestSpec: driver.GuestSpec{Name: "c"}, Tailnet: &driver.ContainerTailnet{Hostname: "h"}}, "net", "/procs")
+	joins := d.hostConfig(driver.ContainerSpec{GuestSpec: driver.GuestSpec{Name: "c"}, Tailnet: &driver.ContainerTailnet{Hostname: "h"}}, "net", "/procs", "")
 	if !slices.Equal(joins.CapAdd, []string{"NET_ADMIN"}) || len(joins.Devices) != 1 || joins.Devices[0].PathOnHost != "/dev/net/tun" {
 		t.Errorf("a container that joins a tailnet: caps %v, devices %v", joins.CapAdd, joins.Devices)
 	}
