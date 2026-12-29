@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tower/environments/v1alpha1/common.proto.
  */
 export const file_tower_environments_v1alpha1_common: GenFile = /*@__PURE__*/
-  fileDesc("Cih0b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvY29tbW9uLnByb3RvEht0b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEiRwoHVGFpbG5ldBITCgthdXRoX3NlY3JldBgBIAEoCRIQCghob3N0bmFtZRgCIAEoCRIVCg1hY2NlcHRfcm91dGVzGAMgASgIIjYKCVJlc291cmNlcxILCgNjcHUYASABKAkSDgoGbWVtb3J5GAIgASgJEgwKBGRpc2sYAyABKAkqUwoIUnVuU3RhdGUSGQoVUlVOX1NUQVRFX1VOU1BFQ0lGSUVEEAASFQoRUlVOX1NUQVRFX1JVTk5JTkcQARIVChFSVU5fU1RBVEVfU1RPUFBFRBACQpYCCh9jb20udG93ZXIuZW52aXJvbm1lbnRzLnYxYWxwaGExQgtDb21tb25Qcm90b1ABWlhnaXRodWIuY29tL1l1a2luYU1vY2hpenVraS90b3dlci9nZW4vZ28vdG93ZXIvZW52aXJvbm1lbnRzL3YxYWxwaGExO2Vudmlyb25tZW50c3YxYWxwaGExogIDVEVYqgIbVG93ZXIuRW52aXJvbm1lbnRzLlYxYWxwaGExygIbVG93ZXJcRW52aXJvbm1lbnRzXFYxYWxwaGEx4gInVG93ZXJcRW52aXJvbm1lbnRzXFYxYWxwaGExXEdQQk1ldGFkYXRh6gIdVG93ZXI6OkVudmlyb25tZW50czo6VjFhbHBoYTFiBnByb3RvMw");
+  fileDesc("Cih0b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTEvY29tbW9uLnByb3RvEht0b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTEiRwoHVGFpbG5ldBITCgthdXRoX3NlY3JldBgBIAEoCRIQCghob3N0bmFtZRgCIAEoCRIVCg1hY2NlcHRfcm91dGVzGAMgASgIIjYKCVJlc291cmNlcxILCgNjcHUYASABKAkSDgoGbWVtb3J5GAIgASgJEgwKBGRpc2sYAyABKAkiDAoKR1BVUmVxdWVzdCpTCghSdW5TdGF0ZRIZChVSVU5fU1RBVEVfVU5TUEVDSUZJRUQQABIVChFSVU5fU1RBVEVfUlVOTklORxABEhUKEVJVTl9TVEFURV9TVE9QUEVEEAJClgIKH2NvbS50b3dlci5lbnZpcm9ubWVudHMudjFhbHBoYTFCC0NvbW1vblByb3RvUAFaWGdpdGh1Yi5jb20vWXVraW5hTW9jaGl6dWtpL3Rvd2VyL2dlbi9nby90b3dlci9lbnZpcm9ubWVudHMvdjFhbHBoYTE7ZW52aXJvbm1lbnRzdjFhbHBoYTGiAgNURViqAhtUb3dlci5FbnZpcm9ubWVudHMuVjFhbHBoYTHKAhtUb3dlclxFbnZpcm9ubWVudHNcVjFhbHBoYTHiAidUb3dlclxFbnZpcm9ubWVudHNcVjFhbHBoYTFcR1BCTWV0YWRhdGHqAh1Ub3dlcjo6RW52aXJvbm1lbnRzOjpWMWFscGhhMWIGcHJvdG8z");
 
 /**
  * Tailnet joins a box or machine to a tailnet as a node of its own, the
@@ -85,6 +85,23 @@ export type Resources = Message<"tower.environments.v1alpha1.Resources"> & {
  */
 export const ResourcesSchema: GenMessage<Resources> = /*@__PURE__*/
   messageDesc(file_tower_environments_v1alpha1_common, 1);
+
+/**
+ * GPURequest asks for GPUs, by being set: {} is all of the host's. It is a
+ * message for what a target that gives out GPUs one by one would need, such
+ * as how many and of what kind (docs/decisions/box-gpu.md).
+ *
+ * @generated from message tower.environments.v1alpha1.GPURequest
+ */
+export type GPURequest = Message<"tower.environments.v1alpha1.GPURequest"> & {
+};
+
+/**
+ * Describes the message tower.environments.v1alpha1.GPURequest.
+ * Use `create(GPURequestSchema)` to create a new message.
+ */
+export const GPURequestSchema: GenMessage<GPURequest> = /*@__PURE__*/
+  messageDesc(file_tower_environments_v1alpha1_common, 2);
 
 /**
  * RunState is whether an environment should be running. Stopped keeps its

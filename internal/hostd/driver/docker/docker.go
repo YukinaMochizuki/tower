@@ -47,6 +47,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/guest"
 	"github.com/YukinaMochizuki/tower/internal/guest/guestops"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/nvidia"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/usage"
 )
 
@@ -97,6 +98,8 @@ type Config struct {
 	// bound into each container that joins a tailnet, whose state is kept
 	// in StateDir/tailnet/<container>; empty, the host makes none.
 	Tailscaled, Tailscale string
+	// NVIDIA is the host's NVIDIA driver; nil is the host's own.
+	NVIDIA *nvidia.Host
 	// DNS are the servers a container resolves through (Docker's resolver
 	// forwards to them), public ones: the host's firewall drops what a
 	// guest sends to a private address, the host's own resolver's among
@@ -123,6 +126,9 @@ var _ driver.Containers = (*Driver)(nil)
 func New(ctx context.Context, cfg Config) (*Driver, error) {
 	if cfg.StopTimeout == 0 {
 		cfg.StopTimeout = 10 * time.Second
+	}
+	if cfg.NVIDIA == nil {
+		cfg.NVIDIA = &nvidia.Host{}
 	}
 	if _, err := os.Stat(cfg.GuestBinary); err != nil {
 		return nil, fmt.Errorf("tower-guest: %w", err)
@@ -179,6 +185,8 @@ type spec struct {
 	// tailscaled as.
 	Tailnet *driver.ContainerTailnet `json:"tailnet,omitempty"`
 	User    string                   `json:"user,omitempty"`
+	// GPU says it has the host's GPUs.
+	GPU bool `json:"gpu,omitempty"`
 }
 
 // user is the user its processes run as: the image's.
@@ -262,11 +270,11 @@ func (d *Driver) Create(ctx context.Context, cs driver.ContainerSpec) error {
 
 // create is Create, d.mu held.
 func (d *Driver) create(ctx context.Context, cs driver.ContainerSpec) error {
-	want := spec{Disk: cs.Disk, Network: cs.Network, Alias: cs.Alias, CPUs: cs.CPUs, Memory: cs.Memory, Image: cs.Image, Tailnet: cs.Tailnet}
+	want := spec{Disk: cs.Disk, Network: cs.Network, Alias: cs.Alias, CPUs: cs.CPUs, Memory: cs.Memory, Image: cs.Image, Tailnet: cs.Tailnet, GPU: cs.GPU}
 	if cur, err := d.cli.ContainerInspect(ctx, cs.Name, client.ContainerInspectOptions{}); err == nil {
 		have, ours := specOf(cur.Container.Config.Labels)
 		if !ours || have.Image != want.Image || have.Disk != want.Disk || have.Network != want.Network || have.Alias != want.Alias ||
-			(have.Tailnet == nil) != (want.Tailnet == nil) {
+			(have.Tailnet == nil) != (want.Tailnet == nil) || have.GPU != want.GPU {
 			return fmt.Errorf("container %s is there, made otherwise: %w", cs.Name, driver.ErrConflict)
 		}
 		return nil
@@ -293,6 +301,10 @@ func (d *Driver) create(ctx context.Context, cs driver.ContainerSpec) error {
 	}
 	if cs.Tailnet != nil && (d.cfg.Tailscaled == "" || d.cfg.Tailscale == "") {
 		return fmt.Errorf("container %s joins a tailnet, and this host has no tailscale (hostd's --tailscaled and --tailscale): %w", cs.Name, driver.ErrStartFailed)
+	}
+	vulkanManifest, err := d.graphicsManifest(cs.Name, cs.GPU)
+	if err != nil {
+		return err
 	}
 	// The image's own entrypoint and command run under init.
 	var argv []string
@@ -340,10 +352,7 @@ func (d *Driver) create(ctx context.Context, cs driver.ContainerSpec) error {
 		// command as its user without NET_ADMIN.
 		cfg.User = "0"
 	}
-	// Over the image's, as docker run -e gives them: each value as it is.
-	for _, k := range slices.Sorted(maps.Keys(cs.Env)) {
-		cfg.Env = append(cfg.Env, k+"="+cs.Env[k])
-	}
+	cfg.Env = containerEnv(cs)
 	if cs.Tailnet != nil {
 		for _, dir := range []string{d.tailnetDir(cs.Name), d.tailnetControl(cs.Name)} {
 			if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -351,7 +360,7 @@ func (d *Driver) create(ctx context.Context, cs driver.ContainerSpec) error {
 			}
 		}
 	}
-	host := d.hostConfig(cs, netName, procs)
+	host := d.hostConfig(cs, netName, procs, vulkanManifest)
 	endpoint := &network.EndpointSettings{}
 	if cs.Alias != "" && netName != DefaultNetwork {
 		endpoint.Aliases = []string{cs.Alias}
@@ -366,10 +375,41 @@ func (d *Driver) create(ctx context.Context, cs driver.ContainerSpec) error {
 	return err
 }
 
+// containerEnv is a container's environment over its image's, as docker run
+// -e gives it, each value as it is; for one given the GPUs, with the parts
+// of their driver it gets.
+func containerEnv(cs driver.ContainerSpec) []string {
+	env := map[string]string{}
+	maps.Copy(env, cs.Env)
+	if cs.GPU {
+		env["NVIDIA_DRIVER_CAPABILITIES"] = nvidia.Capabilities
+	}
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(env)) {
+		out = append(out, k+"="+env[k])
+	}
+	return out
+}
+
+// graphicsManifest is the host's Vulkan manifest, for a container given the
+// GPUs, with the EGL one written; "" for any other. A host without NVIDIA's
+// Vulkan driver cannot make the container.
+func (d *Driver) graphicsManifest(name string, gpu bool) (string, error) {
+	if !gpu {
+		return "", nil
+	}
+	m := d.cfg.NVIDIA.VulkanManifest()
+	if m == "" {
+		return "", fmt.Errorf("container %s is given the host's GPUs, and this host has no Vulkan driver of NVIDIA's: %w", name, driver.ErrStartFailed)
+	}
+	return m, d.writeEGLManifest()
+}
+
 // hostConfig is how Docker is to run a container of cs on netName, its
 // processes kept in procs: a TUN device, NET_ADMIN and tailscale for one
-// that joins a tailnet alone.
-func (d *Driver) hostConfig(cs driver.ContainerSpec, netName, procs string) *container.HostConfig {
+// that joins a tailnet alone, and the GPUs, with the host's Vulkan manifest
+// at vulkanManifest, for one given them alone.
+func (d *Driver) hostConfig(cs driver.ContainerSpec, netName, procs, vulkanManifest string) *container.HostConfig {
 	host := &container.HostConfig{
 		Mounts: []mount.Mount{
 			{Type: mount.TypeBind, Source: cs.Disk, Target: Workspace},
@@ -390,6 +430,15 @@ func (d *Driver) hostConfig(cs driver.ContainerSpec, netName, procs string) *con
 		Resources:     container.Resources{NanoCPUs: int64(cs.CPUs) * nanoCPU, Memory: int64(cs.Memory), PidsLimit: ptr(int64(BoxPidsLimit))},
 		NetworkMode:   container.NetworkMode(netName),
 		DNS:           d.cfg.DNS,
+		ShmSize:       driver.ShmSize,
+	}
+	if cs.GPU {
+		// What docker run --gpus all asks for.
+		host.DeviceRequests = []container.DeviceRequest{{Driver: "nvidia", Count: -1, Capabilities: [][]string{{"gpu"}}}}
+		host.Mounts = append(host.Mounts,
+			mount.Mount{Type: mount.TypeBind, Source: vulkanManifest, Target: nvidia.ContainerVulkanManifest, ReadOnly: true},
+			mount.Mount{Type: mount.TypeBind, Source: d.eglManifest(), Target: nvidia.ContainerEGLManifest, ReadOnly: true},
+		)
 	}
 	if cs.Tailnet != nil {
 		// tailscaled's TUN device and NET_ADMIN, which init drops for all
@@ -404,6 +453,30 @@ func (d *Driver) hostConfig(cs driver.ContainerSpec, netName, procs string) *con
 		)
 	}
 	return host
+}
+
+// eglManifest is where the driver keeps the EGL manifest bound into each
+// container given the GPUs.
+func (d *Driver) eglManifest() string { return filepath.Join(d.cfg.StateDir, "gpu", "10_nvidia.json") }
+
+// writeEGLManifest writes it if it is not there as it should be, whole or
+// not at all: a box's own processes read it, as any user.
+func (d *Driver) writeEGLManifest() error {
+	p := d.eglManifest()
+	if b, err := os.ReadFile(p); err == nil && string(b) == nvidia.EGLManifest {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return err
+	}
+	next := p + ".next"
+	if err := os.WriteFile(next, []byte(nvidia.EGLManifest), 0o600); err != nil {
+		return err
+	}
+	if err := os.Chmod(next, 0o644); err != nil { //nolint:gosec // Read in the boxes by any user, past hostd's umask.
+		return err
+	}
+	return os.Rename(next, p)
 }
 
 // homeSet reports whether a container's environment sets HOME, its
@@ -497,6 +570,7 @@ func (d *Driver) guestOf(c container.InspectResponse, s spec) driver.Guest {
 		GuestSpec: driver.GuestSpec{Name: name, Disk: s.Disk, Network: s.Network, Alias: s.Alias, CPUs: cpus, Memory: memory, Labels: hostdLabels(c.Config.Labels)},
 		Image:     s.Image,
 		Tailnet:   d.tailnetOf(name, s),
+		GPU:       s.GPU,
 	}
 	g.Created, _ = time.Parse(time.RFC3339Nano, c.Created)
 	if c.State != nil && c.State.Running {
@@ -552,6 +626,9 @@ func (d *Driver) Start(ctx context.Context, name string) error {
 	}
 	if c.State != nil && c.State.Running {
 		return nil
+	}
+	if s.GPU && !d.cfg.NVIDIA.Present() {
+		return fmt.Errorf("container %s is given the host's GPUs, and NVIDIA's driver has none now, as while one is lent to a VM: %w", name, driver.ErrStartFailed)
 	}
 	if _, err := d.cli.ContainerStart(ctx, name, client.ContainerStartOptions{}); err != nil {
 		return fmt.Errorf("starting container %s: %w: %w", name, err, driver.ErrStartFailed)
@@ -1219,8 +1296,12 @@ func (d *Driver) SetTailnet(ctx context.Context, name string, t *driver.Containe
 	if t != nil && d.tailnetOf(name, s) == nil && (d.cfg.Tailscaled == "" || d.cfg.Tailscale == "") {
 		return fmt.Errorf("container %s joins a tailnet, and this host has no tailscale (hostd's --tailscaled and --tailscale): %w", name, driver.ErrStartFailed)
 	}
+	// Before the container is removed to be made again.
+	if _, err := d.graphicsManifest(name, s.GPU); err != nil {
+		return err
+	}
 	g := d.guestOf(c, s)
-	cs := driver.ContainerSpec{GuestSpec: g.GuestSpec, Image: s.Image, Env: map[string]string{}, Tailnet: t}
+	cs := driver.ContainerSpec{GuestSpec: g.GuestSpec, Image: s.Image, Env: map[string]string{}, Tailnet: t, GPU: s.GPU}
 	cs.Labels = hostdLabels(c.Config.Labels)
 	// Its Config.Env holds the image's environment and its spec's: given
 	// again whole, each value as it was.

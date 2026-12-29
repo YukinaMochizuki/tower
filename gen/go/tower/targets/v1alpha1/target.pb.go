@@ -1025,6 +1025,70 @@ func (x *TargetStatus) GetBaseImagesKnown() bool {
 	return false
 }
 
+// GPU is one GPU of a target's host.
+type GPU struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Its name, such as "NVIDIA GeForce RTX 3050 Ti Laptop GPU".
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Its memory, as a quantity; empty when it does not say.
+	Memory string `protobuf:"bytes,2,opt,name=memory,proto3" json:"memory,omitempty"`
+	// The version of its driver.
+	DriverVersion string `protobuf:"bytes,3,opt,name=driver_version,json=driverVersion,proto3" json:"driver_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GPU) Reset() {
+	*x = GPU{}
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GPU) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GPU) ProtoMessage() {}
+
+func (x *GPU) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GPU.ProtoReflect.Descriptor instead.
+func (*GPU) Descriptor() ([]byte, []int) {
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GPU) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GPU) GetMemory() string {
+	if x != nil {
+		return x.Memory
+	}
+	return ""
+}
+
+func (x *GPU) GetDriverVersion() string {
+	if x != nil {
+		return x.DriverVersion
+	}
+	return ""
+}
+
 // OfferedBaseImage is one base image a target has, or is making.
 type OfferedBaseImage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1048,7 +1112,7 @@ type OfferedBaseImage struct {
 
 func (x *OfferedBaseImage) Reset() {
 	*x = OfferedBaseImage{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[8]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1060,7 +1124,7 @@ func (x *OfferedBaseImage) String() string {
 func (*OfferedBaseImage) ProtoMessage() {}
 
 func (x *OfferedBaseImage) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[8]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1073,7 +1137,7 @@ func (x *OfferedBaseImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferedBaseImage.ProtoReflect.Descriptor instead.
 func (*OfferedBaseImage) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{8}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *OfferedBaseImage) GetName() string {
@@ -1129,7 +1193,7 @@ type BoostUsage struct {
 
 func (x *BoostUsage) Reset() {
 	*x = BoostUsage{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[9]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1205,7 @@ func (x *BoostUsage) String() string {
 func (*BoostUsage) ProtoMessage() {}
 
 func (x *BoostUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[9]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1218,7 @@ func (x *BoostUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoostUsage.ProtoReflect.Descriptor instead.
 func (*BoostUsage) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{9}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *BoostUsage) GetHeld() *BoostSize {
@@ -1208,13 +1272,19 @@ type Capacity struct {
 	// this room is never less than memory_free.
 	MemoryCeilingTotal string `protobuf:"bytes,7,opt,name=memory_ceiling_total,json=memoryCeilingTotal,proto3" json:"memory_ceiling_total,omitempty"`
 	MemoryCeilingFree  string `protobuf:"bytes,8,opt,name=memory_ceiling_free,json=memoryCeilingFree,proto3" json:"memory_ceiling_free,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The GPUs a box on the target may be given (BoxSpec.gpu), as its hostd
+	// last found them; empty when it has none a box could use, which a fact
+	// "gpu" then says why of, and on a hangar target. They are here, which
+	// hostd writes whole, so one from before them that reports later leaves
+	// none (docs/decisions/box-gpu.md).
+	Gpus          []*GPU `protobuf:"bytes,9,rep,name=gpus,proto3" json:"gpus,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Capacity) Reset() {
 	*x = Capacity{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[10]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1226,7 +1296,7 @@ func (x *Capacity) String() string {
 func (*Capacity) ProtoMessage() {}
 
 func (x *Capacity) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[10]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1239,7 +1309,7 @@ func (x *Capacity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Capacity.ProtoReflect.Descriptor instead.
 func (*Capacity) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{10}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Capacity) GetDiskTotal() string {
@@ -1298,6 +1368,13 @@ func (x *Capacity) GetMemoryCeilingFree() string {
 	return ""
 }
 
+func (x *Capacity) GetGpus() []*GPU {
+	if x != nil {
+		return x.Gpus
+	}
+	return nil
+}
+
 // Usage is what holds the target's disk, by what it is for.
 type Usage struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -1317,7 +1394,7 @@ type Usage struct {
 
 func (x *Usage) Reset() {
 	*x = Usage{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[11]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1329,7 +1406,7 @@ func (x *Usage) String() string {
 func (*Usage) ProtoMessage() {}
 
 func (x *Usage) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[11]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1342,7 +1419,7 @@ func (x *Usage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Usage.ProtoReflect.Descriptor instead.
 func (*Usage) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{11}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Usage) GetGoldens() string {
@@ -1399,7 +1476,7 @@ type Counts struct {
 
 func (x *Counts) Reset() {
 	*x = Counts{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[12]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1411,7 +1488,7 @@ func (x *Counts) String() string {
 func (*Counts) ProtoMessage() {}
 
 func (x *Counts) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[12]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1424,7 +1501,7 @@ func (x *Counts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Counts.ProtoReflect.Descriptor instead.
 func (*Counts) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{12}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Counts) GetInstances() map[string]int32 {
@@ -1452,7 +1529,7 @@ type Fact struct {
 
 func (x *Fact) Reset() {
 	*x = Fact{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[13]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1464,7 +1541,7 @@ func (x *Fact) String() string {
 func (*Fact) ProtoMessage() {}
 
 func (x *Fact) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[13]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1477,7 +1554,7 @@ func (x *Fact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Fact.ProtoReflect.Descriptor instead.
 func (*Fact) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{13}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Fact) GetName() string {
@@ -1503,7 +1580,7 @@ type GetTargetRequest struct {
 
 func (x *GetTargetRequest) Reset() {
 	*x = GetTargetRequest{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[14]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1515,7 +1592,7 @@ func (x *GetTargetRequest) String() string {
 func (*GetTargetRequest) ProtoMessage() {}
 
 func (x *GetTargetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[14]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1528,7 +1605,7 @@ func (x *GetTargetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTargetRequest.ProtoReflect.Descriptor instead.
 func (*GetTargetRequest) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{14}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetTargetRequest) GetName() string {
@@ -1547,7 +1624,7 @@ type GetTargetResponse struct {
 
 func (x *GetTargetResponse) Reset() {
 	*x = GetTargetResponse{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[15]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1559,7 +1636,7 @@ func (x *GetTargetResponse) String() string {
 func (*GetTargetResponse) ProtoMessage() {}
 
 func (x *GetTargetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[15]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1572,7 +1649,7 @@ func (x *GetTargetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTargetResponse.ProtoReflect.Descriptor instead.
 func (*GetTargetResponse) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{15}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetTargetResponse) GetTarget() *Target {
@@ -1593,7 +1670,7 @@ type ListTargetsRequest struct {
 
 func (x *ListTargetsRequest) Reset() {
 	*x = ListTargetsRequest{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[16]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1605,7 +1682,7 @@ func (x *ListTargetsRequest) String() string {
 func (*ListTargetsRequest) ProtoMessage() {}
 
 func (x *ListTargetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[16]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1618,7 +1695,7 @@ func (x *ListTargetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTargetsRequest.ProtoReflect.Descriptor instead.
 func (*ListTargetsRequest) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{16}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListTargetsRequest) GetLabelSelector() string {
@@ -1653,7 +1730,7 @@ type ListTargetsResponse struct {
 
 func (x *ListTargetsResponse) Reset() {
 	*x = ListTargetsResponse{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[17]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1665,7 +1742,7 @@ func (x *ListTargetsResponse) String() string {
 func (*ListTargetsResponse) ProtoMessage() {}
 
 func (x *ListTargetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[17]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1678,7 +1755,7 @@ func (x *ListTargetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTargetsResponse.ProtoReflect.Descriptor instead.
 func (*ListTargetsResponse) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{17}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListTargetsResponse) GetItems() []*Target {
@@ -1712,7 +1789,7 @@ type WatchTargetsRequest struct {
 
 func (x *WatchTargetsRequest) Reset() {
 	*x = WatchTargetsRequest{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[18]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1724,7 +1801,7 @@ func (x *WatchTargetsRequest) String() string {
 func (*WatchTargetsRequest) ProtoMessage() {}
 
 func (x *WatchTargetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[18]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1737,7 +1814,7 @@ func (x *WatchTargetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchTargetsRequest.ProtoReflect.Descriptor instead.
 func (*WatchTargetsRequest) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{18}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WatchTargetsRequest) GetLabelSelector() string {
@@ -1765,7 +1842,7 @@ type WatchTargetsResponse struct {
 
 func (x *WatchTargetsResponse) Reset() {
 	*x = WatchTargetsResponse{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[19]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1777,7 +1854,7 @@ func (x *WatchTargetsResponse) String() string {
 func (*WatchTargetsResponse) ProtoMessage() {}
 
 func (x *WatchTargetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[19]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1790,7 +1867,7 @@ func (x *WatchTargetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchTargetsResponse.ProtoReflect.Descriptor instead.
 func (*WatchTargetsResponse) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{19}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *WatchTargetsResponse) GetType() v1.EventType {
@@ -1825,7 +1902,7 @@ type ApplyTargetRequest struct {
 
 func (x *ApplyTargetRequest) Reset() {
 	*x = ApplyTargetRequest{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[20]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1837,7 +1914,7 @@ func (x *ApplyTargetRequest) String() string {
 func (*ApplyTargetRequest) ProtoMessage() {}
 
 func (x *ApplyTargetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[20]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1850,7 +1927,7 @@ func (x *ApplyTargetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyTargetRequest.ProtoReflect.Descriptor instead.
 func (*ApplyTargetRequest) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{20}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ApplyTargetRequest) GetTarget() *Target {
@@ -1878,7 +1955,7 @@ type ApplyTargetResponse struct {
 
 func (x *ApplyTargetResponse) Reset() {
 	*x = ApplyTargetResponse{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[21]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1890,7 +1967,7 @@ func (x *ApplyTargetResponse) String() string {
 func (*ApplyTargetResponse) ProtoMessage() {}
 
 func (x *ApplyTargetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[21]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1903,7 +1980,7 @@ func (x *ApplyTargetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyTargetResponse.ProtoReflect.Descriptor instead.
 func (*ApplyTargetResponse) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{21}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ApplyTargetResponse) GetTarget() *Target {
@@ -1937,7 +2014,7 @@ type DeleteTargetRequest struct {
 
 func (x *DeleteTargetRequest) Reset() {
 	*x = DeleteTargetRequest{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[22]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1949,7 +2026,7 @@ func (x *DeleteTargetRequest) String() string {
 func (*DeleteTargetRequest) ProtoMessage() {}
 
 func (x *DeleteTargetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[22]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1962,7 +2039,7 @@ func (x *DeleteTargetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTargetRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTargetRequest) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{22}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DeleteTargetRequest) GetName() string {
@@ -1988,7 +2065,7 @@ type DeleteTargetResponse struct {
 
 func (x *DeleteTargetResponse) Reset() {
 	*x = DeleteTargetResponse{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[23]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2000,7 +2077,7 @@ func (x *DeleteTargetResponse) String() string {
 func (*DeleteTargetResponse) ProtoMessage() {}
 
 func (x *DeleteTargetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[23]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2013,7 +2090,7 @@ func (x *DeleteTargetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTargetResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTargetResponse) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{23}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DeleteTargetResponse) GetTarget() *Target {
@@ -2034,7 +2111,7 @@ type UpdateTargetStatusRequest struct {
 
 func (x *UpdateTargetStatusRequest) Reset() {
 	*x = UpdateTargetStatusRequest{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[24]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2046,7 +2123,7 @@ func (x *UpdateTargetStatusRequest) String() string {
 func (*UpdateTargetStatusRequest) ProtoMessage() {}
 
 func (x *UpdateTargetStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[24]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2059,7 +2136,7 @@ func (x *UpdateTargetStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTargetStatusRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTargetStatusRequest) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{24}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UpdateTargetStatusRequest) GetName() string {
@@ -2092,7 +2169,7 @@ type UpdateTargetStatusResponse struct {
 
 func (x *UpdateTargetStatusResponse) Reset() {
 	*x = UpdateTargetStatusResponse{}
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[25]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2104,7 +2181,7 @@ func (x *UpdateTargetStatusResponse) String() string {
 func (*UpdateTargetStatusResponse) ProtoMessage() {}
 
 func (x *UpdateTargetStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[25]
+	mi := &file_tower_targets_v1alpha1_target_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2117,7 +2194,7 @@ func (x *UpdateTargetStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTargetStatusResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTargetStatusResponse) Descriptor() ([]byte, []int) {
-	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{25}
+	return file_tower_targets_v1alpha1_target_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *UpdateTargetStatusResponse) GetTarget() *Target {
@@ -2223,7 +2300,11 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x06boosts\x18\v \x01(\v2\".tower.targets.v1alpha1.BoostUsageR\x06boosts\x12I\n" +
 	"\vbase_images\x18\f \x03(\v2(.tower.targets.v1alpha1.OfferedBaseImageR\n" +
 	"baseImages\x12*\n" +
-	"\x11base_images_known\x18\r \x01(\bR\x0fbaseImagesKnown\"p\n" +
+	"\x11base_images_known\x18\r \x01(\bR\x0fbaseImagesKnown\"X\n" +
+	"\x03GPU\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06memory\x18\x02 \x01(\tR\x06memory\x12%\n" +
+	"\x0edriver_version\x18\x03 \x01(\tR\rdriverVersion\"p\n" +
 	"\x10OfferedBaseImage\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06digest\x18\x02 \x01(\tR\x06digest\x12\x16\n" +
@@ -2234,7 +2315,7 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x04held\x18\x01 \x01(\v2!.tower.targets.v1alpha1.BoostSizeR\x04held\x129\n" +
 	"\x06budget\x18\x02 \x01(\v2!.tower.targets.v1alpha1.BoostSizeR\x06budget\x12\x16\n" +
 	"\x06queued\x18\x03 \x01(\x05R\x06queued\x12$\n" +
-	"\x0ememory_in_full\x18\x04 \x01(\tR\fmemoryInFull\"\x9b\x02\n" +
+	"\x0ememory_in_full\x18\x04 \x01(\tR\fmemoryInFull\"\xcc\x02\n" +
 	"\bCapacity\x12\x1d\n" +
 	"\n" +
 	"disk_total\x18\x01 \x01(\tR\tdiskTotal\x12\x1b\n" +
@@ -2245,7 +2326,8 @@ const file_tower_targets_v1alpha1_target_proto_rawDesc = "" +
 	"\x04cpus\x18\x05 \x01(\x05R\x04cpus\x12\x19\n" +
 	"\bcpu_free\x18\x06 \x01(\tR\acpuFree\x120\n" +
 	"\x14memory_ceiling_total\x18\a \x01(\tR\x12memoryCeilingTotal\x12.\n" +
-	"\x13memory_ceiling_free\x18\b \x01(\tR\x11memoryCeilingFree\"\x9f\x01\n" +
+	"\x13memory_ceiling_free\x18\b \x01(\tR\x11memoryCeilingFree\x12/\n" +
+	"\x04gpus\x18\t \x03(\v2\x1b.tower.targets.v1alpha1.GPUR\x04gpus\"\x9f\x01\n" +
 	"\x05Usage\x12\x18\n" +
 	"\agoldens\x18\x01 \x01(\tR\agoldens\x12\x1c\n" +
 	"\tinstances\x18\x02 \x01(\tR\tinstances\x12\x18\n" +
@@ -2324,7 +2406,7 @@ func file_tower_targets_v1alpha1_target_proto_rawDescGZIP() []byte {
 	return file_tower_targets_v1alpha1_target_proto_rawDescData
 }
 
-var file_tower_targets_v1alpha1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_tower_targets_v1alpha1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_tower_targets_v1alpha1_target_proto_goTypes = []any{
 	(*Target)(nil),                     // 0: tower.targets.v1alpha1.Target
 	(*TargetSpec)(nil),                 // 1: tower.targets.v1alpha1.TargetSpec
@@ -2334,87 +2416,89 @@ var file_tower_targets_v1alpha1_target_proto_goTypes = []any{
 	(*BoostSize)(nil),                  // 5: tower.targets.v1alpha1.BoostSize
 	(*TimeWindow)(nil),                 // 6: tower.targets.v1alpha1.TimeWindow
 	(*TargetStatus)(nil),               // 7: tower.targets.v1alpha1.TargetStatus
-	(*OfferedBaseImage)(nil),           // 8: tower.targets.v1alpha1.OfferedBaseImage
-	(*BoostUsage)(nil),                 // 9: tower.targets.v1alpha1.BoostUsage
-	(*Capacity)(nil),                   // 10: tower.targets.v1alpha1.Capacity
-	(*Usage)(nil),                      // 11: tower.targets.v1alpha1.Usage
-	(*Counts)(nil),                     // 12: tower.targets.v1alpha1.Counts
-	(*Fact)(nil),                       // 13: tower.targets.v1alpha1.Fact
-	(*GetTargetRequest)(nil),           // 14: tower.targets.v1alpha1.GetTargetRequest
-	(*GetTargetResponse)(nil),          // 15: tower.targets.v1alpha1.GetTargetResponse
-	(*ListTargetsRequest)(nil),         // 16: tower.targets.v1alpha1.ListTargetsRequest
-	(*ListTargetsResponse)(nil),        // 17: tower.targets.v1alpha1.ListTargetsResponse
-	(*WatchTargetsRequest)(nil),        // 18: tower.targets.v1alpha1.WatchTargetsRequest
-	(*WatchTargetsResponse)(nil),       // 19: tower.targets.v1alpha1.WatchTargetsResponse
-	(*ApplyTargetRequest)(nil),         // 20: tower.targets.v1alpha1.ApplyTargetRequest
-	(*ApplyTargetResponse)(nil),        // 21: tower.targets.v1alpha1.ApplyTargetResponse
-	(*DeleteTargetRequest)(nil),        // 22: tower.targets.v1alpha1.DeleteTargetRequest
-	(*DeleteTargetResponse)(nil),       // 23: tower.targets.v1alpha1.DeleteTargetResponse
-	(*UpdateTargetStatusRequest)(nil),  // 24: tower.targets.v1alpha1.UpdateTargetStatusRequest
-	(*UpdateTargetStatusResponse)(nil), // 25: tower.targets.v1alpha1.UpdateTargetStatusResponse
-	nil,                                // 26: tower.targets.v1alpha1.HangarTarget.BaseImagesEntry
-	nil,                                // 27: tower.targets.v1alpha1.Counts.InstancesEntry
-	(*v1.ObjectMeta)(nil),              // 28: tower.meta.v1.ObjectMeta
-	(*durationpb.Duration)(nil),        // 29: google.protobuf.Duration
-	(*v1.Condition)(nil),               // 30: tower.meta.v1.Condition
-	(*timestamppb.Timestamp)(nil),      // 31: google.protobuf.Timestamp
-	(v1.EventType)(0),                  // 32: tower.meta.v1.EventType
+	(*GPU)(nil),                        // 8: tower.targets.v1alpha1.GPU
+	(*OfferedBaseImage)(nil),           // 9: tower.targets.v1alpha1.OfferedBaseImage
+	(*BoostUsage)(nil),                 // 10: tower.targets.v1alpha1.BoostUsage
+	(*Capacity)(nil),                   // 11: tower.targets.v1alpha1.Capacity
+	(*Usage)(nil),                      // 12: tower.targets.v1alpha1.Usage
+	(*Counts)(nil),                     // 13: tower.targets.v1alpha1.Counts
+	(*Fact)(nil),                       // 14: tower.targets.v1alpha1.Fact
+	(*GetTargetRequest)(nil),           // 15: tower.targets.v1alpha1.GetTargetRequest
+	(*GetTargetResponse)(nil),          // 16: tower.targets.v1alpha1.GetTargetResponse
+	(*ListTargetsRequest)(nil),         // 17: tower.targets.v1alpha1.ListTargetsRequest
+	(*ListTargetsResponse)(nil),        // 18: tower.targets.v1alpha1.ListTargetsResponse
+	(*WatchTargetsRequest)(nil),        // 19: tower.targets.v1alpha1.WatchTargetsRequest
+	(*WatchTargetsResponse)(nil),       // 20: tower.targets.v1alpha1.WatchTargetsResponse
+	(*ApplyTargetRequest)(nil),         // 21: tower.targets.v1alpha1.ApplyTargetRequest
+	(*ApplyTargetResponse)(nil),        // 22: tower.targets.v1alpha1.ApplyTargetResponse
+	(*DeleteTargetRequest)(nil),        // 23: tower.targets.v1alpha1.DeleteTargetRequest
+	(*DeleteTargetResponse)(nil),       // 24: tower.targets.v1alpha1.DeleteTargetResponse
+	(*UpdateTargetStatusRequest)(nil),  // 25: tower.targets.v1alpha1.UpdateTargetStatusRequest
+	(*UpdateTargetStatusResponse)(nil), // 26: tower.targets.v1alpha1.UpdateTargetStatusResponse
+	nil,                                // 27: tower.targets.v1alpha1.HangarTarget.BaseImagesEntry
+	nil,                                // 28: tower.targets.v1alpha1.Counts.InstancesEntry
+	(*v1.ObjectMeta)(nil),              // 29: tower.meta.v1.ObjectMeta
+	(*durationpb.Duration)(nil),        // 30: google.protobuf.Duration
+	(*v1.Condition)(nil),               // 31: tower.meta.v1.Condition
+	(*timestamppb.Timestamp)(nil),      // 32: google.protobuf.Timestamp
+	(v1.EventType)(0),                  // 33: tower.meta.v1.EventType
 }
 var file_tower_targets_v1alpha1_target_proto_depIdxs = []int32{
-	28, // 0: tower.targets.v1alpha1.Target.metadata:type_name -> tower.meta.v1.ObjectMeta
+	29, // 0: tower.targets.v1alpha1.Target.metadata:type_name -> tower.meta.v1.ObjectMeta
 	1,  // 1: tower.targets.v1alpha1.Target.spec:type_name -> tower.targets.v1alpha1.TargetSpec
 	7,  // 2: tower.targets.v1alpha1.Target.status:type_name -> tower.targets.v1alpha1.TargetStatus
 	2,  // 3: tower.targets.v1alpha1.TargetSpec.hangar:type_name -> tower.targets.v1alpha1.HangarTarget
 	3,  // 4: tower.targets.v1alpha1.TargetSpec.hostd:type_name -> tower.targets.v1alpha1.HostdTarget
 	4,  // 5: tower.targets.v1alpha1.TargetSpec.settings:type_name -> tower.targets.v1alpha1.TargetSettings
-	26, // 6: tower.targets.v1alpha1.HangarTarget.base_images:type_name -> tower.targets.v1alpha1.HangarTarget.BaseImagesEntry
-	29, // 7: tower.targets.v1alpha1.TargetSettings.idle_stop_after:type_name -> google.protobuf.Duration
-	29, // 8: tower.targets.v1alpha1.TargetSettings.warm_window:type_name -> google.protobuf.Duration
-	29, // 9: tower.targets.v1alpha1.TargetSettings.warm_max_age:type_name -> google.protobuf.Duration
-	29, // 10: tower.targets.v1alpha1.TargetSettings.warm_settle:type_name -> google.protobuf.Duration
+	27, // 6: tower.targets.v1alpha1.HangarTarget.base_images:type_name -> tower.targets.v1alpha1.HangarTarget.BaseImagesEntry
+	30, // 7: tower.targets.v1alpha1.TargetSettings.idle_stop_after:type_name -> google.protobuf.Duration
+	30, // 8: tower.targets.v1alpha1.TargetSettings.warm_window:type_name -> google.protobuf.Duration
+	30, // 9: tower.targets.v1alpha1.TargetSettings.warm_max_age:type_name -> google.protobuf.Duration
+	30, // 10: tower.targets.v1alpha1.TargetSettings.warm_settle:type_name -> google.protobuf.Duration
 	6,  // 11: tower.targets.v1alpha1.TargetSettings.warm_off_peak:type_name -> tower.targets.v1alpha1.TimeWindow
 	5,  // 12: tower.targets.v1alpha1.TargetSettings.boost_resources:type_name -> tower.targets.v1alpha1.BoostSize
 	5,  // 13: tower.targets.v1alpha1.TargetSettings.boost_max:type_name -> tower.targets.v1alpha1.BoostSize
 	5,  // 14: tower.targets.v1alpha1.TargetSettings.boost_budget:type_name -> tower.targets.v1alpha1.BoostSize
-	29, // 15: tower.targets.v1alpha1.TargetSettings.boost_idle:type_name -> google.protobuf.Duration
-	29, // 16: tower.targets.v1alpha1.TargetSettings.boost_start_timeout:type_name -> google.protobuf.Duration
-	30, // 17: tower.targets.v1alpha1.TargetStatus.conditions:type_name -> tower.meta.v1.Condition
-	31, // 18: tower.targets.v1alpha1.TargetStatus.last_report_time:type_name -> google.protobuf.Timestamp
-	10, // 19: tower.targets.v1alpha1.TargetStatus.capacity:type_name -> tower.targets.v1alpha1.Capacity
-	11, // 20: tower.targets.v1alpha1.TargetStatus.usage:type_name -> tower.targets.v1alpha1.Usage
-	12, // 21: tower.targets.v1alpha1.TargetStatus.counts:type_name -> tower.targets.v1alpha1.Counts
-	13, // 22: tower.targets.v1alpha1.TargetStatus.facts:type_name -> tower.targets.v1alpha1.Fact
-	9,  // 23: tower.targets.v1alpha1.TargetStatus.boosts:type_name -> tower.targets.v1alpha1.BoostUsage
-	8,  // 24: tower.targets.v1alpha1.TargetStatus.base_images:type_name -> tower.targets.v1alpha1.OfferedBaseImage
+	30, // 15: tower.targets.v1alpha1.TargetSettings.boost_idle:type_name -> google.protobuf.Duration
+	30, // 16: tower.targets.v1alpha1.TargetSettings.boost_start_timeout:type_name -> google.protobuf.Duration
+	31, // 17: tower.targets.v1alpha1.TargetStatus.conditions:type_name -> tower.meta.v1.Condition
+	32, // 18: tower.targets.v1alpha1.TargetStatus.last_report_time:type_name -> google.protobuf.Timestamp
+	11, // 19: tower.targets.v1alpha1.TargetStatus.capacity:type_name -> tower.targets.v1alpha1.Capacity
+	12, // 20: tower.targets.v1alpha1.TargetStatus.usage:type_name -> tower.targets.v1alpha1.Usage
+	13, // 21: tower.targets.v1alpha1.TargetStatus.counts:type_name -> tower.targets.v1alpha1.Counts
+	14, // 22: tower.targets.v1alpha1.TargetStatus.facts:type_name -> tower.targets.v1alpha1.Fact
+	10, // 23: tower.targets.v1alpha1.TargetStatus.boosts:type_name -> tower.targets.v1alpha1.BoostUsage
+	9,  // 24: tower.targets.v1alpha1.TargetStatus.base_images:type_name -> tower.targets.v1alpha1.OfferedBaseImage
 	5,  // 25: tower.targets.v1alpha1.BoostUsage.held:type_name -> tower.targets.v1alpha1.BoostSize
 	5,  // 26: tower.targets.v1alpha1.BoostUsage.budget:type_name -> tower.targets.v1alpha1.BoostSize
-	27, // 27: tower.targets.v1alpha1.Counts.instances:type_name -> tower.targets.v1alpha1.Counts.InstancesEntry
-	0,  // 28: tower.targets.v1alpha1.GetTargetResponse.target:type_name -> tower.targets.v1alpha1.Target
-	0,  // 29: tower.targets.v1alpha1.ListTargetsResponse.items:type_name -> tower.targets.v1alpha1.Target
-	32, // 30: tower.targets.v1alpha1.WatchTargetsResponse.type:type_name -> tower.meta.v1.EventType
-	0,  // 31: tower.targets.v1alpha1.WatchTargetsResponse.target:type_name -> tower.targets.v1alpha1.Target
-	0,  // 32: tower.targets.v1alpha1.ApplyTargetRequest.target:type_name -> tower.targets.v1alpha1.Target
-	0,  // 33: tower.targets.v1alpha1.ApplyTargetResponse.target:type_name -> tower.targets.v1alpha1.Target
-	0,  // 34: tower.targets.v1alpha1.DeleteTargetResponse.target:type_name -> tower.targets.v1alpha1.Target
-	7,  // 35: tower.targets.v1alpha1.UpdateTargetStatusRequest.status:type_name -> tower.targets.v1alpha1.TargetStatus
-	0,  // 36: tower.targets.v1alpha1.UpdateTargetStatusResponse.target:type_name -> tower.targets.v1alpha1.Target
-	14, // 37: tower.targets.v1alpha1.TargetService.GetTarget:input_type -> tower.targets.v1alpha1.GetTargetRequest
-	16, // 38: tower.targets.v1alpha1.TargetService.ListTargets:input_type -> tower.targets.v1alpha1.ListTargetsRequest
-	18, // 39: tower.targets.v1alpha1.TargetService.WatchTargets:input_type -> tower.targets.v1alpha1.WatchTargetsRequest
-	20, // 40: tower.targets.v1alpha1.TargetService.ApplyTarget:input_type -> tower.targets.v1alpha1.ApplyTargetRequest
-	22, // 41: tower.targets.v1alpha1.TargetService.DeleteTarget:input_type -> tower.targets.v1alpha1.DeleteTargetRequest
-	24, // 42: tower.targets.v1alpha1.TargetService.UpdateTargetStatus:input_type -> tower.targets.v1alpha1.UpdateTargetStatusRequest
-	15, // 43: tower.targets.v1alpha1.TargetService.GetTarget:output_type -> tower.targets.v1alpha1.GetTargetResponse
-	17, // 44: tower.targets.v1alpha1.TargetService.ListTargets:output_type -> tower.targets.v1alpha1.ListTargetsResponse
-	19, // 45: tower.targets.v1alpha1.TargetService.WatchTargets:output_type -> tower.targets.v1alpha1.WatchTargetsResponse
-	21, // 46: tower.targets.v1alpha1.TargetService.ApplyTarget:output_type -> tower.targets.v1alpha1.ApplyTargetResponse
-	23, // 47: tower.targets.v1alpha1.TargetService.DeleteTarget:output_type -> tower.targets.v1alpha1.DeleteTargetResponse
-	25, // 48: tower.targets.v1alpha1.TargetService.UpdateTargetStatus:output_type -> tower.targets.v1alpha1.UpdateTargetStatusResponse
-	43, // [43:49] is the sub-list for method output_type
-	37, // [37:43] is the sub-list for method input_type
-	37, // [37:37] is the sub-list for extension type_name
-	37, // [37:37] is the sub-list for extension extendee
-	0,  // [0:37] is the sub-list for field type_name
+	8,  // 27: tower.targets.v1alpha1.Capacity.gpus:type_name -> tower.targets.v1alpha1.GPU
+	28, // 28: tower.targets.v1alpha1.Counts.instances:type_name -> tower.targets.v1alpha1.Counts.InstancesEntry
+	0,  // 29: tower.targets.v1alpha1.GetTargetResponse.target:type_name -> tower.targets.v1alpha1.Target
+	0,  // 30: tower.targets.v1alpha1.ListTargetsResponse.items:type_name -> tower.targets.v1alpha1.Target
+	33, // 31: tower.targets.v1alpha1.WatchTargetsResponse.type:type_name -> tower.meta.v1.EventType
+	0,  // 32: tower.targets.v1alpha1.WatchTargetsResponse.target:type_name -> tower.targets.v1alpha1.Target
+	0,  // 33: tower.targets.v1alpha1.ApplyTargetRequest.target:type_name -> tower.targets.v1alpha1.Target
+	0,  // 34: tower.targets.v1alpha1.ApplyTargetResponse.target:type_name -> tower.targets.v1alpha1.Target
+	0,  // 35: tower.targets.v1alpha1.DeleteTargetResponse.target:type_name -> tower.targets.v1alpha1.Target
+	7,  // 36: tower.targets.v1alpha1.UpdateTargetStatusRequest.status:type_name -> tower.targets.v1alpha1.TargetStatus
+	0,  // 37: tower.targets.v1alpha1.UpdateTargetStatusResponse.target:type_name -> tower.targets.v1alpha1.Target
+	15, // 38: tower.targets.v1alpha1.TargetService.GetTarget:input_type -> tower.targets.v1alpha1.GetTargetRequest
+	17, // 39: tower.targets.v1alpha1.TargetService.ListTargets:input_type -> tower.targets.v1alpha1.ListTargetsRequest
+	19, // 40: tower.targets.v1alpha1.TargetService.WatchTargets:input_type -> tower.targets.v1alpha1.WatchTargetsRequest
+	21, // 41: tower.targets.v1alpha1.TargetService.ApplyTarget:input_type -> tower.targets.v1alpha1.ApplyTargetRequest
+	23, // 42: tower.targets.v1alpha1.TargetService.DeleteTarget:input_type -> tower.targets.v1alpha1.DeleteTargetRequest
+	25, // 43: tower.targets.v1alpha1.TargetService.UpdateTargetStatus:input_type -> tower.targets.v1alpha1.UpdateTargetStatusRequest
+	16, // 44: tower.targets.v1alpha1.TargetService.GetTarget:output_type -> tower.targets.v1alpha1.GetTargetResponse
+	18, // 45: tower.targets.v1alpha1.TargetService.ListTargets:output_type -> tower.targets.v1alpha1.ListTargetsResponse
+	20, // 46: tower.targets.v1alpha1.TargetService.WatchTargets:output_type -> tower.targets.v1alpha1.WatchTargetsResponse
+	22, // 47: tower.targets.v1alpha1.TargetService.ApplyTarget:output_type -> tower.targets.v1alpha1.ApplyTargetResponse
+	24, // 48: tower.targets.v1alpha1.TargetService.DeleteTarget:output_type -> tower.targets.v1alpha1.DeleteTargetResponse
+	26, // 49: tower.targets.v1alpha1.TargetService.UpdateTargetStatus:output_type -> tower.targets.v1alpha1.UpdateTargetStatusResponse
+	44, // [44:50] is the sub-list for method output_type
+	38, // [38:44] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_tower_targets_v1alpha1_target_proto_init() }
@@ -2426,15 +2510,15 @@ func file_tower_targets_v1alpha1_target_proto_init() {
 		(*TargetSpec_Hangar)(nil),
 		(*TargetSpec_Hostd)(nil),
 	}
-	file_tower_targets_v1alpha1_target_proto_msgTypes[22].OneofWrappers = []any{}
-	file_tower_targets_v1alpha1_target_proto_msgTypes[24].OneofWrappers = []any{}
+	file_tower_targets_v1alpha1_target_proto_msgTypes[23].OneofWrappers = []any{}
+	file_tower_targets_v1alpha1_target_proto_msgTypes[25].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_targets_v1alpha1_target_proto_rawDesc), len(file_tower_targets_v1alpha1_target_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

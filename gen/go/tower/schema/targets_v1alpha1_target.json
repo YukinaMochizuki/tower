@@ -195,6 +195,13 @@
         "diskTotal": {
           "type": "string"
         },
+        "gpus": {
+          "description": "The GPUs a box on the target may be given (BoxSpec.gpu), as its hostd last found them; empty when it has none a box could use, which a fact \"gpu\" then says why of, and on a hangar target. They are here, which hostd writes whole, so one from before them that reports later leaves none (docs/decisions/box-gpu.md).",
+          "items": {
+            "$ref": "#/$defs/tower.targets.v1alpha1.GPU"
+          },
+          "type": "array"
+        },
         "memoryCeilingFree": {
           "type": "string"
         },
@@ -238,6 +245,25 @@
           "type": "string"
         },
         "value": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tower.targets.v1alpha1.GPU": {
+      "additionalProperties": false,
+      "description": "GPU is one GPU of a target's host.",
+      "properties": {
+        "driverVersion": {
+          "description": "The version of its driver.",
+          "type": "string"
+        },
+        "memory": {
+          "description": "Its memory, as a quantity; empty when it does not say.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name, such as \"NVIDIA GeForce RTX 3050 Ti Laptop GPU\".",
           "type": "string"
         }
       },

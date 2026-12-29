@@ -18,12 +18,15 @@ import (
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/nvidia"
 )
 
 // Host reads the host.
 type Host struct {
 	// Proc and Sys are /proc and /sys, unless set otherwise for a test.
 	Proc, Sys string
+	// NVIDIA is the host's NVIDIA driver; nil finds no GPU.
+	NVIDIA *nvidia.Host
 }
 
 var _ driver.Host = Host{}
@@ -42,6 +45,13 @@ func (h Host) Info(context.Context) (driver.HostInfo, error) {
 		return driver.HostInfo{}, err
 	}
 	return driver.HostInfo{CPUs: runtime.NumCPU(), MemoryTotal: total, MemoryFree: available}, nil
+}
+
+func (h Host) GPUs(ctx context.Context) ([]driver.GPU, error) {
+	if h.NVIDIA == nil {
+		return nil, nil
+	}
+	return h.NVIDIA.GPUs(ctx)
 }
 
 func (h Host) memory() (total, available uint64, err error) {

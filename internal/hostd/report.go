@@ -33,7 +33,7 @@ func (h *Host) getTarget(ctx context.Context) (*targetsv1alpha1.Target, error) {
 }
 
 // Report writes what hostd says of its host into the Target's status:
-// capacity, facts, the disk its images hold (usage.images),
+// capacity, its GPUs among it, facts, the disk its images hold (usage.images),
 // last_report_time, Reporting and ImagesPushed, leaving what tower owns
 // there as it is, its base images among it (internal/apiserver/
 // targetstatus.go).
@@ -65,13 +65,25 @@ func (h *Host) Report(ctx context.Context) error {
 		}
 		facts = append(facts, &targetsv1alpha1.Fact{Name: v.name, Value: s})
 	}
+	found, err := h.d.Host.GPUs(ctx)
+	if err != nil {
+		facts = append(facts, &targetsv1alpha1.Fact{Name: "gpu", Value: "not for boxes: " + err.Error()})
+	}
+	var gpus []*targetsv1alpha1.GPU
+	for _, g := range found {
+		o := &targetsv1alpha1.GPU{Name: g.Name, DriverVersion: g.DriverVersion}
+		if g.Memory > 0 {
+			o.Memory = quantity.FormatMemory(g.Memory)
+		}
+		gpus = append(gpus, o)
+	}
 	imagesHeld, err := h.d.Images.DiskUsage(ctx)
 	if err != nil {
 		return err
 	}
 	capacity := &targetsv1alpha1.Capacity{
 		DiskTotal: quantity.FormatDisk(pool.Size), DiskFree: quantity.FormatDisk(pool.Free),
-		MemoryTotal: quantity.FormatMemory(info.MemoryTotal), MemoryFree: quantity.FormatMemory(info.MemoryFree), Cpus: int32(info.CPUs),
+		MemoryTotal: quantity.FormatMemory(info.MemoryTotal), MemoryFree: quantity.FormatMemory(info.MemoryFree), Cpus: int32(info.CPUs), Gpus: gpus,
 	}
 	for range 10 {
 		t, err := h.getTarget(ctx)

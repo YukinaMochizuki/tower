@@ -141,6 +141,8 @@ type Fake struct {
 	baseReported bool
 	// imagesPushed is what Report says of ImagesPushed, nil for nothing.
 	imagesPushed *bool
+	// gpus are what Report says the target has (SetGPUs).
+	gpus []*targetsv1alpha1.GPU
 	// base are its BaseImages' faults and digests (baseimages.go).
 	base baseFaults
 	// memoryFree is the memory Report says the host has free (SetMemoryFree).
@@ -677,7 +679,7 @@ func (f *Fake) Report(ctx context.Context) error {
 	f.mu.Lock()
 	down, c := f.unavailable, f.c
 	total, free, memoryFree := f.diskTotal, f.free(), f.memoryFree
-	base, baseReported, pushed := f.baseImages, f.baseReported, f.imagesPushed
+	base, baseReported, pushed, gpus := f.baseImages, f.baseReported, f.imagesPushed, f.gpus
 	f.mu.Unlock()
 	if down || c == nil {
 		return nil
@@ -694,7 +696,7 @@ func (f *Fake) Report(ctx context.Context) error {
 		}
 		st.Capacity = &targetsv1alpha1.Capacity{
 			DiskTotal: quantity.FormatDisk(total), DiskFree: quantity.FormatDisk(free),
-			MemoryTotal: "64Gi", MemoryFree: memoryFree, Cpus: 16,
+			MemoryTotal: "64Gi", MemoryFree: memoryFree, Cpus: 16, Gpus: gpus,
 		}
 		st.Facts = []*targetsv1alpha1.Fact{{Name: "provider", Value: "fake"}, {Name: "zfs", Value: "ONLINE"}}
 		if baseReported {
@@ -944,6 +946,9 @@ func (f *Fake) SetBaseImages(images []*targetsv1alpha1.OfferedBaseImage) {
 	defer f.mu.Unlock()
 	f.baseImages, f.baseReported = images, images != nil
 }
+
+// SetGPUs sets the GPUs Report says the target has, as hostd does.
+func (f *Fake) SetGPUs(gpus ...*targetsv1alpha1.GPU) { f.mu.Lock(); f.gpus = gpus; f.mu.Unlock() }
 
 // SetImagesPushed sets whether Report says every image built on the target
 // is in the registry, as hostd does.

@@ -109,6 +109,14 @@ message BoxSpec {
   // box made to take another's place on another target keeps that one's
   // name there while both exist (docs/decisions/placement.md).
   string net_alias = 16 [(tower.meta.v1.field).immutable = true];
+  // Set, gives the box every GPU of its target's host, for graphics and for
+  // computing, shared with whatever else uses them there. Unset, a box has
+  // none. A box is refused on a target that reports no GPU
+  // (Capacity.gpus); one placed there later is FAILED, its Ready
+  // condition's reason NoGPU. One whose target stops reporting any once
+  // its image is chosen, before its instance is made, waits for it, with
+  // that reason. See docs/decisions/box-gpu.md.
+  GPURequest gpu = 17 [(tower.meta.v1.field).immutable = true];
 }
 
 // SecretFile is one value of a Secret written into a box as a file. The

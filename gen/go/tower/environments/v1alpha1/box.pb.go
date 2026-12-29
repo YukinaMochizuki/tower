@@ -251,7 +251,15 @@ type BoxSpec struct {
 	// Its name on the workstream's network; empty is the box's own name. A
 	// box made to take another's place on another target keeps that one's
 	// name there while both exist (docs/decisions/placement.md).
-	NetAlias      string `protobuf:"bytes,16,opt,name=net_alias,json=netAlias,proto3" json:"net_alias,omitempty"`
+	NetAlias string `protobuf:"bytes,16,opt,name=net_alias,json=netAlias,proto3" json:"net_alias,omitempty"`
+	// Set, gives the box every GPU of its target's host, for graphics and for
+	// computing, shared with whatever else uses them there. Unset, a box has
+	// none. A box is refused on a target that reports no GPU
+	// (Capacity.gpus); one placed there later is FAILED, its Ready
+	// condition's reason NoGPU. One whose target stops reporting any once
+	// its image is chosen, before its instance is made, waits for it, with
+	// that reason. See docs/decisions/box-gpu.md.
+	Gpu           *GPURequest `protobuf:"bytes,17,opt,name=gpu,proto3" json:"gpu,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -382,6 +390,13 @@ func (x *BoxSpec) GetNetAlias() string {
 		return x.NetAlias
 	}
 	return ""
+}
+
+func (x *BoxSpec) GetGpu() *GPURequest {
+	if x != nil {
+		return x.Gpu
+	}
+	return nil
 }
 
 // SecretFile is one value of a Secret written into a box as a file. The
@@ -1531,7 +1546,7 @@ const file_tower_environments_v1alpha1_box_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x128\n" +
 	"\x04spec\x18\x04 \x01(\v2$.tower.environments.v1alpha1.BoxSpecR\x04spec\x12>\n" +
 	"\x06status\x18\x05 \x01(\v2&.tower.environments.v1alpha1.BoxStatusR\x06status:\x16\xca\xf3\x18\x12\n" +
-	"\x03Box\x12\x05boxes\x1a\x02bx \x01\"\xd6\x06\n" +
+	"\x03Box\x12\x05boxes\x1a\x02bx \x01\"\x99\a\n" +
 	"\aBoxSpec\x12&\n" +
 	"\n" +
 	"workstream\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\n" +
@@ -1550,7 +1565,8 @@ const file_tower_environments_v1alpha1_box_proto_rawDesc = "" +
 	"\x0efallback_image\x18\r \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\rfallbackImage\x12>\n" +
 	"\atailnet\x18\x0e \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\x121\n" +
 	"\x10require_commands\x18\x0f \x03(\tB\x06\xca\xf3\x18\x02\b\x01R\x0frequireCommands\x12#\n" +
-	"\tnet_alias\x18\x10 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\bnetAliasJ\x04\b\a\x10\bJ\x04\b\x05\x10\x06R\x0fbackground_workR\x11privileged_secret\"^\n" +
+	"\tnet_alias\x18\x10 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\bnetAlias\x12A\n" +
+	"\x03gpu\x18\x11 \x01(\v2'.tower.environments.v1alpha1.GPURequestB\x06\xca\xf3\x18\x02\b\x01R\x03gpuJ\x04\b\a\x10\bJ\x04\b\x05\x10\x06R\x0fbackground_workR\x11privileged_secret\"^\n" +
 	"\n" +
 	"SecretFile\x12\x16\n" +
 	"\x06secret\x18\x01 \x01(\tR\x06secret\x12\x10\n" +
@@ -1704,10 +1720,11 @@ var file_tower_environments_v1alpha1_box_proto_goTypes = []any{
 	(*Resources)(nil),               // 23: tower.environments.v1alpha1.Resources
 	(*SecretRef)(nil),               // 24: tower.environments.v1alpha1.SecretRef
 	(*Tailnet)(nil),                 // 25: tower.environments.v1alpha1.Tailnet
-	(*v1.Condition)(nil),            // 26: tower.meta.v1.Condition
-	(*timestamppb.Timestamp)(nil),   // 27: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),     // 28: google.protobuf.Duration
-	(v1.EventType)(0),               // 29: tower.meta.v1.EventType
+	(*GPURequest)(nil),              // 26: tower.environments.v1alpha1.GPURequest
+	(*v1.Condition)(nil),            // 27: tower.meta.v1.Condition
+	(*timestamppb.Timestamp)(nil),   // 28: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),     // 29: google.protobuf.Duration
+	(v1.EventType)(0),               // 30: tower.meta.v1.EventType
 }
 var file_tower_environments_v1alpha1_box_proto_depIdxs = []int32{
 	21, // 0: tower.environments.v1alpha1.Box.metadata:type_name -> tower.meta.v1.ObjectMeta
@@ -1720,38 +1737,39 @@ var file_tower_environments_v1alpha1_box_proto_depIdxs = []int32{
 	3,  // 7: tower.environments.v1alpha1.BoxSpec.secret_files:type_name -> tower.environments.v1alpha1.SecretFile
 	4,  // 8: tower.environments.v1alpha1.BoxSpec.image_build:type_name -> tower.environments.v1alpha1.ImageBuild
 	25, // 9: tower.environments.v1alpha1.BoxSpec.tailnet:type_name -> tower.environments.v1alpha1.Tailnet
-	20, // 10: tower.environments.v1alpha1.ImageBuild.files:type_name -> tower.environments.v1alpha1.ImageBuild.FilesEntry
-	26, // 11: tower.environments.v1alpha1.BoxStatus.conditions:type_name -> tower.meta.v1.Condition
-	0,  // 12: tower.environments.v1alpha1.BoxStatus.phase:type_name -> tower.environments.v1alpha1.BoxPhase
-	27, // 13: tower.environments.v1alpha1.BoxStatus.last_use_time:type_name -> google.protobuf.Timestamp
-	7,  // 14: tower.environments.v1alpha1.BoxStatus.disks:type_name -> tower.environments.v1alpha1.BoxDisk
-	28, // 15: tower.environments.v1alpha1.BoxDisk.check_interval:type_name -> google.protobuf.Duration
-	1,  // 16: tower.environments.v1alpha1.GetBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
-	1,  // 17: tower.environments.v1alpha1.ListBoxesResponse.items:type_name -> tower.environments.v1alpha1.Box
-	29, // 18: tower.environments.v1alpha1.WatchBoxesResponse.type:type_name -> tower.meta.v1.EventType
-	1,  // 19: tower.environments.v1alpha1.WatchBoxesResponse.box:type_name -> tower.environments.v1alpha1.Box
-	1,  // 20: tower.environments.v1alpha1.ApplyBoxRequest.box:type_name -> tower.environments.v1alpha1.Box
-	1,  // 21: tower.environments.v1alpha1.ApplyBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
-	1,  // 22: tower.environments.v1alpha1.DeleteBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
-	6,  // 23: tower.environments.v1alpha1.UpdateBoxStatusRequest.status:type_name -> tower.environments.v1alpha1.BoxStatus
-	1,  // 24: tower.environments.v1alpha1.UpdateBoxStatusResponse.box:type_name -> tower.environments.v1alpha1.Box
-	8,  // 25: tower.environments.v1alpha1.BoxService.GetBox:input_type -> tower.environments.v1alpha1.GetBoxRequest
-	10, // 26: tower.environments.v1alpha1.BoxService.ListBoxes:input_type -> tower.environments.v1alpha1.ListBoxesRequest
-	12, // 27: tower.environments.v1alpha1.BoxService.WatchBoxes:input_type -> tower.environments.v1alpha1.WatchBoxesRequest
-	14, // 28: tower.environments.v1alpha1.BoxService.ApplyBox:input_type -> tower.environments.v1alpha1.ApplyBoxRequest
-	16, // 29: tower.environments.v1alpha1.BoxService.DeleteBox:input_type -> tower.environments.v1alpha1.DeleteBoxRequest
-	18, // 30: tower.environments.v1alpha1.BoxService.UpdateBoxStatus:input_type -> tower.environments.v1alpha1.UpdateBoxStatusRequest
-	9,  // 31: tower.environments.v1alpha1.BoxService.GetBox:output_type -> tower.environments.v1alpha1.GetBoxResponse
-	11, // 32: tower.environments.v1alpha1.BoxService.ListBoxes:output_type -> tower.environments.v1alpha1.ListBoxesResponse
-	13, // 33: tower.environments.v1alpha1.BoxService.WatchBoxes:output_type -> tower.environments.v1alpha1.WatchBoxesResponse
-	15, // 34: tower.environments.v1alpha1.BoxService.ApplyBox:output_type -> tower.environments.v1alpha1.ApplyBoxResponse
-	17, // 35: tower.environments.v1alpha1.BoxService.DeleteBox:output_type -> tower.environments.v1alpha1.DeleteBoxResponse
-	19, // 36: tower.environments.v1alpha1.BoxService.UpdateBoxStatus:output_type -> tower.environments.v1alpha1.UpdateBoxStatusResponse
-	31, // [31:37] is the sub-list for method output_type
-	25, // [25:31] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	26, // 10: tower.environments.v1alpha1.BoxSpec.gpu:type_name -> tower.environments.v1alpha1.GPURequest
+	20, // 11: tower.environments.v1alpha1.ImageBuild.files:type_name -> tower.environments.v1alpha1.ImageBuild.FilesEntry
+	27, // 12: tower.environments.v1alpha1.BoxStatus.conditions:type_name -> tower.meta.v1.Condition
+	0,  // 13: tower.environments.v1alpha1.BoxStatus.phase:type_name -> tower.environments.v1alpha1.BoxPhase
+	28, // 14: tower.environments.v1alpha1.BoxStatus.last_use_time:type_name -> google.protobuf.Timestamp
+	7,  // 15: tower.environments.v1alpha1.BoxStatus.disks:type_name -> tower.environments.v1alpha1.BoxDisk
+	29, // 16: tower.environments.v1alpha1.BoxDisk.check_interval:type_name -> google.protobuf.Duration
+	1,  // 17: tower.environments.v1alpha1.GetBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
+	1,  // 18: tower.environments.v1alpha1.ListBoxesResponse.items:type_name -> tower.environments.v1alpha1.Box
+	30, // 19: tower.environments.v1alpha1.WatchBoxesResponse.type:type_name -> tower.meta.v1.EventType
+	1,  // 20: tower.environments.v1alpha1.WatchBoxesResponse.box:type_name -> tower.environments.v1alpha1.Box
+	1,  // 21: tower.environments.v1alpha1.ApplyBoxRequest.box:type_name -> tower.environments.v1alpha1.Box
+	1,  // 22: tower.environments.v1alpha1.ApplyBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
+	1,  // 23: tower.environments.v1alpha1.DeleteBoxResponse.box:type_name -> tower.environments.v1alpha1.Box
+	6,  // 24: tower.environments.v1alpha1.UpdateBoxStatusRequest.status:type_name -> tower.environments.v1alpha1.BoxStatus
+	1,  // 25: tower.environments.v1alpha1.UpdateBoxStatusResponse.box:type_name -> tower.environments.v1alpha1.Box
+	8,  // 26: tower.environments.v1alpha1.BoxService.GetBox:input_type -> tower.environments.v1alpha1.GetBoxRequest
+	10, // 27: tower.environments.v1alpha1.BoxService.ListBoxes:input_type -> tower.environments.v1alpha1.ListBoxesRequest
+	12, // 28: tower.environments.v1alpha1.BoxService.WatchBoxes:input_type -> tower.environments.v1alpha1.WatchBoxesRequest
+	14, // 29: tower.environments.v1alpha1.BoxService.ApplyBox:input_type -> tower.environments.v1alpha1.ApplyBoxRequest
+	16, // 30: tower.environments.v1alpha1.BoxService.DeleteBox:input_type -> tower.environments.v1alpha1.DeleteBoxRequest
+	18, // 31: tower.environments.v1alpha1.BoxService.UpdateBoxStatus:input_type -> tower.environments.v1alpha1.UpdateBoxStatusRequest
+	9,  // 32: tower.environments.v1alpha1.BoxService.GetBox:output_type -> tower.environments.v1alpha1.GetBoxResponse
+	11, // 33: tower.environments.v1alpha1.BoxService.ListBoxes:output_type -> tower.environments.v1alpha1.ListBoxesResponse
+	13, // 34: tower.environments.v1alpha1.BoxService.WatchBoxes:output_type -> tower.environments.v1alpha1.WatchBoxesResponse
+	15, // 35: tower.environments.v1alpha1.BoxService.ApplyBox:output_type -> tower.environments.v1alpha1.ApplyBoxResponse
+	17, // 36: tower.environments.v1alpha1.BoxService.DeleteBox:output_type -> tower.environments.v1alpha1.DeleteBoxResponse
+	19, // 37: tower.environments.v1alpha1.BoxService.UpdateBoxStatus:output_type -> tower.environments.v1alpha1.UpdateBoxStatusResponse
+	32, // [32:38] is the sub-list for method output_type
+	26, // [26:32] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_tower_environments_v1alpha1_box_proto_init() }

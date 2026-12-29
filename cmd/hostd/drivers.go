@@ -20,6 +20,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/gitmirror"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/hostinfo"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/images"
+	"github.com/YukinaMochizuki/tower/internal/hostd/driver/nvidia"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver/zfsstore"
 )
 
@@ -96,8 +97,9 @@ func drivers(f flags, log *slog.Logger) (driver.Drivers, error) {
 		log.Warn("tailscale is not installed; a box that joins a tailnet fails on this host", "tailscaled", tailscaled, "tailscale", tailscale)
 		tailscaled, tailscale = "", ""
 	}
+	gpus := &nvidia.Host{}
 	containers, err := docker.New(ctx, docker.Config{
-		Client: cli, StateDir: f.stateDir, GuestBinary: df.guestBinary, DNS: dns, Tailscaled: tailscaled, Tailscale: tailscale,
+		Client: cli, StateDir: f.stateDir, GuestBinary: df.guestBinary, DNS: dns, Tailscaled: tailscaled, Tailscale: tailscale, NVIDIA: gpus,
 	})
 	if err != nil {
 		return driver.Drivers{}, fmt.Errorf("containers: %w", err)
@@ -129,7 +131,7 @@ func drivers(f flags, log *slog.Logger) (driver.Drivers, error) {
 	if err != nil {
 		return driver.Drivers{}, fmt.Errorf("base images: %w", err)
 	}
-	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, BaseImages: base, Host: hostinfo.Host{}}, nil
+	return driver.Drivers{Storage: storage, Containers: containers, VMs: vms, Images: imgs, Git: git, BaseImages: base, Host: hostinfo.Host{NVIDIA: gpus}}, nil
 }
 
 // exists reports whether a file is there.

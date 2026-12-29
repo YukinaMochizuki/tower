@@ -84,6 +84,9 @@ message InstanceSpec {
   // starts again from stopped or, a machine's, is resized. A hostd target
   // has no pool and ignores it.
   string memory_reserved = 13;
+  // Set, gives a container every GPU of its host, as BoxSpec.gpu says. Never a
+  // VM's.
+  GPURequest gpu = 15 [(tower.meta.v1.field).immutable = true];
 }
 
 // DiskGrowth is how a container's two disks grow: its /workspace disk from

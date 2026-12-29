@@ -453,6 +453,19 @@ func validateBox(ctx context.Context, s *Server, _ authz.Caller, old, obj proto.
 	if err := validTailnet(spec.GetTailnet()); err != nil {
 		return err
 	}
+	if old == nil && spec.GetGpu() != nil {
+		t, _, err := s.placedTarget(ctx, project, spec.GetWorkstream())
+		if err != nil {
+			return err
+		}
+		why, err := s.gpuRefusal(ctx, t)
+		if err != nil {
+			return err
+		}
+		if why != "" {
+			return failedPrecondition("spec.gpu: %s", why)
+		}
+	}
 	return validResources("spec.resources", spec.GetResources())
 }
 
@@ -754,6 +767,9 @@ func validateInstance(_ context.Context, _ *Server, _ authz.Caller, _, obj proto
 	}
 	if len(spec.GetEnv()) > 0 && spec.GetKind() != envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER {
 		return invalid("spec.env is a container's")
+	}
+	if spec.GetGpu() != nil && spec.GetKind() != envv1alpha1.InstanceKind_INSTANCE_KIND_CONTAINER {
+		return invalid("spec.gpu is a container's")
 	}
 	for k, v := range spec.GetEnv() {
 		if !envName.MatchString(k) || strings.ContainsRune(v, 0) {

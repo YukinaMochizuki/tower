@@ -30,6 +30,12 @@
       },
       "type": "object"
     },
+    "tower.environments.v1alpha1.GPURequest": {
+      "additionalProperties": false,
+      "description": "GPURequest asks for GPUs, by being set: {} is all of the host's. It is a message for what a target that gives out GPUs one by one would need, such as how many and of what kind (docs/decisions/box-gpu.md).",
+      "properties": {},
+      "type": "object"
+    },
     "tower.environments.v1alpha1.InstanceSpec": {
       "additionalProperties": false,
       "description": "InstanceSpec is the instance tower wants on its target.",
@@ -63,6 +69,10 @@
             "type": "integer"
           },
           "type": "array"
+        },
+        "gpu": {
+          "$ref": "#/$defs/tower.environments.v1alpha1.GPURequest",
+          "description": "Set, gives a container every GPU of its host, as BoxSpec.gpu says. Never a VM's."
         },
         "image": {
           "description": "A container's image, a reference by digest in tower's registry; or a VM's base image by name, as Blueprint.base_image names it, such as \"ubuntu-24.04\".",

@@ -205,6 +205,45 @@ func (x *Resources) GetDisk() string {
 	return ""
 }
 
+// GPURequest asks for GPUs, by being set: {} is all of the host's. It is a
+// message for what a target that gives out GPUs one by one would need, such
+// as how many and of what kind (docs/decisions/box-gpu.md).
+type GPURequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GPURequest) Reset() {
+	*x = GPURequest{}
+	mi := &file_tower_environments_v1alpha1_common_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GPURequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GPURequest) ProtoMessage() {}
+
+func (x *GPURequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tower_environments_v1alpha1_common_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GPURequest.ProtoReflect.Descriptor instead.
+func (*GPURequest) Descriptor() ([]byte, []int) {
+	return file_tower_environments_v1alpha1_common_proto_rawDescGZIP(), []int{2}
+}
+
 var File_tower_environments_v1alpha1_common_proto protoreflect.FileDescriptor
 
 const file_tower_environments_v1alpha1_common_proto_rawDesc = "" +
@@ -218,7 +257,9 @@ const file_tower_environments_v1alpha1_common_proto_rawDesc = "" +
 	"\tResources\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\tR\x03cpu\x12\x16\n" +
 	"\x06memory\x18\x02 \x01(\tR\x06memory\x12\x12\n" +
-	"\x04disk\x18\x03 \x01(\tR\x04disk*S\n" +
+	"\x04disk\x18\x03 \x01(\tR\x04disk\"\f\n" +
+	"\n" +
+	"GPURequest*S\n" +
 	"\bRunState\x12\x19\n" +
 	"\x15RUN_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11RUN_STATE_RUNNING\x10\x01\x12\x15\n" +
@@ -238,11 +279,12 @@ func file_tower_environments_v1alpha1_common_proto_rawDescGZIP() []byte {
 }
 
 var file_tower_environments_v1alpha1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_tower_environments_v1alpha1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_tower_environments_v1alpha1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_tower_environments_v1alpha1_common_proto_goTypes = []any{
-	(RunState)(0),     // 0: tower.environments.v1alpha1.RunState
-	(*Tailnet)(nil),   // 1: tower.environments.v1alpha1.Tailnet
-	(*Resources)(nil), // 2: tower.environments.v1alpha1.Resources
+	(RunState)(0),      // 0: tower.environments.v1alpha1.RunState
+	(*Tailnet)(nil),    // 1: tower.environments.v1alpha1.Tailnet
+	(*Resources)(nil),  // 2: tower.environments.v1alpha1.Resources
+	(*GPURequest)(nil), // 3: tower.environments.v1alpha1.GPURequest
 }
 var file_tower_environments_v1alpha1_common_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -263,7 +305,7 @@ func file_tower_environments_v1alpha1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tower_environments_v1alpha1_common_proto_rawDesc), len(file_tower_environments_v1alpha1_common_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

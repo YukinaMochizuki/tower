@@ -495,6 +495,28 @@ prefixed `tower-guest:`. A site's exceptions to the fence go in
 and never touches; check with `nft -c -f /etc/tower/guest-network.nft`,
 then `systemctl reload tower-guest-network`.
 
+**A host with an NVIDIA GPU** can give it to the boxes that ask
+(`docs/decisions/box-gpu.md`). Beside the driver, install NVIDIA's container
+toolkit, and the driver's graphics packages at the driver's own version,
+which its compute packages (`nvidia-driver-cuda`) leave out. On Debian, from
+NVIDIA's repository:
+
+```sh
+apt-get install --no-install-recommends nvidia-container-toolkit nvidia-vulkan-icd libegl-nvidia0
+systemctl restart docker    # if the toolkit is new here; containers run on (live-restore)
+```
+
+Docker looks for the toolkit only as it starts. Until then a box that asks
+for the GPU fails, saying `could not select device driver`. Leave Docker's
+`default-runtime` unset: with NVIDIA's as the default, an image can take the
+GPU for a box that did not ask. hostd needs no restart. At its next report
+the target's `status.capacity.gpus` names the GPU, or its fact `gpu` says
+what is missing.
+
+To lend the GPU to a VM, first stop or delete in tower every box that has
+it. hostd starts again a container stopped by hand, and the driver cannot be
+unloaded while one uses it.
+
 ### 2. Its target and token
 
 As an administrator, the Target and its ROLE_HOSTD token:

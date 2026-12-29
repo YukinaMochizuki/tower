@@ -67,7 +67,10 @@ type Host struct {
 	cutResizes map[string]bool
 	free       *uint64
 	health     string
-	onExec     func(guest string, spec driver.ExecSpec) (int, bool)
+	// gpus are the host's, gpuErr why no container can use them (SetGPUs).
+	gpus   []driver.GPU
+	gpuErr error
+	onExec func(guest string, spec driver.ExecSpec) (int, bool)
 	// holdPulls, while set, holds every pull of its references until it
 	// is closed.
 	holdPulls map[string]chan struct{}
@@ -161,6 +164,8 @@ type guest struct {
 	// Remade the times it was made again to join or leave a tailnet.
 	TailnetSets int `json:",omitempty"`
 	Remade      int `json:",omitempty"`
+	// GPU says a container has the host's GPUs.
+	GPU bool `json:",omitempty"`
 }
 
 // repo is a remote repository or a mirror of it: its commits on its one
@@ -341,6 +346,23 @@ func (h *Host) SetUsage(name string, cpu time.Duration, memory uint64) {
 
 // SetHealth sets the pool's health.
 func (h *Host) SetHealth(health string) { h.mu.Lock(); h.health = health; h.mu.Unlock() }
+
+// SetGPUs sets the host's GPUs, none at first; with err, no container can
+// use them, for that reason.
+func (h *Host) SetGPUs(gpus []driver.GPU, err error) {
+	h.mu.Lock()
+	h.gpus, h.gpuErr = gpus, err
+	h.mu.Unlock()
+}
+
+// ForgetGPU makes a container one made without the host's GPUs, as a hostd
+// from before them made it.
+func (h *Host) ForgetGPU(name string) {
+	_ = h.change("", func() error {
+		h.st.Guests["container/"+name].GPU = false
+		return nil
+	})
+}
 
 // Lose makes a guest of kind ("container" or "vm") disappear from the host
 // with its disk, as a host that lost them would.
@@ -530,6 +552,15 @@ func (i info) Counters(ctx context.Context) (driver.HostCounters, error) {
 
 func (i info) Temperatures(context.Context) ([]driver.Temperature, error) {
 	return []driver.Temperature{{Label: "CPU", Celsius: 50, High: 95}}, nil
+}
+
+func (i info) GPUs(context.Context) ([]driver.GPU, error) {
+	i.h.mu.Lock()
+	defer i.h.mu.Unlock()
+	if i.h.gpuErr != nil {
+		return nil, i.h.gpuErr
+	}
+	return slices.Clone(i.h.gpus), nil
 }
 
 func (i info) Info(context.Context) (driver.HostInfo, error) {

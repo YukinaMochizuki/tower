@@ -202,9 +202,10 @@ func (h *Host) converge(ctx context.Context, in *envv1alpha1.Instance) (observed
 			case image == "":
 				return observed{phase: envv1alpha1.InstancePhase_INSTANCE_PHASE_PENDING, reason: "Pulling", msg: "its image " + spec.GetImage() + " is being pulled"}, nil
 			}
-			err = h.d.Containers.Create(ctx, driver.ContainerSpec{GuestSpec: gs, Image: image, Env: spec.GetEnv(), Tailnet: containerTailnet(spec)})
+			err = h.d.Containers.Create(ctx, driver.ContainerSpec{GuestSpec: gs, Image: image, Env: spec.GetEnv(), Tailnet: containerTailnet(spec), GPU: spec.GetGpu() != nil})
 			if errors.Is(err, driver.ErrStartFailed) {
-				// A host without tailscale for a box that joins a tailnet.
+				// A host without tailscale for a box that joins a tailnet, or
+				// without GPUs for one given them.
 				return failed("CannotCreate", err), nil
 			}
 			if errors.Is(err, driver.ErrNotFound) {
@@ -219,6 +220,11 @@ func (h *Host) converge(ctx context.Context, in *envv1alpha1.Instance) (observed
 		if err != nil {
 			return observed{}, err
 		}
+	}
+	if made && !vm && cur.GPU != (spec.GetGpu() != nil) && spec.GetRunState() != envv1alpha1.RunState_RUN_STATE_STOPPED {
+		// Made, or made again for a tailnet, by a hostd from before GPUs,
+		// which left out what it did not know. It still stops.
+		return failed("Conflict", errors.New("its container was made without the GPU it is to have, by an older hostd; what is in its /workspace is on the host still, and a new box has the GPU")), nil
 	}
 	// A tailnet added, removed or changed since the container was made
 	// (docs/decisions/tailnet.md).

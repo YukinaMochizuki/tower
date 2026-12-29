@@ -266,8 +266,11 @@ type InstanceSpec struct {
 	// starts again from stopped or, a machine's, is resized. A hostd target
 	// has no pool and ignores it.
 	MemoryReserved string `protobuf:"bytes,13,opt,name=memory_reserved,json=memoryReserved,proto3" json:"memory_reserved,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Set, gives a container every GPU of its host, as BoxSpec.gpu says. Never a
+	// VM's.
+	Gpu           *GPURequest `protobuf:"bytes,15,opt,name=gpu,proto3" json:"gpu,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *InstanceSpec) Reset() {
@@ -396,6 +399,13 @@ func (x *InstanceSpec) GetMemoryReserved() string {
 		return x.MemoryReserved
 	}
 	return ""
+}
+
+func (x *InstanceSpec) GetGpu() *GPURequest {
+	if x != nil {
+		return x.Gpu
+	}
+	return nil
 }
 
 // DiskGrowth is how a container's two disks grow: its /workspace disk from
@@ -1354,7 +1364,7 @@ const file_tower_environments_v1alpha1_instance_proto_rawDesc = "" +
 	"\bmetadata\x18\x03 \x01(\v2\x19.tower.meta.v1.ObjectMetaR\bmetadata\x12=\n" +
 	"\x04spec\x18\x04 \x01(\v2).tower.environments.v1alpha1.InstanceSpecR\x04spec\x12C\n" +
 	"\x06status\x18\x05 \x01(\v2+.tower.environments.v1alpha1.InstanceStatusR\x06status:!\xca\xf3\x18\x1d\n" +
-	"\bInstance\x12\tinstances\x1a\x04inst \x01\"\x9e\x06\n" +
+	"\bInstance\x12\tinstances\x1a\x04inst \x01\"\xe1\x06\n" +
 	"\fInstanceSpec\x12\x1e\n" +
 	"\x06target\x18\x01 \x01(\tB\x06\xca\xf3\x18\x02\b\x01R\x06target\x12E\n" +
 	"\x04kind\x18\x02 \x01(\x0e2).tower.environments.v1alpha1.InstanceKindB\x06\xca\xf3\x18\x02\b\x01R\x04kind\x12\x1c\n" +
@@ -1372,7 +1382,8 @@ const file_tower_environments_v1alpha1_instance_proto_rawDesc = "" +
 	"\vdisk_growth\x18\v \x01(\v2'.tower.environments.v1alpha1.DiskGrowthB\x06\xca\xf3\x18\x02\b\x01R\n" +
 	"diskGrowth\x12>\n" +
 	"\atailnet\x18\f \x01(\v2$.tower.environments.v1alpha1.TailnetR\atailnet\x12'\n" +
-	"\x0fmemory_reserved\x18\r \x01(\tR\x0ememoryReserved\x1a6\n" +
+	"\x0fmemory_reserved\x18\r \x01(\tR\x0ememoryReserved\x12A\n" +
+	"\x03gpu\x18\x0f \x01(\v2'.tower.environments.v1alpha1.GPURequestB\x06\xca\xf3\x18\x02\b\x01R\x03gpu\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd6\x01\n" +
@@ -1507,9 +1518,10 @@ var file_tower_environments_v1alpha1_instance_proto_goTypes = []any{
 	(*Resources)(nil),                    // 20: tower.environments.v1alpha1.Resources
 	(RunState)(0),                        // 21: tower.environments.v1alpha1.RunState
 	(*Tailnet)(nil),                      // 22: tower.environments.v1alpha1.Tailnet
-	(*v1.Condition)(nil),                 // 23: tower.meta.v1.Condition
-	(*timestamppb.Timestamp)(nil),        // 24: google.protobuf.Timestamp
-	(v1.EventType)(0),                    // 25: tower.meta.v1.EventType
+	(*GPURequest)(nil),                   // 23: tower.environments.v1alpha1.GPURequest
+	(*v1.Condition)(nil),                 // 24: tower.meta.v1.Condition
+	(*timestamppb.Timestamp)(nil),        // 25: google.protobuf.Timestamp
+	(v1.EventType)(0),                    // 26: tower.meta.v1.EventType
 }
 var file_tower_environments_v1alpha1_instance_proto_depIdxs = []int32{
 	19, // 0: tower.environments.v1alpha1.Instance.metadata:type_name -> tower.meta.v1.ObjectMeta
@@ -1521,36 +1533,37 @@ var file_tower_environments_v1alpha1_instance_proto_depIdxs = []int32{
 	18, // 6: tower.environments.v1alpha1.InstanceSpec.env:type_name -> tower.environments.v1alpha1.InstanceSpec.EnvEntry
 	4,  // 7: tower.environments.v1alpha1.InstanceSpec.disk_growth:type_name -> tower.environments.v1alpha1.DiskGrowth
 	22, // 8: tower.environments.v1alpha1.InstanceSpec.tailnet:type_name -> tower.environments.v1alpha1.Tailnet
-	23, // 9: tower.environments.v1alpha1.InstanceStatus.conditions:type_name -> tower.meta.v1.Condition
-	1,  // 10: tower.environments.v1alpha1.InstanceStatus.phase:type_name -> tower.environments.v1alpha1.InstancePhase
-	24, // 11: tower.environments.v1alpha1.InstanceStatus.start_time:type_name -> google.protobuf.Timestamp
-	20, // 12: tower.environments.v1alpha1.InstanceStatus.resources:type_name -> tower.environments.v1alpha1.Resources
-	2,  // 13: tower.environments.v1alpha1.GetInstanceResponse.instance:type_name -> tower.environments.v1alpha1.Instance
-	2,  // 14: tower.environments.v1alpha1.ListInstancesResponse.items:type_name -> tower.environments.v1alpha1.Instance
-	25, // 15: tower.environments.v1alpha1.WatchInstancesResponse.type:type_name -> tower.meta.v1.EventType
-	2,  // 16: tower.environments.v1alpha1.WatchInstancesResponse.instance:type_name -> tower.environments.v1alpha1.Instance
-	2,  // 17: tower.environments.v1alpha1.ApplyInstanceRequest.instance:type_name -> tower.environments.v1alpha1.Instance
-	2,  // 18: tower.environments.v1alpha1.ApplyInstanceResponse.instance:type_name -> tower.environments.v1alpha1.Instance
-	2,  // 19: tower.environments.v1alpha1.DeleteInstanceResponse.instance:type_name -> tower.environments.v1alpha1.Instance
-	5,  // 20: tower.environments.v1alpha1.UpdateInstanceStatusRequest.status:type_name -> tower.environments.v1alpha1.InstanceStatus
-	2,  // 21: tower.environments.v1alpha1.UpdateInstanceStatusResponse.instance:type_name -> tower.environments.v1alpha1.Instance
-	6,  // 22: tower.environments.v1alpha1.InstanceService.GetInstance:input_type -> tower.environments.v1alpha1.GetInstanceRequest
-	8,  // 23: tower.environments.v1alpha1.InstanceService.ListInstances:input_type -> tower.environments.v1alpha1.ListInstancesRequest
-	10, // 24: tower.environments.v1alpha1.InstanceService.WatchInstances:input_type -> tower.environments.v1alpha1.WatchInstancesRequest
-	12, // 25: tower.environments.v1alpha1.InstanceService.ApplyInstance:input_type -> tower.environments.v1alpha1.ApplyInstanceRequest
-	14, // 26: tower.environments.v1alpha1.InstanceService.DeleteInstance:input_type -> tower.environments.v1alpha1.DeleteInstanceRequest
-	16, // 27: tower.environments.v1alpha1.InstanceService.UpdateInstanceStatus:input_type -> tower.environments.v1alpha1.UpdateInstanceStatusRequest
-	7,  // 28: tower.environments.v1alpha1.InstanceService.GetInstance:output_type -> tower.environments.v1alpha1.GetInstanceResponse
-	9,  // 29: tower.environments.v1alpha1.InstanceService.ListInstances:output_type -> tower.environments.v1alpha1.ListInstancesResponse
-	11, // 30: tower.environments.v1alpha1.InstanceService.WatchInstances:output_type -> tower.environments.v1alpha1.WatchInstancesResponse
-	13, // 31: tower.environments.v1alpha1.InstanceService.ApplyInstance:output_type -> tower.environments.v1alpha1.ApplyInstanceResponse
-	15, // 32: tower.environments.v1alpha1.InstanceService.DeleteInstance:output_type -> tower.environments.v1alpha1.DeleteInstanceResponse
-	17, // 33: tower.environments.v1alpha1.InstanceService.UpdateInstanceStatus:output_type -> tower.environments.v1alpha1.UpdateInstanceStatusResponse
-	28, // [28:34] is the sub-list for method output_type
-	22, // [22:28] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	23, // 9: tower.environments.v1alpha1.InstanceSpec.gpu:type_name -> tower.environments.v1alpha1.GPURequest
+	24, // 10: tower.environments.v1alpha1.InstanceStatus.conditions:type_name -> tower.meta.v1.Condition
+	1,  // 11: tower.environments.v1alpha1.InstanceStatus.phase:type_name -> tower.environments.v1alpha1.InstancePhase
+	25, // 12: tower.environments.v1alpha1.InstanceStatus.start_time:type_name -> google.protobuf.Timestamp
+	20, // 13: tower.environments.v1alpha1.InstanceStatus.resources:type_name -> tower.environments.v1alpha1.Resources
+	2,  // 14: tower.environments.v1alpha1.GetInstanceResponse.instance:type_name -> tower.environments.v1alpha1.Instance
+	2,  // 15: tower.environments.v1alpha1.ListInstancesResponse.items:type_name -> tower.environments.v1alpha1.Instance
+	26, // 16: tower.environments.v1alpha1.WatchInstancesResponse.type:type_name -> tower.meta.v1.EventType
+	2,  // 17: tower.environments.v1alpha1.WatchInstancesResponse.instance:type_name -> tower.environments.v1alpha1.Instance
+	2,  // 18: tower.environments.v1alpha1.ApplyInstanceRequest.instance:type_name -> tower.environments.v1alpha1.Instance
+	2,  // 19: tower.environments.v1alpha1.ApplyInstanceResponse.instance:type_name -> tower.environments.v1alpha1.Instance
+	2,  // 20: tower.environments.v1alpha1.DeleteInstanceResponse.instance:type_name -> tower.environments.v1alpha1.Instance
+	5,  // 21: tower.environments.v1alpha1.UpdateInstanceStatusRequest.status:type_name -> tower.environments.v1alpha1.InstanceStatus
+	2,  // 22: tower.environments.v1alpha1.UpdateInstanceStatusResponse.instance:type_name -> tower.environments.v1alpha1.Instance
+	6,  // 23: tower.environments.v1alpha1.InstanceService.GetInstance:input_type -> tower.environments.v1alpha1.GetInstanceRequest
+	8,  // 24: tower.environments.v1alpha1.InstanceService.ListInstances:input_type -> tower.environments.v1alpha1.ListInstancesRequest
+	10, // 25: tower.environments.v1alpha1.InstanceService.WatchInstances:input_type -> tower.environments.v1alpha1.WatchInstancesRequest
+	12, // 26: tower.environments.v1alpha1.InstanceService.ApplyInstance:input_type -> tower.environments.v1alpha1.ApplyInstanceRequest
+	14, // 27: tower.environments.v1alpha1.InstanceService.DeleteInstance:input_type -> tower.environments.v1alpha1.DeleteInstanceRequest
+	16, // 28: tower.environments.v1alpha1.InstanceService.UpdateInstanceStatus:input_type -> tower.environments.v1alpha1.UpdateInstanceStatusRequest
+	7,  // 29: tower.environments.v1alpha1.InstanceService.GetInstance:output_type -> tower.environments.v1alpha1.GetInstanceResponse
+	9,  // 30: tower.environments.v1alpha1.InstanceService.ListInstances:output_type -> tower.environments.v1alpha1.ListInstancesResponse
+	11, // 31: tower.environments.v1alpha1.InstanceService.WatchInstances:output_type -> tower.environments.v1alpha1.WatchInstancesResponse
+	13, // 32: tower.environments.v1alpha1.InstanceService.ApplyInstance:output_type -> tower.environments.v1alpha1.ApplyInstanceResponse
+	15, // 33: tower.environments.v1alpha1.InstanceService.DeleteInstance:output_type -> tower.environments.v1alpha1.DeleteInstanceResponse
+	17, // 34: tower.environments.v1alpha1.InstanceService.UpdateInstanceStatus:output_type -> tower.environments.v1alpha1.UpdateInstanceStatusResponse
+	29, // [29:35] is the sub-list for method output_type
+	23, // [23:29] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_tower_environments_v1alpha1_instance_proto_init() }

@@ -194,6 +194,12 @@ func TestABoxContainerIsConfined(t *testing.T) {
 	if got := inspect(t, name, "{{.HostConfig.PidsLimit}}"); got == "" || got == "0" || got == "<nil>" {
 		t.Errorf("its pids limit: %s", got)
 	}
+	if got := inspect(t, name, "{{.HostConfig.ShmSize}}"); got != "2147483648" {
+		t.Errorf("its shared memory: %s", got)
+	}
+	if got := inspect(t, name, "{{len .HostConfig.DeviceRequests}}"); got != "0" {
+		t.Errorf("a box that asked for no GPU requests %s devices", got)
+	}
 	pid, err := strconv.Atoi(inspect(t, name, "{{.State.Pid}}"))
 	if err != nil {
 		t.Fatal(err)
