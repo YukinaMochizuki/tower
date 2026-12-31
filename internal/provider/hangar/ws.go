@@ -9,8 +9,10 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"connectrpc.com/connect"
@@ -36,10 +38,11 @@ const (
 	// closeBase plus a Connect code is the close status of a WebSocket
 	// failed with that code.
 	closeBase = 4000
-	// keepAliveEvery is how often hangar is pinged, and pongTimeout how
-	// long its answer may take.
+	// keepAliveEvery is how often hangar is sent an empty message, as it
+	// sends them, and maxSilent how many such periods in a row a read may
+	// wait and hear nothing before hangar is taken as gone.
 	keepAliveEvery = 30 * time.Second
-	pongTimeout    = 30 * time.Second
+	maxSilent      = 3
 	// stdinChunk is the most of stdin one message carries.
 	stdinChunk = 32 << 10
 )
@@ -59,6 +62,9 @@ func (c *Connect) dial(ctx context.Context, u, subprotocol string) (*websocket.C
 	header.Set("Authorization", "Bearer "+c.token)
 	conn, resp, err := websocket.Dial(ctx, u, &websocket.DialOptions{
 		HTTPClient: c.hc, HTTPHeader: header, Subprotocols: []string{subprotocol},
+		// Unanswered: a pong held up 5 s behind stdin or an upload fails the
+		// connection. hangar goes by the empty messages (keepAlive).
+		OnPingReceived: func(context.Context, []byte) bool { return false },
 	})
 	if err != nil {
 		if resp != nil && resp.StatusCode != http.StatusSwitchingProtocols {
@@ -141,9 +147,10 @@ func (c *Connect) Exec(ctx context.Context, req ExecRequest) (ExecExit, error) {
 	if err := send(&hangarcompute.MachineExecRequest{Message: &hangarcompute.MachineExecRequest_Start{Start: start}}); err != nil {
 		return ExecExit{}, err
 	}
+	live := &liveness{}
 	done := make(chan struct{})
 	defer close(done)
-	go keepAlive(conn, done)
+	go live.keepAlive(conn, done)
 	if req.Stdin != nil {
 		go func() {
 			buf := make([]byte, stdinChunk)
@@ -169,7 +176,11 @@ func (c *Connect) Exec(ctx context.Context, req ExecRequest) (ExecExit, error) {
 	stdout, stderr := orDiscard(req.Stdout), orDiscard(req.Stderr)
 	var exit *hangarcompute.MachineExecExit
 	for {
-		_, b, err := conn.Read(ws)
+		var b []byte
+		err := live.wait(func() (err error) {
+			_, b, err = conn.Read(ws)
+			return err
+		})
 		if err != nil {
 			if ctx.Err() != nil {
 				return ExecExit{}, ctx.Err()
@@ -201,27 +212,60 @@ func (c *Connect) Exec(ctx context.Context, req ExecRequest) (ExecExit, error) {
 	}
 }
 
-// keepAlive pings hangar every keepAliveEvery until done, as hangar pings
-// its clients: hangar takes a WebSocket that says nothing for long as
-// gone, and one whose ping goes unanswered for pongTimeout is taken as gone
-// here, closed, which ends what reads or writes it. A ping is answered
-// only while something reads the connection, as the exec's loop and a
-// relayed stream do.
-func keepAlive(conn *websocket.Conn, done <-chan struct{}) {
+// errSilent ends a WebSocket on which hangar, awaited, said nothing.
+var errSilent = connect.NewError(connect.CodeUnavailable, errors.New("hangar stopped answering on the WebSocket"))
+
+// liveness tells whether hangar is still there on a WebSocket, by the rule
+// of docs/decisions/traffic.md.
+type liveness struct {
+	waiting, heard, gone atomic.Bool
+}
+
+// wait runs read, which takes in something of what hangar sends.
+func (l *liveness) wait(read func() error) error {
+	l.waiting.Store(true)
+	err := read()
+	l.heard.Store(true)
+	l.waiting.Store(false)
+	if err != nil && l.gone.Load() {
+		return errSilent
+	}
+	return err
+}
+
+// keepAlive sends hangar an empty message every keepAliveEvery until done,
+// and closes conn once hangar is gone, which ends what reads or writes it.
+func (l *liveness) keepAlive(conn *websocket.Conn, done <-chan struct{}) {
+	// A write held up behind stdin or an upload makes those due meanwhile
+	// one, and does not hold up the count.
+	due := make(chan struct{}, 1)
+	defer close(due)
+	go func() {
+		for range due {
+			if conn.Write(context.Background(), websocket.MessageBinary, nil) != nil {
+				_ = conn.CloseNow()
+				return
+			}
+		}
+	}()
 	t := time.NewTicker(keepAliveEvery)
 	defer t.Stop()
-	for {
+	for silent := 0; ; {
 		select {
 		case <-done:
 			return
 		case <-t.C:
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), pongTimeout)
-		err := conn.Ping(ctx)
-		cancel()
-		if err != nil {
+		if heard := l.heard.Swap(false); heard || !l.waiting.Load() {
+			silent = 0
+		} else if silent++; silent >= maxSilent {
+			l.gone.Store(true)
 			_ = conn.CloseNow()
 			return
+		}
+		select {
+		case due <- struct{}{}:
+		default:
 		}
 	}
 }
@@ -240,20 +284,32 @@ func (c *Connect) PortForward(ctx context.Context, plural, name string, port int
 		return nil, apiError(fmt.Sprintf("port %d of %s", port, name), callCap(err))
 	}
 	conn.SetReadLimit(maxExecMessage)
-	done := make(chan struct{})
-	go keepAlive(conn, done)
 	// The connection outlives the dial's ctx: it ends as it is closed.
-	return &forwardConn{Conn: websocket.NetConn(context.Background(), conn, websocket.MessageBinary), done: done}, nil
+	f := &forwardConn{Conn: websocket.NetConn(context.Background(), conn, websocket.MessageBinary), ws: conn, done: make(chan struct{})}
+	go f.live.keepAlive(conn, f.done)
+	return f, nil
 }
 
 // forwardConn is a port forward's WebSocket as a connection, whose read
 // error says why hangar closed it. A WebSocket cannot half-close: its
 // CloseWrite, which a relay calls once its client is done sending, is not
 // there, and the relay closes it whole.
+//
+// It reads the WebSocket itself, as websocket.NetConn keeps to itself the
+// empty messages that say hangar is there.
 type forwardConn struct {
 	net.Conn
+	ws   *websocket.Conn
+	live liveness
 	done chan struct{}
 	once sync.Once
+
+	// msg is the rest of the message being read.
+	msg io.Reader
+
+	mu       sync.Mutex
+	deadline *time.Timer
+	expired  atomic.Bool
 }
 
 func (f *forwardConn) Close() error {
@@ -262,12 +318,61 @@ func (f *forwardConn) Close() error {
 }
 
 func (f *forwardConn) Read(p []byte) (int, error) {
-	n, err := f.Conn.Read(p)
-	var ce websocket.CloseError
-	if err != nil && errors.As(err, &ce) {
-		if err = closeError(err); err == nil {
-			err = io.EOF
+	for {
+		var n int
+		err := f.live.wait(func() (err error) {
+			if f.msg == nil {
+				var typ websocket.MessageType
+				typ, f.msg, err = f.ws.Reader(context.Background())
+				if err == nil && typ != websocket.MessageBinary {
+					err = fmt.Errorf("hangar sent a %v on a port forward", typ)
+				}
+				return err
+			}
+			if n, err = f.msg.Read(p); errors.Is(err, io.EOF) {
+				f.msg, err = nil, nil
+			}
+			return err
+		})
+		if err != nil {
+			if f.expired.Load() {
+				return n, os.ErrDeadlineExceeded
+			}
+			select {
+			case <-f.done:
+				// hangar echoes the close, which is not the end of what it had to send.
+				return n, net.ErrClosed
+			default:
+			}
+			if err = closeError(err); err == nil {
+				err = io.EOF
+			}
+			return n, err
+		}
+		if n > 0 || len(p) == 0 {
+			return n, nil
 		}
 	}
-	return n, err
+}
+
+func (f *forwardConn) SetDeadline(t time.Time) error {
+	return errors.Join(f.SetReadDeadline(t), f.SetWriteDeadline(t))
+}
+
+// SetReadDeadline closes the connection at t, reading or not: a WebSocket
+// does not outlive a read cut short.
+func (f *forwardConn) SetReadDeadline(t time.Time) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.deadline != nil {
+		f.deadline.Stop()
+		f.deadline = nil
+	}
+	if !t.IsZero() {
+		f.deadline = time.AfterFunc(time.Until(t), func() {
+			f.expired.Store(true)
+			_ = f.ws.CloseNow()
+		})
+	}
+	return nil
 }

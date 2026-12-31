@@ -93,6 +93,25 @@ answer, so the answer has to mean the files are there:
   has tokens scoped to one machine and port, short-lived; hangar does not
   take tickets tower signs, which would make it know tower
   (`layers.md`).
+- **A direct stream cut short is reset, not ended.** Its client may be
+  reading an answer of unknown length, which an orderly end would complete.
+  What the instance sent before the break is delivered first. On a hangar
+  target this holds for what hangar says failed; hangar closes a stream
+  whose guest reset its connection as one that ended, and has no way to be
+  told that the client's broke. A WebSocket cannot half-close, so there a
+  client that ends its sending side before the answer is reset too.
+- **A direct stream whose client is known to be gone ends after about five
+  minutes with an instance that does nothing.** An instance that hangs
+  would otherwise keep it open, and count as in use, until it moved. An
+  upload it has received whole stays whole. One it has yet to receive, as
+  it only paused, is lost if it does not read again soon: it reads a
+  reset, never an end.
+- **hangar is there while it is heard, and only a waiting read listens.**
+  tower sends an empty message every 30 s on each hangar WebSocket, as
+  hangar does, and closes one whose read has waited through three such
+  periods in silence. It sends no pings and answers none: a ping or a pong
+  waits behind the data of a slow stream, and hangar leaves pings
+  unanswered meanwhile.
 - **A hangar target's checkouts and pushes go between the box and the
   system container directly, over hangar's endpoint service** (hangar#224,
   `endpoint-services.md` in hangar). Its mirrors are in its system
