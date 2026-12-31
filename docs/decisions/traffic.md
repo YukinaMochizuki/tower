@@ -93,6 +93,12 @@ answer, so the answer has to mean the files are there:
   has tokens scoped to one machine and port, short-lived; hangar does not
   take tickets tower signs, which would make it know tower
   (`layers.md`).
+- **hangar is there while it is heard, and only a waiting read listens.**
+  tower sends an empty message every 30 s on each hangar WebSocket, as
+  hangar does, and closes one whose read has waited through three such
+  periods in silence. It sends no pings and answers none: a ping or a pong
+  waits behind the data of a slow stream, and hangar leaves pings
+  unanswered meanwhile.
 - **A hangar target's checkouts and pushes go between the box and the
   system container directly, over hangar's endpoint service** (hangar#224,
   `endpoint-services.md` in hangar). Its mirrors are in its system
