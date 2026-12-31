@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/jonboulle/clockwork"
@@ -107,10 +109,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if _, err := io.WriteString(conn, "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: "+Protocol+"\r\n\r\n"); err != nil {
 		return
 	}
-	s.log().Info("a direct stream opened", "target", s.Target, "project", want.Project, "instance", want.Instance, "port", want.Port)
+	log := s.log().With("target", s.Target, "project", want.Project, "instance", want.Instance, "port", want.Port)
+	log.Info("a direct stream opened")
 	s.count(ref, 1)
 	defer s.count(ref, -1)
-	pipe(conn, buf.Reader, upstream)
+	began := s.clock().Now()
+	in, out, err := pipe(conn, buf.Reader, upstream)
+	log = log.With("duration", s.clock().Since(began).Round(time.Millisecond).String(), "bytes_in", in, "bytes_out", out)
+	if err != nil {
+		// Whose side failed is not known: a client that hangs up mid-download ends here too.
+		log = log.With("error", err)
+	}
+	log.Info("a direct stream ended")
 }
 
 func (s *Server) clock() clockwork.Clock {
@@ -151,22 +161,207 @@ func (s *Server) Open(ref provider.Instance) int32 {
 	return int32(s.open[ref])
 }
 
-// pipe copies both ways until either side ends; in holds what the client
-// sent past its request.
-func pipe(client net.Conn, in *bufio.Reader, upstream net.Conn) {
-	var wg sync.WaitGroup
-	wg.Add(2)
+// lingering is how long a side that is done with is still read once the
+// other end has all it is owed: closed with bytes unread, it would be reset.
+const lingering = 5 * time.Second
+
+// pipe copies both ways until both sides are done; in holds what the client
+// sent past its request. It returns the bytes the client sent and got, and
+// what cut the answer short. A side that breaks resets the other.
+func pipe(client net.Conn, in *bufio.Reader, upstream net.Conn) (sent, got int64, err error) {
+	to := &sink{w: upstream, turn: make(chan struct{}, 1)}
+	answered, uploaded := make(chan struct{}), make(chan struct{})
+	var byClient atomic.Bool // the client ended the stream, both ways
+	whole := false           // the instance has all the client sent
 	go func() {
-		defer wg.Done()
-		_, _ = io.Copy(upstream, in)
-		closeWrite(upstream)
+		defer close(uploaded)
+		from := &source{r: in}
+		sent, _ = io.Copy(to, from)
+		switch {
+		case from.err == nil:
+			// The instance takes no more, but may have answered.
+			go func() {
+				<-answered
+				drain(client)
+				_ = client.SetReadDeadline(time.Now().Add(lingering))
+			}()
+			_, _ = io.Copy(io.Discard, in)
+		case errors.Is(from.err, io.EOF) && !tookReset(client, answered, &err):
+			whole = true
+			byClient.Store(!canCloseWrite(upstream))
+			closeWrite(upstream)
+		default:
+			byClient.Store(true)
+			reset(upstream)
+		}
 	}()
-	go func() {
-		defer wg.Done()
-		_, _ = io.Copy(client, upstream)
+	done := make(chan struct{})
+	defer close(done)
+	go endHung(client, upstream, to, uploaded, done)
+	// Not spliced: a splice that a reset cuts partway tells only the bytes it
+	// moved, and the socket will not tell of the reset again.
+	got, err = io.Copy(struct{ io.Writer }{client}, upstream)
+	ended := byClient.Load()
+	if err == nil && to.wasReset() {
+		err = syscall.ECONNRESET
+	}
+	close(answered)
+	if err == nil {
 		closeWrite(client)
-	}()
-	wg.Wait()
+	} else {
+		drain(client)
+		reset(client)
+		// The instance may yet take what the client sent before it went, and
+		// may do so only while it is read.
+		_ = upstream.SetDeadline(time.Now().Add(drainStall))
+		go func() { _, _ = io.Copy(io.Discard, upstream) }()
+	}
+	<-uploaded
+	if !whole {
+		reset(upstream)
+	}
+	if ended {
+		err = nil
+	}
+	return sent, got, err
+}
+
+// hungAfter is how long an instance may take nothing, and say nothing, once
+// its client is gone. Buffers move in steps of a megabyte or more, so a slow
+// reader looks stopped for long.
+var hungAfter = 5 * time.Minute
+
+// endHung ends upstream once client is gone and upstream has taken nothing
+// for hungAfter. With an instance that neither reads nor writes, neither
+// copy touches client, and nothing else would notice.
+func endHung(client, upstream net.Conn, to *sink, uploaded, done <-chan struct{}) {
+	tc, ok := client.(*net.TCPConn)
+	if !ok {
+		return
+	}
+	t := time.NewTicker(hungAfter / 10)
+	defer t.Stop()
+	moved, taken, left := time.Now(), int64(0), 0
+	for {
+		select {
+		case <-done:
+			return
+		case <-t.C:
+		}
+		nowTaken, nowLeft := to.taken.Load(), 0
+		if up, ok := upstream.(*net.TCPConn); ok {
+			nowLeft = unacked(up)
+		}
+		if nowTaken != taken || nowLeft != left || !over(tc) {
+			moved, taken, left = time.Now(), nowTaken, nowLeft
+			continue
+		}
+		if time.Since(moved) < hungAfter {
+			continue
+		}
+		select {
+		case <-uploaded: // whole, and delivered if upstream reads again soon
+			_ = upstream.Close()
+		default:
+			reset(upstream)
+		}
+		return
+	}
+}
+
+// tookReset is whether client, whose read saw only an end, was reset: the
+// other direction's write, whose error answer is, was told of it instead.
+func tookReset(client net.Conn, answered <-chan struct{}, answer *error) bool {
+	if tc, ok := client.(*net.TCPConn); ok && over(tc) {
+		select {
+		case <-answered:
+		case <-time.After(time.Second):
+		}
+	}
+	select {
+	case <-answered: // which client may be closed after, and not seen as over
+		return errors.Is(*answer, syscall.ECONNRESET)
+	default:
+		return false
+	}
+}
+
+// source is r, keeping the error it ended with, which io.Copy does not tell
+// from a failed write.
+type source struct {
+	r   io.Reader
+	err error
+}
+
+func (s *source) Read(p []byte) (int, error) {
+	n, err := s.r.Read(p)
+	s.err = err
+	return n, err
+}
+
+// sink is w, keeping how much it took and whether a write met a reset. A
+// socket reports a reset once: after a write has taken it, a read sees only
+// an end.
+type sink struct {
+	w     io.Writer
+	turn  chan struct{}
+	reset bool
+	taken atomic.Int64
+}
+
+func (s *sink) Write(p []byte) (int, error) {
+	s.turn <- struct{}{}
+	defer func() { <-s.turn }()
+	n, err := s.w.Write(p)
+	s.taken.Add(int64(n))
+	s.reset = s.reset || errors.Is(err, syscall.ECONNRESET)
+	return n, err
+}
+
+// wasReset waits for a write under way, which on a reset connection returns
+// at once. One held up is to an instance that is there.
+func (s *sink) wasReset() bool {
+	select {
+	case s.turn <- struct{}{}:
+		defer func() { <-s.turn }()
+		return s.reset
+	case <-time.After(time.Second):
+		return false
+	}
+}
+
+// drainStall is how long drain waits on a client that takes nothing.
+const drainStall = 30 * time.Second
+
+// drain waits until c's other end has all that was written to it, which a
+// reset would discard.
+func drain(c net.Conn) {
+	tc, ok := c.(*net.TCPConn)
+	if !ok {
+		return
+	}
+	t := time.NewTicker(20 * time.Millisecond)
+	defer t.Stop()
+	moved := time.Now()
+	for left := unacked(tc); left > 0 && time.Since(moved) < drainStall; {
+		<-t.C
+		if now := unacked(tc); now != left {
+			left, moved = now, time.Now()
+		}
+	}
+}
+
+// reset closes c so that its other end reads an error, not an end.
+func reset(c net.Conn) {
+	if tc, ok := c.(*net.TCPConn); ok {
+		_ = tc.SetLinger(0)
+	}
+	_ = c.Close()
+}
+
+func canCloseWrite(c net.Conn) bool {
+	_, ok := c.(interface{ CloseWrite() error })
+	return ok
 }
 
 // closeWrite ends what is sent on c, or c itself if it cannot half-close.
@@ -228,3 +423,12 @@ type bufferedConn struct {
 }
 
 func (c *bufferedConn) Read(p []byte) (int, error) { return c.r.Read(p) }
+
+// CloseWrite ends what the client sends, and leaves the rest to be read.
+func (c *bufferedConn) CloseWrite() error { return c.Conn.(*net.TCPConn).CloseWrite() }
+
+// Reset closes the connection so that the other end reads an error.
+func (c *bufferedConn) Reset() error {
+	reset(c.Conn)
+	return nil
+}
