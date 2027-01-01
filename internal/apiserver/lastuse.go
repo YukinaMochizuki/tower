@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jonboulle/clockwork"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -438,7 +439,7 @@ func (s *Server) Wake(ctx context.Context, project, box string) error {
 	}
 	wctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	room := &roomWait{box: box, wait: s.wakeRoomWaitFor(), stop: cancel}
+	room := &roomWait{clock: s.clock, box: box, wait: s.wakeRoomWaitFor(), stop: cancel}
 	defer room.end()
 	room.see(b)
 	done := errors.New("woken")
@@ -480,12 +481,13 @@ func (s *Server) Wake(ctx context.Context, project, box string) error {
 // with an Unavailable that says why. A box seen otherwise in between, as
 // starting once room was freed, starts the bound again.
 type roomWait struct {
-	box  string
-	wait time.Duration
-	stop context.CancelCauseFunc
+	clock clockwork.Clock
+	box   string
+	wait  time.Duration
+	stop  context.CancelCauseFunc
 
 	mu    sync.Mutex
-	timer *time.Timer
+	timer clockwork.Timer
 	// bound counts the bounds started, so one stopped that fires anyway
 	// does nothing.
 	bound int
@@ -509,7 +511,7 @@ func (r *roomWait) see(b *envv1alpha1.Box) {
 	if r.timer == nil {
 		r.bound++
 		bound := r.bound
-		r.timer = time.AfterFunc(r.wait, func() { r.fire(bound) })
+		r.timer = r.clock.AfterFunc(r.wait, func() { r.fire(bound) })
 	}
 }
 

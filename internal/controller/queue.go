@@ -32,6 +32,8 @@ type queue struct {
 	closed    bool
 	// busy counts the reconciles and listings running.
 	busy int
+	// resync is when the next resync is due; zero without one.
+	resync time.Time
 	// followed is the revision through which every change to a watched kind
 	// has been added.
 	followed int64
@@ -176,6 +178,25 @@ func (q *queue) finish() {
 	q.busy--
 }
 
+// startResync is start for the resync a tick of a ticker of every brings,
+// and makes the next one due at the first of its ticks still to come: this
+// one stands for those gone by since. One of them may wait in the ticker,
+// sent once tick was taken, and is taken here too. The clock is read first,
+// so a tick that comes after the look at the ticker is one still to come.
+func (q *queue) startResync(tick time.Time, ticker clockwork.Ticker, every time.Duration) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.busy++
+	for {
+		q.resync = tick.Add(max(q.clock.Since(tick), 0).Truncate(every) + every)
+		select {
+		case tick = <-ticker.Chan():
+		default:
+			return
+		}
+	}
+}
+
 // follow records that every change to a watched kind through rev has been
 // added.
 func (q *queue) follow(rev int64) {
@@ -188,6 +209,9 @@ func (q *queue) status(name string) Status {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	s := Status{Name: name, Queued: len(q.order), InFlight: q.busy, Followed: q.followed}
+	if !q.closed && !q.resync.IsZero() && !q.clock.Now().Before(q.resync) {
+		s.InFlight++ // due, though its tick is not taken up yet
+	}
 	for _, p := range q.retries {
 		s.Retries = append(s.Retries, p.Retry)
 	}

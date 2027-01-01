@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jonboulle/clockwork"
 	"github.com/moby/moby/client"
 	"golang.org/x/crypto/ssh"
 
@@ -56,15 +57,17 @@ func (c *freezable) Read(p []byte) (int, error) {
 
 func (c *freezable) freeze() { c.once.Do(func() { close(c.frozen) }) }
 
-// newFakeVM is a driver and the one VM vm1 it runs.
-func newFakeVM(t *testing.T) (*Driver, *fakeVM) {
+// newFakeVM is a driver, its keepalives on clock, and the one VM vm1 it
+// runs.
+func newFakeVM(t *testing.T, clock clockwork.Clock) (*Driver, *fakeVM) {
 	t.Helper()
 	keys, err := loadKeys(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	d := &Driver{keys: keys, guestHash: "the-guest", ready: map[string]*readyVM{}, cfg: Config{
-		StateDir: t.TempDir(), ReadyTimeout: 5 * time.Second, KeepAliveEvery: 50 * time.Millisecond, KeepAliveTimeout: 200 * time.Millisecond,
+		StateDir: t.TempDir(), ReadyTimeout: DefaultReadyTimeout,
+		KeepAliveEvery: DefaultKeepAliveEvery, KeepAliveTimeout: DefaultKeepAliveTimeout, Clock: clock,
 	}}
 	priv, _, err := d.vmHostKey("vm1")
 	if err != nil {
@@ -225,8 +228,9 @@ func echo(ctx context.Context, d *Driver) error {
 // driver's ssh connection. The next operation dials it again rather than
 // using the connection that ended (tower#73).
 func TestAConnectionTheVMEndedIsDialedAgain(t *testing.T) {
-	d, vm := newFakeVM(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	// No keepalive is due: the end of the connection alone is what tells.
+	d, vm := newFakeVM(t, clockwork.NewFakeClock())
+	ctx, cancel := context.WithTimeout(context.Background(), testutil.Wait)
 	defer cancel()
 	if err := echo(ctx, d); err != nil {
 		t.Fatalf("the first operation: %v", err)
@@ -248,13 +252,23 @@ func TestAConnectionTheVMEndedIsDialedAgain(t *testing.T) {
 // and its next operation dials the VM again, rather than waiting on it
 // until TCP gives up (tower#73).
 func TestAConnectionTheVMStoppedAnsweringIsDialedAgain(t *testing.T) {
-	d, vm := newFakeVM(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	clock := clockwork.NewFakeClock()
+	d, vm := newFakeVM(t, clock)
+	ctx, cancel := context.WithTimeout(context.Background(), testutil.Wait)
 	defer cancel()
 	if err := echo(ctx, d); err != nil {
 		t.Fatalf("the first operation: %v", err)
 	}
 	vm.freeze()
+	// The keepalive's ticker, then the wait for its answer beside it.
+	if err := clock.BlockUntilContext(ctx, 1); err != nil {
+		t.Fatalf("no keepalive runs: %v", err)
+	}
+	clock.Advance(DefaultKeepAliveEvery)
+	if err := clock.BlockUntilContext(ctx, 2); err != nil {
+		t.Fatalf("no keepalive was sent: %v", err)
+	}
+	clock.Advance(DefaultKeepAliveTimeout)
 	awaitForgotten(t, d)
 	if err := echo(ctx, d); err != nil {
 		t.Fatalf("an operation after the VM stopped answering: %v", err)

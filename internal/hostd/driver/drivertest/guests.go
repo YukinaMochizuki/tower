@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // GuestKind is one guest driver, and how the suite makes its guests.
@@ -423,7 +424,7 @@ func testExecEnds(t *testing.T, h Harness, k GuestKind) {
 		if err == nil {
 			t.Error("a command whose context ended returned no error")
 		}
-	case <-time.After(30 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("a command whose context ended still runs")
 	}
 }
@@ -472,7 +473,7 @@ func testDial(t *testing.T, h Harness, k GuestKind) {
 	conn, err := g.Dial(ctx, n, h.EchoPort)
 	mustNot(t, "dialing", err)
 	defer func() { _ = conn.Close() }()
-	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(testutil.Wait))
 	if _, err := io.WriteString(conn, "ping\n"); err != nil {
 		t.Fatal(err)
 	}

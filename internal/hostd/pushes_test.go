@@ -105,9 +105,10 @@ func TestAnImageBuiltHereRunsBeforeItIsPushed(t *testing.T) {
 // it goes as any other.
 func TestAnImageNotPushedIsNotSwept(t *testing.T) {
 	t.Parallel()
+	clock := &aheadClock{}
 	w := hostdtest.New(t, hostdtest.Options{Host: func(c *hostd.Config) {
 		fastPushRetry(c)
-		c.SweepGrace = 20 * time.Millisecond
+		onAheadClock(clock)(c)
 	}})
 	w.Fake.Fail("images.Push", errRegistryDown)
 	ref := build(t, w, "FROM "+hostdtest.Image+"\nRUN unnamed\n")
@@ -119,19 +120,16 @@ func TestAnImageNotPushedIsNotSwept(t *testing.T) {
 		return slices.ContainsFunc(list, func(i driver.HostImage) bool { return slices.Contains(i.Refs, ref) })
 	}
 	for range 3 {
-		if err := w.Host.Sweep(t.Context()); err != nil {
-			t.Fatal(err)
-		}
-		time.Sleep(30 * time.Millisecond) //nolint:forbidigo // the grace passing is what is tested: that the image stays after it
+		sweep(t, w)
+		clock.advance(sweepGrace)
 	}
 	if !listed() {
 		t.Fatal("an image not pushed was swept")
 	}
 	w.Fake.Fail("images.Push", nil)
 	testutil.Eventually(t, "the image, pushed, swept", func() (bool, string) {
-		if err := w.Host.Sweep(t.Context()); err != nil {
-			t.Fatal(err)
-		}
+		sweep(t, w)
+		clock.advance(sweepGrace)
 		return w.Fake.InRegistry(ref) && !listed(), ""
 	})
 }

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jonboulle/clockwork"
 	"google.golang.org/protobuf/types/known/durationpb"
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
@@ -758,21 +759,21 @@ func (s *Server) syncValidFor() time.Duration { return max(s.syncWaitFor(), 0) +
 const syncValidMargin = 30 * time.Second
 
 // waitSync waits for run within wait, or ctx.
-func waitSync(ctx context.Context, run *syncRun, wait time.Duration) bool {
-	if wait <= 0 {
-		select {
-		case <-run.done:
-			return true
-		default:
-			return false
-		}
+func waitSync(ctx context.Context, clock clockwork.Clock, run *syncRun, wait time.Duration) bool {
+	select {
+	case <-run.done:
+		return true
+	default:
 	}
-	t := time.NewTimer(wait)
+	if wait <= 0 {
+		return false
+	}
+	t := clock.NewTimer(wait)
 	defer t.Stop()
 	select {
 	case <-run.done:
 		return true
-	case <-t.C:
+	case <-t.Chan():
 		return false
 	case <-ctx.Done():
 		return false

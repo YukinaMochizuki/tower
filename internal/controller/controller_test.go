@@ -500,7 +500,7 @@ func TestASkipResyncKindIsMappedOnlyAsItChanges(t *testing.T) {
 func TestAControllerMustListSomething(t *testing.T) {
 	c := &Controller{Name: "t", Source: StoreSource{Store: openStore(t)}, Reconciler: newRecorder(),
 		Watches: []Watch{{Kind: "A", Map: Self, SkipResync: true}}}
-	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
 	defer cancel()
 	if err := c.Run(ctx); err == nil {
 		t.Error("a controller that lists nothing ran")

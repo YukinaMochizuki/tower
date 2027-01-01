@@ -95,8 +95,11 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 		o(&cfg)
 	}
 	// An option may bring a fake clock of its own.
-	if fc, ok := cfg.Clock.(*clockwork.FakeClock); ok {
-		clock = fc
+	switch c := cfg.Clock.(type) {
+	case *clockwork.FakeClock:
+		clock = c
+	case *timerClock:
+		clock = c.FakeClock
 	}
 	e := &env{t: t, store: st, clock: clock, cfg: cfg, dbDir: dbDir, watches: &atomic.Int32{}}
 	e.serve()

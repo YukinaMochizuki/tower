@@ -20,6 +20,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // gitRemote is a bare repository with a commit on main.
@@ -318,7 +320,7 @@ func TestAnIdleConnectionIsClosed(t *testing.T) {
 	}
 	_, _ = io.Copy(io.Discard, resp.Body)
 	_ = resp.Body.Close()
-	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(testutil.Wait))
 	if _, err := br.ReadByte(); !errors.Is(err, io.EOF) {
 		t.Errorf("an idle connection, read after its idle time: %v, want it closed", err)
 	}

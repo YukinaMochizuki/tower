@@ -387,9 +387,7 @@ func testWatchSlowConsumer(t *testing.T, s store.Store) {
 	close(release)
 
 	var cur []int64
-	// Thousands of events through SQLite take seconds under the race
-	// detector.
-	testutil.EventuallyWithin(t, 30*time.Second, "the slow consumer at the last event", func() (bool, string) {
+	testutil.Eventually(t, "the slow consumer at the last event", func() (bool, string) {
 		mu.Lock()
 		cur = slices.Clone(got)
 		mu.Unlock()
@@ -594,7 +592,7 @@ func testWatchEndsOnClose(t *testing.T, s store.Store) {
 	must[int64](t)(s.Create(ctx, key("Tenant", "", "a"), nil))
 	select {
 	case <-delivered:
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("watch never delivered an event")
 	}
 	if err := s.Close(); err != nil {
@@ -605,7 +603,7 @@ func testWatchEndsOnClose(t *testing.T, s store.Store) {
 		if !errors.Is(err, store.ErrClosed) {
 			t.Errorf("watch ended with %v when the store closed, want ErrClosed", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("watch did not end when the store closed")
 	}
 	if _, err := s.Get(ctx, key("Tenant", "", "a")); !errors.Is(err, store.ErrClosed) {
@@ -660,9 +658,7 @@ func (w *blockedWatch) snapshot() []store.Event {
 func (w *blockedWatch) waitEvents(t *testing.T, what string, cond func([]store.Event) bool) []store.Event {
 	t.Helper()
 	var got []store.Event
-	// Thousands of events through SQLite take seconds under the race
-	// detector.
-	testutil.EventuallyWithin(t, 30*time.Second, what, func() (bool, string) {
+	testutil.Eventually(t, what, func() (bool, string) {
 		got = w.snapshot()
 		return cond(got), fmt.Sprintf("%d events", len(got))
 	})
@@ -785,7 +781,7 @@ func testCompactionOvertakesSlowWatch(t *testing.T, s store.Store) {
 	select {
 	case err = <-w.done:
 		w.done <- err
-	case <-time.After(30 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("overtaken watch never ended")
 	}
 	if !errors.Is(err, store.ErrCompacted) {

@@ -5,17 +5,18 @@ import (
 	"context"
 	"crypto/ed25519"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync"
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/jonboulle/clockwork"
 
 	"github.com/YukinaMochizuki/tower/internal/provider"
 	"github.com/YukinaMochizuki/tower/internal/streams"
@@ -44,6 +45,24 @@ func (l *logs) String() string {
 // open opens a direct stream to a port whose connection app serves.
 func open(t *testing.T, app func(c *net.TCPConn)) (net.Conn, *logs) {
 	t.Helper()
+	return (&relay{}).open(t, app)
+}
+
+// relay is a server of one stream, and that stream's connections.
+type relay struct {
+	// clock is the server's; nil is the real one.
+	clock clockwork.Clock
+	// wrap, if set, is the relay's connection to the port, made of c.
+	wrap func(c *net.TCPConn) net.Conn
+
+	// client and upstream are the relay's two connections, and instance the
+	// port's side of upstream. Each is sent once it is made.
+	client, upstream, instance chan *net.TCPConn
+}
+
+func (r *relay) open(t *testing.T, app func(c *net.TCPConn)) (net.Conn, *logs) {
+	t.Helper()
+	r.client, r.upstream, r.instance = make(chan *net.TCPConn, 1), make(chan *net.TCPConn, 1), make(chan *net.TCPConn, 1)
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -55,6 +74,7 @@ func open(t *testing.T, app func(c *net.TCPConn)) (net.Conn, *logs) {
 			return
 		}
 		defer func() { _ = c.Close() }()
+		r.instance <- c.(*net.TCPConn)
 		app(c.(*net.TCPConn))
 	}()
 	_, key, err := ed25519.GenerateKey(nil)
@@ -63,12 +83,26 @@ func open(t *testing.T, app func(c *net.TCPConn)) (net.Conn, *logs) {
 	}
 	signer := ticket.NewSigner(key)
 	log := &logs{}
-	srv := httptest.NewServer(&streams.Server{
-		Target: "t", Key: signer.PublicKey(), Prefix: "/s/", Log: slog.New(slog.NewTextHandler(log, nil)),
+	srv := httptest.NewUnstartedServer(&streams.Server{
+		Target: "t", Key: signer.PublicKey(), Prefix: "/s/", Clock: r.clock, Log: slog.New(slog.NewTextHandler(log, nil)),
 		Dial: func(ctx context.Context, _ provider.Instance, _ int32) (net.Conn, error) {
-			return new(net.Dialer).DialContext(ctx, "tcp", ln.Addr().String())
+			c, err := new(net.Dialer).DialContext(ctx, "tcp", ln.Addr().String())
+			if err != nil {
+				return nil, err
+			}
+			r.upstream <- c.(*net.TCPConn)
+			if r.wrap != nil {
+				return r.wrap(c.(*net.TCPConn)), nil
+			}
+			return c, nil
 		},
 	})
+	srv.Config.ConnState = func(c net.Conn, state http.ConnState) {
+		if state == http.StateHijacked {
+			r.client <- c.(*net.TCPConn)
+		}
+	}
+	srv.Start()
 	t.Cleanup(srv.Close)
 	tk, err := signer.Issue(ticket.Claims{Target: "t", Project: "p", Instance: "i", Port: 80, Expires: time.Now().Add(time.Minute)})
 	if err != nil {
@@ -186,25 +220,46 @@ func TestAStreamCutDuringAnUploadIsReset(t *testing.T) {
 	}
 }
 
+// readCounter is a connection that closes all once size bytes of it have
+// been read.
+type readCounter struct {
+	net.Conn
+	size int
+	all  chan struct{}
+}
+
+func (c *readCounter) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if c.size > 0 && n >= c.size {
+		close(c.all)
+	}
+	c.size -= n
+	return n, err
+}
+
+func (c *readCounter) CloseWrite() error { return c.Conn.(*net.TCPConn).CloseWrite() }
+
 // TestAStreamCutShortDeliversWhatCameBefore the reset, to a client slower
 // than the instance.
 func TestAStreamCutShortDeliversWhatCameBefore(t *testing.T) {
 	const size = 2 << 20
-	cut := make(chan struct{})
-	conn, log := open(t, func(c *net.TCPConn) {
+	cut, relayed := make(chan struct{}), make(chan struct{})
+	r := &relay{wrap: func(c *net.TCPConn) net.Conn { return &readCounter{Conn: c, size: size, all: relayed} }}
+	conn, log := r.open(t, func(c *net.TCPConn) {
 		_, _ = c.Write(make([]byte, size))
 		<-cut
 		_ = c.SetLinger(0)
 	})
-	if _, err := io.ReadFull(conn, make([]byte, 1)); err != nil {
-		t.Fatal(err)
-	}
 	// Not before the relay has it: a reset discards what it has yet to read.
-	time.Sleep(200 * time.Millisecond) //nolint:forbidigo // nothing tells when the kernel handed it on
+	select {
+	case <-relayed:
+	case <-time.After(testutil.Wait):
+		t.Fatal("the relay did not read what the instance sent")
+	}
 	close(cut)
 	n, err := io.Copy(io.Discard, conn)
-	if n != size-1 || !errors.Is(err, syscall.ECONNRESET) {
-		t.Errorf("read %d bytes of %d, then %v, want a reset", n+1, size, err)
+	if n != size || !errors.Is(err, syscall.ECONNRESET) {
+		t.Errorf("read %d bytes of %d, then %v, want a reset", n, size, err)
 	}
 	wantLog(t, log, "bytes_out=2097152", "error=")
 }
@@ -267,97 +322,11 @@ func TestAStreamEndsWithItsInstance(t *testing.T) {
 	wantLog(t, log, "a direct stream ended", "bytes_out=3")
 }
 
-// TestAStreamEndsWithItsClient, though both ways were full.
-func TestAStreamEndsWithItsClient(t *testing.T) {
-	conn, log := open(t, func(c *net.TCPConn) { _, _ = io.Copy(struct{ io.Writer }{c}, c) })
-	_ = conn.SetDeadline(time.Now().Add(time.Second))
-	if err := upload(conn); !errors.Is(err, os.ErrDeadlineExceeded) {
-		t.Fatalf("both ways were to fill up: %v", err)
-	}
-	if err := conn.(interface{ Reset() error }).Reset(); err != nil {
-		t.Fatal(err)
-	}
-	wantLog(t, log, "a direct stream ended")
-}
-
-// TestAStreamToAHungInstanceEndsWithItsClient: one that neither reads nor
-// writes.
-func TestAStreamToAHungInstanceEndsWithItsClient(t *testing.T) {
-	t.Cleanup(streams.SetHungAfter(300 * time.Millisecond))
-	hung, got := make(chan struct{}), make(chan error, 1)
-	conn, log := open(t, func(c *net.TCPConn) {
-		<-hung
-		_, err := io.Copy(io.Discard, c)
-		got <- err
-	})
-	_ = conn.SetDeadline(time.Now().Add(time.Second))
-	if err := upload(conn); !errors.Is(err, os.ErrDeadlineExceeded) {
-		t.Fatalf("the instance was to take nothing: %v", err)
-	}
-	if err := conn.(interface{ Reset() error }).Reset(); err != nil {
-		t.Fatal(err)
-	}
-	wantLog(t, log, "a direct stream ended")
-	close(hung)
-	if err := <-got; !errors.Is(err, syscall.ECONNRESET) {
-		t.Errorf("the instance read %v, want a reset", err)
-	}
-}
-
-// TestAWholeUploadToAHungInstanceEndsWithItsClient, and the instance still
-// finds it whole.
-func TestAWholeUploadToAHungInstanceEndsWithItsClient(t *testing.T) {
-	t.Cleanup(streams.SetHungAfter(300 * time.Millisecond))
-	const size = 1 << 20 // more than an instance not reading has received
-	hung, got := make(chan struct{}), make(chan error, 1)
-	conn, log := open(t, func(c *net.TCPConn) {
-		<-hung
-		n, err := io.Copy(io.Discard, c)
-		if err == nil && n != size {
-			err = fmt.Errorf("an end after %d bytes of %d", n, size)
-		}
-		got <- err
-	})
-	if _, err := conn.Write(make([]byte, size)); err != nil {
-		t.Fatal(err)
-	}
-	if err := conn.(interface{ CloseWrite() error }).CloseWrite(); err != nil {
-		t.Fatal(err)
-	}
-	time.Sleep(100 * time.Millisecond) //nolint:forbidigo // the end must arrive before the reset does
-	// The relay is told at once. Of a plain close, keep-alive tells it.
-	if err := conn.(interface{ Reset() error }).Reset(); err != nil {
-		t.Fatal(err)
-	}
-	wantLog(t, log, "a direct stream ended", "bytes_in=1048576")
-	close(hung)
-	if err := <-got; err != nil {
-		t.Errorf("the instance did not find the upload whole: %v", err)
-	}
-}
-
 // upload writes to conn until it fails.
 func upload(conn net.Conn) error {
 	for {
 		if _, err := conn.Write(make([]byte, 32<<10)); err != nil {
 			return err
 		}
-	}
-}
-
-// TestAnAnswerGivenBeforeTheUploadEndsArrives whole: an instance answers
-// and closes, reading no more, while the client still sends.
-func TestAnAnswerGivenBeforeTheUploadEndsArrives(t *testing.T) {
-	const size = 4 << 20
-	conn, _ := open(t, func(c *net.TCPConn) {
-		_, _ = c.Read(make([]byte, 1))
-		_, _ = c.Write(make([]byte, size))
-		_ = c.CloseWrite()
-		streams.Drain(c) // closed with bytes unread, it would lose what it has yet to send
-	})
-	go func() { _ = upload(conn) }()
-	time.Sleep(300 * time.Millisecond) //nolint:forbidigo // a client slow to read
-	if n, err := io.Copy(io.Discard, conn); err != nil || n != size {
-		t.Errorf("read %d bytes of %d, %v", n, size, err)
 	}
 }

@@ -106,7 +106,7 @@ func (d *Driver) forget(name string) {
 // Cloud Hypervisor keeps its container's start and address, which alone
 // would hand the ended connection out for good (tower#73).
 func (d *Driver) watch(name string, r *readyVM) {
-	r.conn.KeepAlive(d.cfg.KeepAliveEvery, d.cfg.KeepAliveTimeout)
+	r.conn.KeepAlive(d.cfg.Clock, d.cfg.KeepAliveEvery, d.cfg.KeepAliveTimeout)
 	go func() {
 		_ = r.conn.Wait()
 		d.mu.Lock()

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	hangarcompute "github.com/YukinaMochizuki/hangar/gen/go/hangar/compute/v1alpha1"
@@ -26,12 +27,15 @@ import (
 )
 
 // behindDoor is a Front, and a Connect through it, to wireMux behind a
-// front door of l.
+// front door of l, all in memory: a test of it runs in a synctest bubble,
+// so that the rates, the backoffs and what it measures of them are on
+// virtual time.
 func behindDoor(t *testing.T, l hangartest.DoorLimits, o hangar.FrontOptions) (*hangar.Connect, *hangartest.FrontDoor, *hangar.Front) {
 	t.Helper()
-	door := hangartest.NewFrontDoor(t, wireMux(t), l)
+	door := hangartest.NewMemoryFrontDoor(t, wireMux(t), l)
 	o.TLS = door.TLS
 	front := hangar.NewFront(o)
+	front.SetDial(door.Dial)
 	t.Cleanup(front.CloseIdleConnections)
 	return hangar.NewConnect(door.URL, "p", "tok", front.Client()), door, front
 }
@@ -74,44 +78,48 @@ func keptPace(t *testing.T, accepted []time.Time, perSecond float64, burst int) 
 // hangar-edge does: none is refused, and none tried again.
 func TestManyExecsAtOnceKeepToTheFrontDoorsPace(t *testing.T) {
 	t.Parallel()
-	c, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	for i, err := range atOnce(60, func(int) error { return execTrue(ctx, c) }) {
-		if err != nil {
-			t.Errorf("exec %d: %v", i, err)
+	synctest.Test(t, func(t *testing.T) {
+		c, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		for i, err := range atOnce(60, func(int) error { return execTrue(ctx, c) }) {
+			if err != nil {
+				t.Errorf("exec %d: %v", i, err)
+			}
 		}
-	}
-	if n := door.Refused(); n != 0 {
-		t.Errorf("the front door refused %d connections, want none", n)
-	}
-	if st := front.Stats(); st.Refusals != 0 {
-		t.Errorf("%d requests refused and tried again, want none", st.Refusals)
-	}
-	accepted := door.Accepted()
-	if len(accepted) != 60 {
-		t.Errorf("%d connections for 60 execs, want one each", len(accepted))
-	}
-	keptPace(t, accepted, hangar.DefaultFrontLimits.ConnRate, hangar.DefaultFrontLimits.ConnBurst)
+		if n := door.Refused(); n != 0 {
+			t.Errorf("the front door refused %d connections, want none", n)
+		}
+		if st := front.Stats(); st.Refusals != 0 {
+			t.Errorf("%d requests refused and tried again, want none", st.Refusals)
+		}
+		accepted := door.Accepted()
+		if len(accepted) != 60 {
+			t.Errorf("%d connections for 60 execs, want one each", len(accepted))
+		}
+		keptPace(t, accepted, hangar.DefaultFrontLimits.ConnRate, hangar.DefaultFrontLimits.ConnBurst)
+	})
 }
 
 // TestConnectsOfOneFrontShareItsPace: two Connects through one Front,
 // as two hangar targets of one endpoint are, keep its pace together.
 func TestConnectsOfOneFrontShareItsPace(t *testing.T) {
 	t.Parallel()
-	c1, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
-	c2 := hangar.NewConnect(door.URL, "p", "tok", front.Client())
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	for i, err := range atOnce(60, func(i int) error { return execTrue(ctx, []*hangar.Connect{c1, c2}[i%2]) }) {
-		if err != nil {
-			t.Errorf("exec %d: %v", i, err)
+	synctest.Test(t, func(t *testing.T) {
+		c1, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
+		c2 := hangar.NewConnect(door.URL, "p", "tok", front.Client())
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		for i, err := range atOnce(60, func(i int) error { return execTrue(ctx, []*hangar.Connect{c1, c2}[i%2]) }) {
+			if err != nil {
+				t.Errorf("exec %d: %v", i, err)
+			}
 		}
-	}
-	if n := door.Refused(); n != 0 {
-		t.Errorf("the front door refused %d connections, want none", n)
-	}
-	keptPace(t, door.Accepted(), hangar.DefaultFrontLimits.ConnRate, hangar.DefaultFrontLimits.ConnBurst)
+		if n := door.Refused(); n != 0 {
+			t.Errorf("the front door refused %d connections, want none", n)
+		}
+		keptPace(t, door.Accepted(), hangar.DefaultFrontLimits.ConnRate, hangar.DefaultFrontLimits.ConnBurst)
+	})
 }
 
 // TestManyCallsAtOnceKeepToTheFrontDoorsRequestRate: 120 calls at once
@@ -119,20 +127,22 @@ func TestConnectsOfOneFrontShareItsPace(t *testing.T) {
 // burst of 100.
 func TestManyCallsAtOnceKeepToTheFrontDoorsRequestRate(t *testing.T) {
 	t.Parallel()
-	c, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	for i, err := range atOnce(120, func(int) error { _, err := c.Project(ctx); return err }) {
-		if err != nil {
-			t.Errorf("call %d: %v", i, err)
+	synctest.Test(t, func(t *testing.T) {
+		c, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		for i, err := range atOnce(120, func(int) error { _, err := c.Project(ctx); return err }) {
+			if err != nil {
+				t.Errorf("call %d: %v", i, err)
+			}
 		}
-	}
-	if n := door.TooMany(); n != 0 {
-		t.Errorf("the front door answered %d requests 429, want none", n)
-	}
-	if st := front.Stats(); st.Refusals != 0 {
-		t.Errorf("%d requests refused and tried again, want none", st.Refusals)
-	}
+		if n := door.TooMany(); n != 0 {
+			t.Errorf("the front door answered %d requests 429, want none", n)
+		}
+		if st := front.Stats(); st.Refusals != 0 {
+			t.Errorf("%d requests refused and tried again, want none", st.Refusals)
+		}
+	})
 }
 
 // TestARefusedHandshakeIsTriedAgain: a connection the front door closes
@@ -140,22 +150,24 @@ func TestManyCallsAtOnceKeepToTheFrontDoorsRequestRate(t *testing.T) {
 // backoff, and the exec succeeds.
 func TestARefusedHandshakeIsTriedAgain(t *testing.T) {
 	t.Parallel()
-	l := hangartest.EdgeLimits
-	l.RefuseFirst = 3
-	c, door, front := behindDoor(t, l, hangar.FrontOptions{})
-	start := time.Now()
-	if err := execTrue(t.Context(), c); err != nil {
-		t.Fatalf("an exec whose first connections were refused: %v", err)
-	}
-	if took, least := time.Since(start), (hangar.DefaultFrontBackoff*(1+2+4))/2; took < least {
-		t.Errorf("three refusals tried again within %v, want a backoff of at least %v", took, least)
-	}
-	if n, accepted := door.Refused(), len(door.Accepted()); n != 3 || accepted != 1 {
-		t.Errorf("%d connections refused and %d accepted, want 3 and 1", n, accepted)
-	}
-	if st := front.Stats(); st.Refusals != 3 {
-		t.Errorf("%d refusals counted, want 3", st.Refusals)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		l := hangartest.EdgeLimits
+		l.RefuseFirst = 3
+		c, door, front := behindDoor(t, l, hangar.FrontOptions{})
+		start := time.Now()
+		if err := execTrue(t.Context(), c); err != nil {
+			t.Fatalf("an exec whose first connections were refused: %v", err)
+		}
+		if took, least := time.Since(start), (hangar.DefaultFrontBackoff*(1+2+4))/2; took < least {
+			t.Errorf("three refusals tried again within %v, want a backoff of at least %v", took, least)
+		}
+		if n, accepted := door.Refused(), len(door.Accepted()); n != 3 || accepted != 1 {
+			t.Errorf("%d connections refused and %d accepted, want 3 and 1", n, accepted)
+		}
+		if st := front.Stats(); st.Refusals != 3 {
+			t.Errorf("%d refusals counted, want 3", st.Refusals)
+		}
+	})
 }
 
 // TestAFrontDoorThatKeepsRefusingIsUnavailable: tried a bounded number
@@ -163,23 +175,25 @@ func TestARefusedHandshakeIsTriedAgain(t *testing.T) {
 // controllers back off from, never a hard failure.
 func TestAFrontDoorThatKeepsRefusingIsUnavailable(t *testing.T) {
 	t.Parallel()
-	l := hangartest.EdgeLimits
-	l.RefuseFirst = 1 << 20
-	c, door, _ := behindDoor(t, l, hangar.FrontOptions{Backoff: 10 * time.Millisecond})
-	err := execTrue(t.Context(), c)
-	if !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
-		t.Errorf("an exec the front door kept refusing: %v, want ErrUnavailable", err)
-	}
-	if n := door.Refused(); n != hangar.DefaultFrontAttempts {
-		t.Errorf("%d connections for one exec, want %d", n, hangar.DefaultFrontAttempts)
-	}
-	_, err = c.Project(t.Context())
-	if !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
-		t.Errorf("a call the front door kept refusing: %v, want ErrUnavailable", err)
-	}
-	if n := door.Refused(); n != 2*hangar.DefaultFrontAttempts {
-		t.Errorf("%d connections for an exec and a call, want %d", n, 2*hangar.DefaultFrontAttempts)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		l := hangartest.EdgeLimits
+		l.RefuseFirst = 1 << 20
+		c, door, _ := behindDoor(t, l, hangar.FrontOptions{Backoff: 10 * time.Millisecond})
+		err := execTrue(t.Context(), c)
+		if !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
+			t.Errorf("an exec the front door kept refusing: %v, want ErrUnavailable", err)
+		}
+		if n := door.Refused(); n != hangar.DefaultFrontAttempts {
+			t.Errorf("%d connections for one exec, want %d", n, hangar.DefaultFrontAttempts)
+		}
+		_, err = c.Project(t.Context())
+		if !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
+			t.Errorf("a call the front door kept refusing: %v, want ErrUnavailable", err)
+		}
+		if n := door.Refused(); n != 2*hangar.DefaultFrontAttempts {
+			t.Errorf("%d connections for an exec and a call, want %d", n, 2*hangar.DefaultFrontAttempts)
+		}
+	})
 }
 
 // TestA429FromTheFrontDoorIsWaitedOut: the front door's 429 is waited out
@@ -187,26 +201,28 @@ func TestAFrontDoorThatKeepsRefusingIsUnavailable(t *testing.T) {
 // cap on calls to machines, is not.
 func TestA429FromTheFrontDoorIsWaitedOut(t *testing.T) {
 	t.Parallel()
-	l := hangartest.EdgeLimits
-	l.TooManyFirst = 1
-	c, door, _ := behindDoor(t, l, hangar.FrontOptions{})
-	start := time.Now()
-	if _, err := c.Project(t.Context()); err != nil {
-		t.Fatalf("a call answered 429 once: %v", err)
-	}
-	if took := time.Since(start); took < time.Second {
-		t.Errorf("sent again after %v, before its Retry-After of 1s", took)
-	}
-	if n, all := door.TooMany(), door.Requests(); n != 1 || all != 2 {
-		t.Errorf("%d answered 429 of %d requests, want 1 of 2", n, all)
-	}
-	_, err := c.Exec(t.Context(), hangar.ExecRequest{Plural: hangar.PluralContainers, Name: "busy", Start: &hangarcompute.MachineExecStart{Command: []string{"true"}}})
-	if !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
-		t.Errorf("hangar's cap on calls to machines: %v, want ErrUnavailable", err)
-	}
-	if all := door.Requests(); all != 3 {
-		t.Errorf("hangar's own 429 sent %d times, want once", all-2)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		l := hangartest.EdgeLimits
+		l.TooManyFirst = 1
+		c, door, _ := behindDoor(t, l, hangar.FrontOptions{})
+		start := time.Now()
+		if _, err := c.Project(t.Context()); err != nil {
+			t.Fatalf("a call answered 429 once: %v", err)
+		}
+		if took := time.Since(start); took < time.Second {
+			t.Errorf("sent again after %v, before its Retry-After of 1s", took)
+		}
+		if n, all := door.TooMany(), door.Requests(); n != 1 || all != 2 {
+			t.Errorf("%d answered 429 of %d requests, want 1 of 2", n, all)
+		}
+		_, err := c.Exec(t.Context(), hangar.ExecRequest{Plural: hangar.PluralContainers, Name: "busy", Start: &hangarcompute.MachineExecStart{Command: []string{"true"}}})
+		if !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
+			t.Errorf("hangar's cap on calls to machines: %v, want ErrUnavailable", err)
+		}
+		if all := door.Requests(); all != 3 {
+			t.Errorf("hangar's own 429 sent %d times, want once", all-2)
+		}
+	})
 }
 
 // TestCallsShareTheirConnections: Connect's calls reuse connections, as
@@ -229,19 +245,21 @@ func TestCallsShareTheirConnections(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			l := hangartest.EdgeLimits
-			l.PlainHTTP = tc.plain
-			c, door, _ := behindDoor(t, l, hangar.FrontOptions{})
-			for range tc.rounds {
-				for i, err := range atOnce(tc.atOnce, func(int) error { _, err := c.Project(t.Context()); return err }) {
-					if err != nil {
-						t.Fatalf("call %d: %v", i, err)
+			synctest.Test(t, func(t *testing.T) {
+				l := hangartest.EdgeLimits
+				l.PlainHTTP = tc.plain
+				c, door, _ := behindDoor(t, l, hangar.FrontOptions{})
+				for range tc.rounds {
+					for i, err := range atOnce(tc.atOnce, func(int) error { _, err := c.Project(t.Context()); return err }) {
+						if err != nil {
+							t.Fatalf("call %d: %v", i, err)
+						}
 					}
 				}
-			}
-			if n := len(door.Accepted()); n > tc.most {
-				t.Errorf("%d rounds of %d calls opened %d connections, want at most %d", tc.rounds, tc.atOnce, n, tc.most)
-			}
+				if n := len(door.Accepted()); n > tc.most {
+					t.Errorf("%d rounds of %d calls opened %d connections, want at most %d", tc.rounds, tc.atOnce, n, tc.most)
+				}
+			})
 		})
 	}
 }
@@ -447,59 +465,62 @@ func TestAPushGoesBeforeQueuedFetches(t *testing.T) {
 // as unavailable, after one dial, and is not tried again.
 func TestAConnectionThatCannotBeOpenedFailsAtOnce(t *testing.T) {
 	t.Parallel()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := ln.Addr().String()
-	_ = ln.Close()
-	front := hangar.NewFront(hangar.FrontOptions{})
-	c := hangar.NewConnect("http://"+addr, "p", "tok", front.Client())
-	start := time.Now()
-	if err := execTrue(t.Context(), c); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
-		t.Errorf("an exec to a closed port: %v, want ErrUnavailable", err)
-	}
-	if _, err := c.Project(t.Context()); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
-		t.Errorf("a call to a closed port: %v, want ErrUnavailable", err)
-	}
-	if took := time.Since(start); took > time.Second {
-		t.Errorf("an exec and a call to a closed port took %v, want them to fail at once", took)
-	}
-	if st := front.Stats(); st.Dials != 2 || st.Refusals != 0 {
-		t.Errorf("%d dials and %d refusals for an exec and a call, want 2 and none", st.Dials, st.Refusals)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		addr := ln.Addr().String()
+		_ = ln.Close()
+		front := hangar.NewFront(hangar.FrontOptions{})
+		c := hangar.NewConnect("http://"+addr, "p", "tok", front.Client())
+		start := time.Now()
+		if err := execTrue(t.Context(), c); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
+			t.Errorf("an exec to a closed port: %v, want ErrUnavailable", err)
+		}
+		if _, err := c.Project(t.Context()); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
+			t.Errorf("a call to a closed port: %v, want ErrUnavailable", err)
+		}
+		if took := time.Since(start); took != 0 {
+			t.Errorf("an exec and a call to a closed port waited %v, want them to fail at once", took)
+		}
+		if st := front.Stats(); st.Dials != 2 || st.Refusals != 0 {
+			t.Errorf("%d dials and %d refusals for an exec and a call, want 2 and none", st.Dials, st.Refusals)
+		}
+	})
 }
 
 // TestADialThatTimesOutCostsOneTimeout: a dial to an address that never
 // answers costs the dial's own timeout once, not once a try.
 func TestADialThatTimesOutCostsOneTimeout(t *testing.T) {
 	t.Parallel()
-	const timeout = 300 * time.Millisecond
-	front := hangar.NewFront(hangar.FrontOptions{})
-	front.SetDial(func(ctx context.Context, network, addr string) (net.Conn, error) {
-		select {
-		case <-time.After(timeout):
-			return nil, &net.OpError{Op: "dial", Net: network, Err: os.ErrDeadlineExceeded}
-		case <-ctx.Done():
-			return nil, ctx.Err()
+	synctest.Test(t, func(t *testing.T) {
+		const timeout = 30 * time.Second
+		front := hangar.NewFront(hangar.FrontOptions{})
+		front.SetDial(func(ctx context.Context, network, addr string) (net.Conn, error) {
+			select {
+			case <-time.After(timeout):
+				return nil, &net.OpError{Op: "dial", Net: network, Err: os.ErrDeadlineExceeded}
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		})
+		c := hangar.NewConnect("https://hangar.invalid", "p", "tok", front.Client())
+		ctx := t.Context()
+		start := time.Now()
+		if err := execTrue(ctx, c); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
+			t.Errorf("an exec whose dial timed out: %v, want ErrUnavailable", err)
+		}
+		if _, err := c.Project(ctx); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
+			t.Errorf("a call whose dial timed out: %v, want ErrUnavailable", err)
+		}
+		if took := time.Since(start); took != 2*timeout {
+			t.Errorf("an exec and a call whose dials time out after %v took %v, want one timeout each", timeout, took)
+		}
+		if st := front.Stats(); st.Dials != 2 {
+			t.Errorf("%d dials for an exec and a call, want 2", st.Dials)
 		}
 	})
-	c := hangar.NewConnect("https://hangar.invalid", "p", "tok", front.Client())
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	start := time.Now()
-	if err := execTrue(ctx, c); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
-		t.Errorf("an exec whose dial timed out: %v, want ErrUnavailable", err)
-	}
-	if _, err := c.Project(ctx); !errors.Is(hangar.ProviderError(err), provider.ErrUnavailable) {
-		t.Errorf("a call whose dial timed out: %v, want ErrUnavailable", err)
-	}
-	if took := time.Since(start); took > 4*timeout {
-		t.Errorf("an exec and a call whose dials time out after %v took %v, want one timeout each", timeout, took)
-	}
-	if st := front.Stats(); st.Dials != 2 {
-		t.Errorf("%d dials for an exec and a call, want 2", st.Dials)
-	}
 }
 
 // TestAnInteractiveCallGoesBeforeQueuedOnes: a person's call, interactive,
@@ -507,31 +528,33 @@ func TestADialThatTimesOutCostsOneTimeout(t *testing.T) {
 // take three quarters of it at most.
 func TestAnInteractiveCallGoesBeforeQueuedOnes(t *testing.T) {
 	t.Parallel()
-	c, door, _ := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
-	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
-	defer cancel()
-	var wg sync.WaitGroup
-	defer wg.Wait()
-	for range 120 {
-		wg.Go(func() {
-			if _, err := c.Project(ctx); err != nil {
-				t.Errorf("a background call: %v", err)
-			}
+	synctest.Test(t, func(t *testing.T) {
+		c, door, _ := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		var wg sync.WaitGroup
+		defer wg.Wait()
+		for range 120 {
+			wg.Go(func() {
+				if _, err := c.Project(ctx); err != nil {
+					t.Errorf("a background call: %v", err)
+				}
+			})
+		}
+		testutil.Eventually(t, "the background calls past their burst", func() (bool, string) {
+			return door.Requests() >= 60, fmt.Sprint(door.Requests(), " requests")
 		})
-	}
-	testutil.Eventually(t, "the background calls past their burst", func() (bool, string) {
-		return door.Requests() >= 60, fmt.Sprint(door.Requests(), " requests")
+		start := time.Now()
+		if _, err := c.Project(provider.Interactive(ctx)); err != nil {
+			t.Fatal(err)
+		}
+		if took := time.Since(start); took > time.Second {
+			t.Errorf("an interactive call waited %v behind the background's", took)
+		}
+		if n := door.TooMany(); n != 0 {
+			t.Errorf("the front door answered %d requests 429, want none", n)
+		}
 	})
-	start := time.Now()
-	if _, err := c.Project(provider.Interactive(ctx)); err != nil {
-		t.Fatal(err)
-	}
-	if took := time.Since(start); took > time.Second {
-		t.Errorf("an interactive call waited %v behind the background's", took)
-	}
-	if n := door.TooMany(); n != 0 {
-		t.Errorf("the front door answered %d requests 429, want none", n)
-	}
 }
 
 // TestTwoTargetsStayUnderTheFrontDoorsCaps: two Connects through one
@@ -546,53 +569,57 @@ func TestTwoTargetsStayUnderTheFrontDoorsCaps(t *testing.T) {
 	}
 	t.Run("connections open", func(t *testing.T) {
 		t.Parallel()
-		c1, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
-		c2 := hangar.NewConnect(door.URL, "p", "tok", front.Client())
-		ctx, cancel := context.WithCancel(t.Context())
-		var wg sync.WaitGroup
-		for i := range 70 {
-			wg.Go(func() { _ = hang(ctx, []*hangar.Connect{c1, c2}[i%2]) })
-		}
-		sockets := hangar.DefaultFrontLimits.MaxConns - 8
-		testutil.Eventually(t, "the WebSockets open", func() (bool, string) {
-			return door.Open() >= sockets, fmt.Sprint(door.Open(), " open")
+		synctest.Test(t, func(t *testing.T) {
+			c1, door, front := behindDoor(t, hangartest.EdgeLimits, hangar.FrontOptions{})
+			c2 := hangar.NewConnect(door.URL, "p", "tok", front.Client())
+			ctx, cancel := context.WithCancel(t.Context())
+			var wg sync.WaitGroup
+			for i := range 70 {
+				wg.Go(func() { _ = hang(ctx, []*hangar.Connect{c1, c2}[i%2]) })
+			}
+			sockets := hangar.DefaultFrontLimits.MaxConns - 8
+			testutil.Eventually(t, "the WebSockets open", func() (bool, string) {
+				return door.Open() >= sockets, fmt.Sprint(door.Open(), " open")
+			})
+			call, cancelCall := context.WithTimeout(ctx, testutil.Wait)
+			if _, err := c1.Project(call); err != nil {
+				t.Errorf("a call while 70 WebSockets want to be open: %v", err)
+			}
+			cancelCall()
+			cancel()
+			wg.Wait()
+			if n, most := door.Refused(), door.MostOpen(); n != 0 || most > hangar.DefaultFrontLimits.MaxConns {
+				t.Errorf("the front door refused %d connections and saw %d open, want none and at most %d", n, most, hangar.DefaultFrontLimits.MaxConns)
+			}
 		})
-		call, cancelCall := context.WithTimeout(ctx, testutil.Wait)
-		if _, err := c1.Project(call); err != nil {
-			t.Errorf("a call while 70 WebSockets want to be open: %v", err)
-		}
-		cancelCall()
-		cancel()
-		wg.Wait()
-		if n, most := door.Refused(), door.MostOpen(); n != 0 || most > hangar.DefaultFrontLimits.MaxConns {
-			t.Errorf("the front door refused %d connections and saw %d open, want none and at most %d", n, most, hangar.DefaultFrontLimits.MaxConns)
-		}
 	})
 	t.Run("requests in flight", func(t *testing.T) {
 		t.Parallel()
-		l := hangartest.EdgeLimits
-		l.RequestsPerClient = 24
-		limits := hangar.FrontLimits{MaxConns: 20, MaxInFlight: 24}
-		c1, door, front := behindDoor(t, l, hangar.FrontOptions{Limits: limits})
-		c2 := hangar.NewConnect(door.URL, "p", "tok", front.Client())
-		slow := hangar.NewConnect(door.URL, "slow", "tok", front.Client())
-		ctx, cancel := context.WithCancel(t.Context())
-		var wg sync.WaitGroup
-		for i := range 20 {
-			wg.Go(func() { _ = hang(ctx, []*hangar.Connect{c1, c2}[i%2]) })
-		}
-		testutil.Eventually(t, "the WebSockets open", func() (bool, string) {
-			return door.Open() >= limits.MaxConns-8, fmt.Sprint(door.Open(), " open")
-		})
-		for i, err := range atOnce(40, func(int) error { _, err := slow.Project(ctx); return err }) {
-			if !errors.Is(err, hangar.ErrNotFound) {
-				t.Errorf("slow call %d: %v, want hangar's not found", i, err)
+		synctest.Test(t, func(t *testing.T) {
+			l := hangartest.EdgeLimits
+			l.RequestsPerClient = 24
+			limits := hangar.FrontLimits{MaxConns: 20, MaxInFlight: 24}
+			c1, door, front := behindDoor(t, l, hangar.FrontOptions{Limits: limits})
+			c2 := hangar.NewConnect(door.URL, "p", "tok", front.Client())
+			slow := hangar.NewConnect(door.URL, "slow", "tok", front.Client())
+			ctx, cancel := context.WithCancel(t.Context())
+			var wg sync.WaitGroup
+			for i := range 20 {
+				wg.Go(func() { _ = hang(ctx, []*hangar.Connect{c1, c2}[i%2]) })
 			}
-		}
-		cancel()
-		wg.Wait()
-		if n, most := door.TooMany(), door.MostInFlight(); n != 0 || most > limits.MaxInFlight {
-			t.Errorf("the front door answered %d requests 429 and saw %d in flight, want none and at most %d", n, most, limits.MaxInFlight)
-		}
+			testutil.Eventually(t, "the WebSockets open", func() (bool, string) {
+				return door.Open() >= limits.MaxConns-8, fmt.Sprint(door.Open(), " open")
+			})
+			for i, err := range atOnce(40, func(int) error { _, err := slow.Project(ctx); return err }) {
+				if !errors.Is(err, hangar.ErrNotFound) {
+					t.Errorf("slow call %d: %v, want hangar's not found", i, err)
+				}
+			}
+			cancel()
+			wg.Wait()
+			if n, most := door.TooMany(), door.MostInFlight(); n != 0 || most > limits.MaxInFlight {
+				t.Errorf("the front door answered %d requests 429 and saw %d in flight, want none and at most %d", n, most, limits.MaxInFlight)
+			}
+		})
 	})
 }

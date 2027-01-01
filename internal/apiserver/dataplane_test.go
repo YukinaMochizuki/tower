@@ -326,8 +326,11 @@ func TestExecWakesAnIdleBox(t *testing.T) {
 // freed within the wait answers the call as any wake does.
 func TestAWakeWithNoRoomSaysSo(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, idleAfter(time.Hour))
-	w.srv.SetWakeRoomWait(300 * time.Millisecond)
+	clock := &timerClock{}
+	w := newWorld(t, idleAfter(time.Hour), worldOption{config: timed(clock)})
+	// No other timer of the apiserver runs as long.
+	const wait = 5*time.Second + time.Millisecond
+	w.srv.SetWakeRoomWait(wait)
 	w.readyBox("dev")
 	w.advance(61 * time.Minute)
 	w.waitBox("dev", envv1alpha1.BoxPhase_BOX_PHASE_STOPPED)
@@ -335,14 +338,17 @@ func TestAWakeWithNoRoomSaysSo(t *testing.T) {
 	w.fake.FillTarget(full)
 	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
 	defer cancel()
-	began := time.Now()
-	_, err := exec(ctx, w.as(workstream).envs, &envv1alpha1.ExecRequest{Environment: boxEnv("dev"), Command: argv("true")})
+	failed := make(chan error, 1)
+	go func() {
+		_, err := exec(ctx, w.as(workstream).envs, &envv1alpha1.ExecRequest{Environment: boxEnv("dev"), Command: argv("true")})
+		failed <- err
+	}()
+	clock.waitSet(t, wait, 1)
+	clock.Advance(wait)
+	err := <-failed
 	wantCode(t, err, connect.CodeUnavailable, "an exec in a box waiting for room")
 	if msg := messageOfErr(err); !strings.Contains(msg, "waiting for room on its node: "+full) || !strings.Contains(msg, "starts by itself") {
 		t.Errorf("the answer does not say why: %v", err)
-	}
-	if took := time.Since(began); took > testutil.Wait/2 {
-		t.Errorf("the answer took %v", took)
 	}
 	b := w.box("dev")
 	if c := condition(b.GetStatus().GetConditions(), "Ready"); b.GetStatus().GetPhase() != envv1alpha1.BoxPhase_BOX_PHASE_STARTING ||
@@ -352,8 +358,8 @@ func TestAWakeWithNoRoomSaysSo(t *testing.T) {
 	w.fake.FillTarget("")
 	w.waitBox("dev", envv1alpha1.BoxPhase_BOX_PHASE_READY)
 
-	// Room freed while the call waits: the call goes on in the box.
-	w.srv.SetWakeRoomWait(testutil.Wait)
+	// Room freed while the call waits, the clock still: the call goes on in
+	// the box.
 	w.advance(61 * time.Minute)
 	w.waitBox("dev", envv1alpha1.BoxPhase_BOX_PHASE_STOPPED)
 	w.fake.FillTarget(full)
@@ -366,10 +372,7 @@ func TestAWakeWithNoRoomSaysSo(t *testing.T) {
 		r, err := exec(ctx, w.as(workstream).envs, &envv1alpha1.ExecRequest{Environment: boxEnv("dev"), Command: argv("echo", "awake")})
 		done <- result{r.lines, err}
 	}()
-	testutil.Eventually(t, "the box waiting for room", func() (bool, string) {
-		c := condition(w.box("dev").GetStatus().GetConditions(), "Ready")
-		return c.GetReason() == provider.ReasonWaitingForRoom, c.String()
-	})
+	clock.waitSet(t, wait, 2)
 	w.fake.FillTarget("")
 	if r := <-done; r.err != nil || !slices.Equal(r.lines, []string{"out:awake"}) {
 		t.Fatalf("an exec whose box got room as it waited: %v, %v", r.lines, r.err)

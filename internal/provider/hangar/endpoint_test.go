@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	hangartenancy "github.com/YukinaMochizuki/hangar/gen/go/hangar/tenancy/v1alpha1"
 
@@ -197,26 +196,30 @@ func TestACredentialIsRefusedFromAnotherNetwork(t *testing.T) {
 // TestAProbeThatFailedIsNotWaitedOnAgain: an endpoint hangar says is
 // Connected that takes connections and answers nothing costs the first
 // transfer its probe's timeout, which is relayed; the network's next
-// transfers are relayed at once, saying why, until the probe is tried
-// again.
+// transfers are relayed without connecting to it, saying why, until the
+// probe is tried again.
 func TestAProbeThatFailedIsNotWaitedOnAgain(t *testing.T) {
-	w, _ := newWorld(t, nil, func(f *fake.Fake) { f.BlackholeEndpoints(true) })
+	w, f := newWorld(t, nil, func(f *fake.Fake) { f.BlackholeEndpoints(true) })
 	ctx := t.Context()
 	mirror := fetched(t, w, "api")
 	in, _ := w.Harness().Start(t, "box", container("ws1"))
-	start := time.Now()
 	if _, err := w.Target.Checkout(ctx, in, mirror, "", "/workspace"); err != nil {
 		t.Fatal(err)
 	}
-	if took := time.Since(start); took < 10*time.Second {
-		t.Fatalf("the first checkout took %s: the probe did not wait on the endpoint", took)
+	// The endpoint answers nothing, so only the probe's own timeout, in
+	// tower-guest, ended it.
+	if m := w.Target.MirrorTransfers(); !strings.Contains(m.LastRelay, "the probe from the box") || !strings.Contains(m.LastRelay, "deadline exceeded") {
+		t.Fatalf("the first checkout: %+v, want it relayed as its probe timed out", m)
 	}
-	start = time.Now()
+	probes := f.EndpointConnections()
+	if probes == 0 {
+		t.Fatal("the first checkout's probe did not connect to the endpoint")
+	}
 	if err := w.Target.UpdateOrigin(ctx, in, mirror, "/workspace"); err != nil {
 		t.Fatal(err)
 	}
-	if took := time.Since(start); took > 5*time.Second {
-		t.Errorf("the next transfer took %s, waiting on the probe again", took)
+	if n := f.EndpointConnections(); n != probes {
+		t.Errorf("the next transfer connected to the endpoint %d times, waiting on the probe again", n-probes)
 	}
 	if m := w.Target.MirrorTransfers(); m.Direct != 0 || m.Relayed != 2 || !strings.Contains(m.LastRelay, "the probe from the box") || !strings.Contains(m.LastRelay, "tried again after 5m0s") {
 		t.Errorf("the transfers: %+v, want both relayed, the second for the probe that failed", m)

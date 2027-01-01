@@ -2,11 +2,13 @@ package apiserver_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -130,6 +132,8 @@ func TestCarriesIntoABoxTakeTurns(t *testing.T) {
 	t.Parallel()
 	begun, release := make(chan struct{}, 8), make(chan struct{})
 	w := newCarryWorld(t, worldOption{wrap: func(f *fake.Fake) provider.Provider { return oneByOne{f, begun, release} }})
+	letGo := sync.OnceFunc(func() { close(release) })
+	t.Cleanup(letGo) // before the server waits for its carries
 	ended := make(chan error, 2)
 	for range 2 {
 		go func() {
@@ -138,12 +142,16 @@ func TestCarriesIntoABoxTakeTurns(t *testing.T) {
 		}()
 	}
 	<-begun
-	select {
-	case <-begun:
-		t.Error("a second carry into the box began while one was under way")
-	case <-time.After(200 * time.Millisecond):
-	}
-	close(release)
+	testutil.Eventually(t, "the second carry waiting for its turn", func() (bool, string) {
+		select {
+		case <-begun:
+			t.Fatal("a second carry into the box began while one was under way")
+		default:
+		}
+		n := w.srv.CarriesInto("web", "dev-m1")
+		return n == 2, fmt.Sprint(n, " carries into the box")
+	})
+	letGo()
 	for range 2 {
 		if err := <-ended; err != nil {
 			t.Error(err)

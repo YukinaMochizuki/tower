@@ -68,6 +68,8 @@ type vmState struct {
 	// nothing.
 	maxSessions int
 	frozen      bool
+	// held counts what its sshd was sent while frozen, and has not read.
+	held int
 	// refused counts the sessions its sshd refused, past MaxSessions;
 	// sessions those open now; dials the port forwards to its port 22,
 	// refused ones included.
@@ -208,6 +210,17 @@ func (f *Fake) setFrozen(name string, frozen bool) {
 	if st := f.vmStateByName(name); st != nil {
 		st.frozen = frozen
 	}
+}
+
+// Held is how many reads of its connections a VM's sshd holds back, or has
+// held back, for being frozen: one says that something was sent to it since.
+func (f *Fake) Held(name string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if st := f.vmStateByName(name); st != nil {
+		return st.held
+	}
+	return 0
 }
 
 func (f *Fake) isFrozen(st *vmState) bool {
@@ -750,7 +763,11 @@ func (f *Fake) serveSSH(conn net.Conn) {
 	cfg.AddHostKey(st.hostKey)
 	f.mu.Unlock()
 	// A frozen VM reads nothing more from its connections.
-	conn = &freezable{Conn: conn, frozen: func() bool { return f.isFrozen(st) }}
+	conn = &freezable{Conn: conn, frozen: func() bool { return f.isFrozen(st) }, held: func() {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		st.held++
+	}}
 	sc, chans, reqs, err := ssh.NewServerConn(conn, cfg)
 	if err != nil {
 		return
@@ -817,6 +834,8 @@ func (f *Fake) serveSSH(conn net.Conn) {
 type freezable struct {
 	net.Conn
 	frozen func() bool
+	// held is called as a read that got something is held back.
+	held func()
 }
 
 // Read holds what it reads while frozen, a read already waiting as the VM
@@ -824,6 +843,9 @@ type freezable struct {
 func (c *freezable) Read(p []byte) (int, error) {
 	c.thawed()
 	n, err := c.Conn.Read(p)
+	if n > 0 && c.frozen() {
+		c.held()
+	}
 	c.thawed()
 	return n, err
 }

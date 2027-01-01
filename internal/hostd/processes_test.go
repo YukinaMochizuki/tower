@@ -83,7 +83,7 @@ func TestARestartedHostdFindsItsProcesses(t *testing.T) {
 		if a.err != nil || a.end.Exit == nil || a.end.Exit.Signal != provider.SignalKill {
 			t.Errorf("following the process to its end: %+v, %v", a.end, a.err)
 		}
-	case <-time.After(30 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("a follow did not end with the process")
 	}
 }
@@ -95,7 +95,7 @@ func TestAVMRunsProcesses(t *testing.T) {
 	w.Apply(t, "vm", &envv1alpha1.InstanceSpec{Target: target, Kind: envv1alpha1.InstanceKind_INSTANCE_KIND_VM, Image: "ubuntu-24.04"})
 	w.WaitPhase(t, "vm", envv1alpha1.InstancePhase_INSTANCE_PHASE_RUNNING)
 	ref := provider.Instance{Project: apiservertest.Project, Name: "vm"}
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
 	defer cancel()
 	id, err := w.Host.StartProcess(ctx, provider.ProcessRequest{Instance: ref, Command: []string{"emit", "out:in-the-vm"}, Name: "job"})
 	if err != nil {

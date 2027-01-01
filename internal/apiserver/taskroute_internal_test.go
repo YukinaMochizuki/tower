@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/provider"
@@ -125,15 +126,15 @@ func (c counting) Write(b []byte) (int, error) {
 // one that never ends answers at once.
 func TestIsDir(t *testing.T) {
 	t.Parallel()
-	endless := func(ctx context.Context, w io.Writer) error {
-		for {
+	// It ends after all, far past a first byte: taken whole, it fails the
+	// test rather than hang it, as nothing in it lets virtual time pass.
+	endless := func(_ context.Context, w io.Writer) error {
+		for range 256 {
 			if _, err := w.Write(make([]byte, 4096)); err != nil {
 				return err
 			}
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
 		}
+		return nil
 	}
 	for _, tc := range []struct {
 		name string
@@ -154,22 +155,24 @@ func TestIsDir(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			p := &readsAs{read: tc.read}
-			pk := (&Server{}).packagesIn(t.Context(), &environment{p: p})
-			start := time.Now()
-			if got := pk.isDir("web"); got != tc.want {
-				t.Errorf("isDir = %v, want %v", got, tc.want)
-			}
-			if took := time.Since(start); took > isDirTimeout+time.Second {
-				t.Errorf("isDir took %v", took)
-			}
-			pk.isDir("web")
-			if n := p.calls.Load(); n != 1 {
-				t.Errorf("read %d times, want once", n)
-			}
-			if n := p.taken.Load(); n != 0 {
-				t.Errorf("took %d bytes of a file, want none", n)
-			}
+			synctest.Test(t, func(t *testing.T) {
+				p := &readsAs{read: tc.read}
+				pk := (&Server{}).packagesIn(t.Context(), &environment{p: p})
+				start := time.Now()
+				if got := pk.isDir("web"); got != tc.want {
+					t.Errorf("isDir = %v, want %v", got, tc.want)
+				}
+				if took := time.Since(start); took > isDirTimeout {
+					t.Errorf("isDir took %v, past its %v", took, isDirTimeout)
+				}
+				pk.isDir("web")
+				if n := p.calls.Load(); n != 1 {
+					t.Errorf("read %d times, want once", n)
+				}
+				if n := p.taken.Load(); n != 0 {
+					t.Errorf("took %d bytes of a file, want none", n)
+				}
+			})
 		})
 	}
 }

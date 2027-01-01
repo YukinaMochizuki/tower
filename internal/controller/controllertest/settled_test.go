@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/jonboulle/clockwork"
@@ -172,6 +175,122 @@ func TestAPendingRetryIsNotSettled(t *testing.T) {
 	}
 }
 
+// heldTicks is a clock whose ticks wait to be let through, as they wait in a
+// ticker's channel for a controller that has not run since.
+type heldTicks struct {
+	*clockwork.FakeClock
+	let chan struct{}
+}
+
+func (h heldTicks) NewTicker(d time.Duration) clockwork.Ticker {
+	return heldTicker{Ticker: h.FakeClock.NewTicker(d), let: h.let}
+}
+
+type heldTicker struct {
+	clockwork.Ticker
+	let chan struct{}
+}
+
+func (h heldTicker) Chan() <-chan time.Time {
+	select {
+	case <-h.let:
+		return h.Ticker.Chan()
+	default:
+	}
+	c := make(chan time.Time)
+	go func() {
+		<-h.let
+		c <- <-h.Ticker.Chan()
+	}()
+	return c
+}
+
+// TestAResyncDueIsNotSettled: a resync whose time has come leaves the
+// controller unsettled until it has run, though the controller has not taken
+// up its tick; and the next one is due only when its own time comes.
+func TestAResyncDueIsNotSettled(t *testing.T) {
+	st := openStore(t)
+	clock := heldTicks{FakeClock: clockwork.NewFakeClock(), let: make(chan struct{})}
+	var calls atomic.Int64
+	c := run(t, controller.StoreSource{Store: st}, reconciler(func(context.Context, controller.Key) error {
+		calls.Add(1)
+		return nil
+	}), clock)
+	if _, err := st.Create(t.Context(), store.Key{Kind: "A", Name: "x"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	WaitSettled(t, st.Revision, statusOf(c))
+	before := calls.Load()
+
+	// Past several ticks, of which a ticker keeps one.
+	clock.Advance(3*c.Resync + c.Resync/2)
+	var once sync.Once
+	WaitSettled(t, afterPolls(st, 3, func() { once.Do(func() { close(clock.let) }) }), statusOf(c))
+	if n := calls.Load(); n != before+1 {
+		t.Errorf("settled after %d reconciles of the resync due, want 1", n-before)
+	}
+	clock.Advance(c.Resync/2 - time.Nanosecond)
+	if s := c.Status(); s.InFlight != 0 {
+		t.Errorf("%d in flight before the next resync is due, want none", s.InFlight)
+	}
+	clock.Advance(time.Nanosecond)
+	WaitSettled(t, st.Revision, statusOf(c))
+	if n := calls.Load(); n != before+2 {
+		t.Errorf("settled after %d reconciles of the next resync, want 1", n-before-1)
+	}
+}
+
+// heldSince is a clock whose Since waits to be let through, once it has said
+// that it was asked.
+type heldSince struct {
+	*clockwork.FakeClock
+	asked func()
+	let   chan struct{}
+}
+
+func (h heldSince) Since(t time.Time) time.Duration {
+	h.asked()
+	<-h.let
+	return h.FakeClock.Since(t)
+}
+
+// TestOneResyncStandsForEveryTickGoneBy: a tick that comes once the
+// controller has taken the one before it, and before it has read the clock,
+// as when one advance covers several, brings no resync of its own, which
+// WaitSettled would not know of.
+func TestOneResyncStandsForEveryTickGoneBy(t *testing.T) {
+	st := openStore(t)
+	asked := make(chan struct{})
+	clock := heldSince{FakeClock: clockwork.NewFakeClock(), asked: sync.OnceFunc(func() { close(asked) }), let: make(chan struct{})}
+	src := &countedLists{StoreSource: controller.StoreSource{Store: st}}
+	c := run(t, src, reconciler(func(context.Context, controller.Key) error { return nil }), clock)
+	WaitSettled(t, st.Revision, statusOf(c))
+	before := src.lists.Load()
+
+	clock.Advance(c.Resync)
+	<-asked
+	clock.Advance(2*c.Resync + c.Resync/2)
+	close(clock.let)
+	WaitSettled(t, st.Revision, statusOf(c))
+	// The next resync follows any that a tick left over brought.
+	clock.Advance(c.Resync / 2)
+	WaitSettled(t, st.Revision, statusOf(c))
+	if n := src.lists.Load() - before; n != 2 {
+		t.Errorf("%d resyncs, want one for the three ticks gone by and one for the next", n)
+	}
+}
+
+// countedLists is a StoreSource that counts its lists.
+type countedLists struct {
+	controller.StoreSource
+	lists atomic.Int64
+}
+
+func (s *countedLists) List(ctx context.Context, kind string) ([]store.Object, int64, error) {
+	s.lists.Add(1)
+	return s.StoreSource.List(ctx, kind)
+}
+
 // TestWaitingKeysAreReported: a key waiting on something outside the
 // controller does not hold WaitSettled up, and is returned.
 func TestWaitingKeysAreReported(t *testing.T) {
@@ -290,4 +409,43 @@ func TestARevisionMovingDuringAPollIsNotSettled(t *testing.T) {
 	if n := reads.Load(); n != 8 {
 		t.Errorf("settled after %d reads, want 8: two polls at revision 7", n)
 	}
+}
+
+// recorder is the test WaitSettled is given, so that it can fail without
+// failing the test itself.
+type recorder struct {
+	testing.TB
+	failure string
+}
+
+func (r *recorder) Helper() {}
+
+func (r *recorder) Fatalf(format string, args ...any) {
+	r.failure = fmt.Sprintf(format, args...)
+	runtime.Goexit()
+}
+
+// TestATimeoutSaysWhatWasNotSettled: controllers that never settle fail the
+// test at the bound, saying what was left and how busy the machine was.
+func TestATimeoutSaysWhatWasNotSettled(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := &recorder{TB: t}
+		start := time.Now()
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			WaitSettled(r, func(context.Context) (int64, error) { return 7, nil },
+				func() []controller.Status { return []controller.Status{{Name: "a", Queued: 2, Followed: 7}} })
+		}()
+		<-done
+		if took := time.Since(start); took < testutil.Wait || took > testutil.Wait+time.Second {
+			t.Errorf("gave up after %v, want %v", took, testutil.Wait)
+		}
+		if !strings.Contains(r.failure, "at revision 7: a: 2 queued") {
+			t.Errorf("failed with %q, which does not say what was not settled", r.failure)
+		}
+		if said, can := strings.Contains(r.failure, "CPU pressure avg10: "), testutil.CPUPressure() != ""; said != can {
+			t.Errorf("failed with %q; the CPU pressure can be read: %t", r.failure, can)
+		}
+	})
 }

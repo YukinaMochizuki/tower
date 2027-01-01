@@ -104,7 +104,8 @@ type Status struct {
 	// Queued counts the keys waiting for their turn.
 	Queued int
 	// InFlight counts the reconciles and the listings running, a listing
-	// from the moment the watch or list before it ended.
+	// from the moment the watch or list before it ended, or the resync it is
+	// for was due.
 	InFlight int
 	// Followed is the store revision through which every change to a watched
 	// kind has been turned into queued keys; zero until the first list.
@@ -167,6 +168,9 @@ func (c *Controller) Run(ctx context.Context) error {
 	}
 	log := c.Log.With("controller", c.Name)
 	q := newQueue(c.Clock, 100*time.Millisecond, c.MaxBackoff)
+	ticker := c.Clock.NewTicker(c.Resync)
+	// Read after the ticker is made, so never before its first tick.
+	q.resync = c.Clock.Now().Add(c.Resync)
 	c.q.Store(q)
 	var wg sync.WaitGroup
 	defer func() {
@@ -181,18 +185,20 @@ func (c *Controller) Run(ctx context.Context) error {
 	}()
 	go func() {
 		defer wg.Done()
-		ticker := c.Clock.NewTicker(c.Resync)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
-			case <-ticker.Chan():
+			case tick := <-ticker.Chan():
+				q.startResync(tick, ticker, c.Resync)
 			case <-c.Trigger:
+				q.start()
 			}
-			if _, err := c.mapAll(ctx, q); err != nil && ctx.Err() == nil {
+			if _, err := c.list(ctx, q); err != nil && ctx.Err() == nil {
 				log.Error("resync failed", "error", err)
 			}
+			q.finish()
 		}
 	}()
 
@@ -239,11 +245,16 @@ func (c *Controller) Run(ctx context.Context) error {
 	}
 }
 
-// mapAll queues the keys of every object of every watched kind, and returns
-// the earliest of the lists' revisions, so a watch from it misses nothing.
+// mapAll is list, counted as a listing.
 func (c *Controller) mapAll(ctx context.Context, q *queue) (int64, error) {
 	q.start()
 	defer q.finish()
+	return c.list(ctx, q)
+}
+
+// list queues the keys of every object of every watched kind, and returns
+// the earliest of the lists' revisions, so a watch from it misses nothing.
+func (c *Controller) list(ctx context.Context, q *queue) (int64, error) {
 	var since int64
 	first := true
 	for _, w := range c.Watches {

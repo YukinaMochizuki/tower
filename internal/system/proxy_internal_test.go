@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // withBranches is a checkout's tar with branches added at commit, as
@@ -218,7 +219,7 @@ func connectProxy(t *testing.T) (string, <-chan connect) {
 			}
 			go func() {
 				defer func() { _ = c.Close() }()
-				_ = c.SetDeadline(time.Now().Add(10 * time.Second))
+				_ = c.SetDeadline(time.Now().Add(testutil.Wait))
 				var head bytes.Buffer
 				br := bufio.NewReader(io.TeeReader(c, &head))
 				req, err := http.ReadRequest(br)
@@ -265,7 +266,7 @@ func TestAnHTTPSRemoteGoesThroughTheProxy(t *testing.T) {
 		if bytes.Contains(c.head, []byte(token)) || bytes.Contains(c.head, []byte(basic)) {
 			t.Errorf("the proxy saw the token: %q", c.head)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatalf("the proxy saw nothing; the fetch: %v", err)
 	}
 }

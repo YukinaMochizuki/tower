@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/jonboulle/clockwork"
@@ -22,19 +23,25 @@ func newLog() (*testutil.SyncBuffer, *slog.Logger) {
 // TestASlowCallIsLoggedWhileItRuns: a call is logged once it has run for
 // After, saying the stage it is at, and again with its error once it ends.
 func TestASlowCallIsLoggedWhileItRuns(t *testing.T) {
+	synctest.Test(t, slowCallIsLogged)
+}
+
+func slowCallIsLogged(t *testing.T) {
 	logs, log := newLog()
 	clock := clockwork.NewFakeClock()
 	c := slowcall.Watch(t.Context(), clock, log, "call", "ListProcesses")
 	c.Stage("opening")
 	c.Stage("asking", "instance", "i1")
 	clock.Advance(slowcall.After - time.Second)
+	synctest.Wait() // the clock calls back in a goroutine of its own
 	if got := logs.String(); got != "" {
 		t.Fatalf("logged before After: %s", got)
 	}
 	clock.Advance(time.Second)
-	testutil.Eventually(t, "the call logged as it runs", func() bool {
-		return strings.Contains(logs.String(), `msg="a slow call is still running" call=ListProcesses instance=i1 stage=asking took=10s`)
-	})
+	synctest.Wait()
+	if got := logs.String(); !strings.Contains(got, `msg="a slow call is still running" call=ListProcesses instance=i1 stage=asking took=10s`) {
+		t.Fatalf("not logged as it runs: %q", got)
+	}
 	clock.Advance(time.Minute)
 	c.End(errors.New("gone"))
 	got := logs.String()
@@ -64,6 +71,10 @@ func TestACancelledCallIsLogged(t *testing.T) {
 // TestAQuickCallIsNotLogged: neither a call that ends before After, failed
 // or not, nor one that is not watched leaves a line, then or later.
 func TestAQuickCallIsNotLogged(t *testing.T) {
+	synctest.Test(t, quickCallIsNotLogged)
+}
+
+func quickCallIsNotLogged(t *testing.T) {
 	logs, log := newLog()
 	clock := clockwork.NewFakeClock()
 	slowcall.Watch(t.Context(), clock, log).End(errors.New("not there"))
@@ -71,6 +82,7 @@ func TestAQuickCallIsNotLogged(t *testing.T) {
 	none.Stage("asking")
 	none.End(nil)
 	clock.Advance(time.Hour)
+	synctest.Wait() // the clock calls back in a goroutine of its own
 	if got := logs.String(); got != "" {
 		t.Errorf("the log: %s", got)
 	}

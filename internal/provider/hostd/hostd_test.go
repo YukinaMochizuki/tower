@@ -25,9 +25,6 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/tunnel"
 )
 
-// fast is a tunnel liveness a test can wait out.
-var fast = tunnel.Liveness{Idle: 100 * time.Millisecond, Timeout: 100 * time.Millisecond}
-
 // carried is a world whose fake's work tower reaches through a hostd
 // client, over a real tunnel to a HostService served over the fake.
 type carried struct {
@@ -48,7 +45,7 @@ func newCarried(t *testing.T, calls *hostd.Calls) *carried {
 func newCarriedWith(t *testing.T, calls *hostd.Calls, serve func(*fake.Fake) provider.Provider, route func(http.Handler) http.Handler) *carried {
 	t.Helper()
 	w := faketest.New(t, nil)
-	c := &carried{World: w, hub: &tunnel.Hub{Liveness: fast}}
+	c := &carried{World: w, hub: &tunnel.Hub{}}
 	c.client = &hostd.Client{Target: faketest.Target, Tunnels: c.hub, Calls: calls}
 	mux := http.NewServeMux()
 	mux.HandleFunc(tunnel.Path, func(w http.ResponseWriter, r *http.Request) { c.hub.Accept(w, r, faketest.Target) })
@@ -75,7 +72,7 @@ func newCarriedWith(t *testing.T, calls *hostd.Calls, serve func(*fake.Fake) pro
 			Dial: func(ctx context.Context) (net.Conn, error) {
 				return (&net.Dialer{}).DialContext(ctx, "tcp", srv.Listener.Addr().String())
 			},
-			Handler: host, Liveness: fast, MinBackoff: 10 * time.Millisecond, MaxBackoff: 50 * time.Millisecond,
+			Handler: host, MinBackoff: 10 * time.Millisecond, MaxBackoff: 50 * time.Millisecond,
 		}).Run(ctx)
 	}()
 	c.stopAgent = func() {
@@ -215,7 +212,7 @@ func TestADroppedTunnelIsUnavailable(t *testing.T) {
 		if !errors.Is(err, provider.ErrUnavailable) {
 			t.Errorf("a call whose tunnel dropped: %v, want ErrUnavailable", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("a call whose tunnel dropped never ended")
 	}
 	testutil.Eventually(t, "the tunnel gone", func() bool {

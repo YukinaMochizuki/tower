@@ -21,6 +21,7 @@ import (
 
 	targetsv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/targets/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/provider/hangar"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 func total(v float64) *hangartenancy.ProjectUsageTotal {
@@ -32,7 +33,7 @@ func watchMessages(t *testing.T, w interface {
 	WatchMetrics(context.Context, func(*targetsv1alpha1.TargetMetrics) error) error
 }, n int) []*targetsv1alpha1.TargetMetrics {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testutil.Wait)
 	defer cancel()
 	enough := errors.New("enough")
 	var got []*targetsv1alpha1.TargetMetrics
@@ -251,7 +252,7 @@ func TestWatchesLeaveRoomForCalls(t *testing.T) {
 	mux.Handle(tenancyv1alpha1connect.NewProjectCapabilityServiceHandler(openWatches{}))
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testutil.Wait)
 	defer cancel()
 	c := hangar.NewConnect(srv.URL, "p", "secret", nil)
 	open := make(chan struct{})

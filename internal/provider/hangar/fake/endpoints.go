@@ -271,6 +271,9 @@ func (f *Fake) carry(endpoint string, conn net.Conn) {
 	defer func() { _ = conn.Close() }()
 	f.mu.Lock()
 	blackhole := f.blackhole
+	if blackhole {
+		f.endpointConns++
+	}
 	f.mu.Unlock()
 	if blackhole {
 		// Until the other end gives up.

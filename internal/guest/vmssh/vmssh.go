@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jonboulle/clockwork"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -273,43 +274,43 @@ func (c *Conn) newSession(ctx context.Context) (*ssh.Session, error) {
 }
 
 // Alive asks the VM's sshd for an answer (keepalive@openssh.com, as
-// OpenSSH's ServerAliveInterval does), waiting up to timeout: one that does
-// not come says the connection is dead, as when the guest froze. A refusal
-// is an answer.
-func (c *Conn) Alive(timeout time.Duration) bool {
+// OpenSSH's ServerAliveInterval does), waiting up to timeout on clock: one
+// that does not come says the connection is dead, as when the guest froze.
+// A refusal is an answer.
+func (c *Conn) Alive(clock clockwork.Clock, timeout time.Duration) bool {
 	done := make(chan error, 1)
 	go func() {
 		_, _, err := c.client.SendRequest("keepalive@openssh.com", true, nil)
 		done <- err
 	}()
-	t := time.NewTimer(timeout)
+	t := clock.NewTimer(timeout)
 	defer t.Stop()
 	select {
 	case err := <-done:
 		return err == nil
-	case <-t.C:
+	case <-t.Chan():
 		return false
 	}
 }
 
-// KeepAlive asks the VM's sshd every interval whether it answers, until
-// the connection ends, and closes it once it does not within timeout.
-func (c *Conn) KeepAlive(every, timeout time.Duration) {
+// KeepAlive asks the VM's sshd every interval of clock whether it answers,
+// until the connection ends, and closes it once it does not within timeout.
+func (c *Conn) KeepAlive(clock clockwork.Clock, every, timeout time.Duration) {
 	ended := make(chan struct{})
 	go func() {
 		_ = c.client.Wait()
 		close(ended)
 	}()
 	go func() {
-		tick := time.NewTicker(every)
+		tick := clock.NewTicker(every)
 		defer tick.Stop()
 		for {
 			select {
 			case <-ended:
 				return
-			case <-tick.C:
+			case <-tick.Chan():
 			}
-			if !c.Alive(timeout) {
+			if !c.Alive(clock, timeout) {
 				_ = c.client.Close()
 				return
 			}

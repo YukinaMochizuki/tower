@@ -13,9 +13,10 @@ import (
 	"net/url"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/jonboulle/clockwork"
 
 	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
 	"github.com/YukinaMochizuki/tower/internal/client"
@@ -43,6 +44,107 @@ func run1(t *testing.T, p provider.Provider, ref provider.Instance, command ...s
 		err = fmt.Errorf("%v exited %d", command, code)
 	}
 	return err
+}
+
+// op is an operation that runs in an instance until its stdin ends.
+type op struct {
+	// started is closed once its command runs: its session is open, and is
+	// its own, as a reconcile's that counts processes is not.
+	started chan struct{}
+	// err is how it ended.
+	err chan error
+	// end ends its stdin, and so its command.
+	end func()
+}
+
+// hold starts an operation in ref that runs until it is ended, or the test
+// is.
+func hold(t *testing.T, p provider.Provider, ref provider.Instance) *op {
+	t.Helper()
+	stdin, w := io.Pipe()
+	o := &op{started: make(chan struct{}), err: make(chan error, 1), end: func() { _ = w.Close() }}
+	t.Cleanup(o.end)
+	go func() {
+		code, err := p.Exec(t.Context(), provider.ExecRequest{
+			Instance: ref, Command: []string{"sh", "-c", "echo started; exec cat"}, Stdin: stdin, Stdout: &firstWrite{did: o.started},
+		})
+		if err == nil && code != 0 {
+			err = fmt.Errorf("the operation exited %d", code)
+		}
+		_ = stdin.Close()
+		o.err <- err
+	}()
+	return o
+}
+
+// waitStarted waits until the operation's command runs.
+func (o *op) waitStarted(t *testing.T) {
+	t.Helper()
+	select {
+	case <-o.started:
+	case err := <-o.err:
+		t.Fatalf("an operation ended before its command ran: %v", err)
+	case <-time.After(testutil.Wait):
+		t.Fatal("an operation's command did not start")
+	}
+}
+
+// firstWrite closes did at its first write.
+type firstWrite struct {
+	once sync.Once
+	did  chan struct{}
+}
+
+func (w *firstWrite) Write(p []byte) (int, error) {
+	w.once.Do(func() { close(w.did) })
+	return len(p), nil
+}
+
+// keepAliveClock is the real clock but for the keepalives, which run on
+// fake: a healthy connection is never closed for its answer being slow, and
+// a frozen one is closed as the test moves fake.
+type keepAliveClock struct {
+	clockwork.Clock
+	fake           *clockwork.FakeClock
+	every, timeout time.Duration
+}
+
+// onKeepAliveClock puts the config's keepalives on a fake clock, at
+// intervals nothing else of the provider has.
+func onKeepAliveClock(c *hangar.Config) *keepAliveClock {
+	k := &keepAliveClock{Clock: clockwork.NewRealClock(), fake: clockwork.NewFakeClock(), every: 15*time.Second + 1, timeout: 15*time.Second + 2}
+	c.Clock, c.KeepAliveEvery, c.KeepAliveTimeout = k, k.every, k.timeout
+	return k
+}
+
+func (k *keepAliveClock) NewTicker(d time.Duration) clockwork.Ticker {
+	if d == k.every {
+		return k.fake.NewTicker(d)
+	}
+	return k.Clock.NewTicker(d)
+}
+
+func (k *keepAliveClock) NewTimer(d time.Duration) clockwork.Timer {
+	if d == k.timeout {
+		return k.fake.NewTimer(d)
+	}
+	return k.Clock.NewTimer(d)
+}
+
+// unanswered sends the one connection's next keepalive, and lets its
+// timeout pass.
+func (k *keepAliveClock) unanswered(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
+	defer cancel()
+	if err := k.fake.BlockUntilContext(ctx, 1); err != nil {
+		t.Fatalf("no keepalive runs: %v", err)
+	}
+	k.fake.Advance(k.every)
+	if err := k.fake.BlockUntilContext(ctx, 2); err != nil {
+		t.Fatalf("no keepalive waits for its answer: %v", err)
+	}
+	k.fake.Advance(k.timeout)
 }
 
 // TestAProviderLeavesNoConnectionToItsVMs: a provider that ends, as tower
@@ -157,26 +259,21 @@ func TestManyOperationsInAVMAtOnce(t *testing.T) {
 	}
 	dials := f.SSHDials(name)
 	const n = 40
-	var wg sync.WaitGroup
-	errs := make(chan error, n)
-	for range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			errs <- run1(t, w.Target, ref, "sleep", "2")
-		}()
+	ops := make([]*op, n)
+	for i := range ops {
+		ops[i] = hold(t, w.Target, ref)
 	}
-	testutil.Eventually(t, "the operations all in flight", func() (bool, string) {
-		n := f.SessionsOpen(name)
-		return n == 40, fmt.Sprint(n, " sessions open")
-	})
+	for _, o := range ops {
+		o.waitStarted(t)
+	}
 	if c, p := f.VMConnections(name), w.Target.VMConnections(); c != 1 || p != 1 {
 		t.Errorf("%d operations at once: the VM holds %d connections, the provider %d; want one", n, c, p)
 	}
-	wg.Wait()
-	close(errs)
-	for err := range errs {
-		if err != nil {
+	for _, o := range ops {
+		o.end()
+	}
+	for _, o := range ops {
+		if err := <-o.err; err != nil {
 			t.Errorf("an operation of %d at once: %v", n, err)
 		}
 	}
@@ -199,26 +296,19 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errReaderGone }
 // operation in flight on the same connection goes on, and the connection
 // stays.
 func TestAFailingWriterEndsItsSessionAlone(t *testing.T) {
-	w, f := newWorld(t, nil)
-	ref, name := startVM(t, w, "busy")
+	w, _ := newWorld(t, nil)
+	ref, _ := startVM(t, w, "busy")
 	if err := w.Target.WriteFile(t.Context(), ref, "/tmp/small.txt", 0o644, 0, strings.NewReader("hello")); err != nil {
 		t.Fatal(err)
 	}
-	testutil.Eventually(t, "no session open", func() (bool, string) {
-		n := f.SessionsOpen(name)
-		return n == 0, fmt.Sprint(n, " sessions")
-	})
-	long := make(chan error, 1)
-	go func() { long <- run1(t, w.Target, ref, "sleep", "3") }()
-	testutil.Eventually(t, "the sleep in flight", func() (bool, string) {
-		n := f.SessionsOpen(name)
-		return n == 1, fmt.Sprint(n, " sessions")
-	})
+	long := hold(t, w.Target, ref)
+	long.waitStarted(t)
 	err := w.Target.ReadFile(t.Context(), ref, "/tmp/small.txt", failingWriter{})
 	if !errors.Is(err, errReaderGone) || errors.Is(err, provider.ErrUnavailable) {
 		t.Errorf("a read into a writer that fails: %v, want its error, not the VM unavailable", err)
 	}
-	if err := <-long; err != nil {
+	long.end()
+	if err := <-long.err; err != nil {
 		t.Errorf("the operation beside it: %v", err)
 	}
 	if n := w.Target.VMConnections(); n != 1 {
@@ -250,32 +340,23 @@ func TestAnEndedProviderHoldsNoConnection(t *testing.T) {
 // unanswered: an operation in flight fails as the VM unavailable, and the
 // target's reconciles go on meanwhile.
 func TestAFrozenVMsConnectionIsClosed(t *testing.T) {
-	testutil.Quarantine(t, "#35")
+	var keepalives *keepAliveClock
 	w, f := newWorld(t, func(c *hangar.Config) {
-		c.KeepAliveEvery, c.KeepAliveTimeout, c.ReportEvery = 100*time.Millisecond, 300*time.Millisecond, 200*time.Millisecond
+		keepalives = onKeepAliveClock(c)
+		c.ReportEvery = 200 * time.Millisecond
 	})
 	ref, name := startVM(t, w, "frozen")
-	if err := run1(t, w.Target, ref, "true"); err != nil {
-		t.Fatal(err)
-	}
-	testutil.Eventually(t, "no session open", func() (bool, string) {
-		n := f.SessionsOpen(name)
-		return n == 0, fmt.Sprint(n, " sessions")
-	})
-	inFlight := make(chan error, 1)
-	go func() { inFlight <- run1(t, w.Target, ref, "sleep", "30") }()
-	testutil.Eventually(t, "the operation in flight", func() (bool, string) {
-		n := f.SessionsOpen(name)
-		return n == 1, fmt.Sprint(n, " sessions")
-	})
+	inFlight := hold(t, w.Target, ref)
+	inFlight.waitStarted(t)
 	f.Freeze(name)
 	defer f.Thaw(name)
+	keepalives.unanswered(t)
 	select {
-	case err := <-inFlight:
+	case err := <-inFlight.err:
 		if !errors.Is(err, provider.ErrUnavailable) {
 			t.Errorf("an operation in a frozen VM: %v, want ErrUnavailable", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("an operation in a frozen VM did not end")
 	}
 	if n := w.Target.VMConnections(); n != 0 {
@@ -300,24 +381,15 @@ func TestAVMIsWaitedForAndReconnectedTo(t *testing.T) {
 	if err := run1(t, w.Target, ref, "true"); err != nil {
 		t.Errorf("an operation after the connection dropped: %v", err)
 	}
-	// The sessions before it ended, the one open next is its.
-	testutil.Eventually(t, "no session open", func() (bool, string) {
-		n := f.SessionsOpen(name)
-		return n == 0, fmt.Sprint(n, " sessions")
-	})
-	inFlight := make(chan error, 1)
-	go func() { inFlight <- run1(t, w.Target, ref, "sleep", "30") }()
-	testutil.Eventually(t, "the operation in flight", func() (bool, string) {
-		n := f.SessionsOpen(name)
-		return n == 1, fmt.Sprint(n, " sessions")
-	})
+	inFlight := hold(t, w.Target, ref)
+	inFlight.waitStarted(t)
 	f.DropVMConnections(name)
 	select {
-	case err := <-inFlight:
+	case err := <-inFlight.err:
 		if !errors.Is(err, provider.ErrUnavailable) {
 			t.Errorf("an operation whose connection dropped: %v, want ErrUnavailable", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("an operation whose connection dropped did not end")
 	}
 	testutil.Eventually(t, "the dropped connection closed", func() (bool, string) {
@@ -419,35 +491,98 @@ func TestOperationsPastTheSessionsWait(t *testing.T) {
 // unavailable, while the operations in flight on the connection run on,
 // and the connection stays.
 func TestARefusedSessionLeavesTheConnection(t *testing.T) {
-	w, f := newWorld(t, nil)
+	// No reconcile counts the VM's processes meanwhile, in a session beside
+	// the operations'.
+	w, f := newWorld(t, func(c *hangar.Config) { c.ReportEvery = time.Hour })
 	ref, name := startVM(t, w, "small")
 	if err := run1(t, w.Target, ref, "true"); err != nil {
 		t.Fatal(err)
 	}
-	f.SetMaxSessions(name, 5)
-	const n = 12
-	var wg sync.WaitGroup
-	var refused, ran atomic.Int32
+	testutil.Eventually(t, "no session open", func() (bool, string) {
+		n := f.SessionsOpen(name)
+		return n == 0, fmt.Sprint(n, " sessions")
+	})
+	const n, room = 12, 5
+	f.SetMaxSessions(name, room)
+	var ran []*op
+	refused := 0
 	for range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			switch err := run1(t, w.Target, ref, "sleep", "2"); {
-			case err == nil:
-				ran.Add(1)
-			case errors.Is(err, provider.ErrUnavailable):
-				refused.Add(1)
-			default:
+		// One at a time, each running on: the sshd has room for the first
+		// ones alone.
+		o := hold(t, w.Target, ref)
+		select {
+		case <-o.started:
+			ran = append(ran, o)
+		case err := <-o.err:
+			if !errors.Is(err, provider.ErrUnavailable) {
 				t.Errorf("an operation past the sshd's sessions: %v", err)
 			}
-		}()
+			refused++
+		case <-time.After(testutil.Wait):
+			t.Fatal("an operation neither ran nor was refused")
+		}
 	}
-	wg.Wait()
-	if ran.Load() < 5 || refused.Load() == 0 || ran.Load()+refused.Load() != n {
-		t.Errorf("%d operations at once on an sshd taking 5: %d ran, %d refused", n, ran.Load(), refused.Load())
+	if len(ran) != room || refused != n-room {
+		t.Errorf("%d operations at once on an sshd taking %d: %d ran, %d refused", n, room, len(ran), refused)
+	}
+	for _, o := range ran {
+		o.end()
+		if err := <-o.err; err != nil {
+			t.Errorf("an operation in flight as others were refused: %v", err)
+		}
 	}
 	if c, p := f.VMConnections(name), w.Target.VMConnections(); c != 1 || p != 1 {
 		t.Errorf("after sessions refused the VM holds %d connections, the provider %d; want its one", c, p)
+	}
+}
+
+// freezeIdle freezes a VM once nothing is under way in it: no reconcile,
+// and no session, whose count drops as the VM has the last of it. What the
+// VM holds back from then on is of what the test does next.
+func freezeIdle(t *testing.T, w *hangartest.World, f *fake.Fake, name string) {
+	t.Helper()
+	w.Env.WaitSettled(w.Target.Status)
+	testutil.Eventually(t, "no session open", func() (bool, string) {
+		n := f.SessionsOpen(name)
+		return n == 0, fmt.Sprint(n, " sessions")
+	})
+	f.Freeze(name)
+	t.Cleanup(func() { f.Thaw(name) })
+}
+
+// TestAnOperationOutlastsAFrozenConnection: an operation whose session a
+// VM froze before opening is not failed by the keepalive that closes the
+// connection: nothing of it ran, so it connects again, and waits for the VM
+// as for one that boots. It runs once the VM answers.
+func TestAnOperationOutlastsAFrozenConnection(t *testing.T) {
+	var keepalives *keepAliveClock
+	w, f := newWorld(t, func(c *hangar.Config) { keepalives = onKeepAliveClock(c); c.ReportEvery = time.Hour })
+	ref, name := startVM(t, w, "frozen")
+	if err := run1(t, w.Target, ref, "true"); err != nil {
+		t.Fatal(err)
+	}
+	freezeIdle(t, w, f, name)
+	dials := f.SSHDials(name)
+	done := make(chan error, 1)
+	go func() { done <- run1(t, w.Target, ref, "true") }()
+	testutil.Eventually(t, "the operation waiting for the frozen VM", func() bool { return f.Held(name) > 0 })
+	keepalives.unanswered(t)
+	testutil.Eventually(t, "the operation connecting again", func() bool {
+		select {
+		case err := <-done:
+			t.Fatalf("the operation ended with its connection: %v", err)
+		default:
+		}
+		return f.SSHDials(name) > dials
+	})
+	f.Thaw(name)
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Errorf("the operation once the VM answered: %v", err)
+		}
+	case <-time.After(testutil.Wait):
+		t.Fatal("the operation did not run once the VM answered")
 	}
 }
 
@@ -455,26 +590,31 @@ func TestARefusedSessionLeavesTheConnection(t *testing.T) {
 // a frozen VM never opens ends as its context does, whatever the
 // keepalives have yet to find.
 func TestAnOperationInAFrozenVMEndsWithItsContext(t *testing.T) {
-	w, f := newWorld(t, func(c *hangar.Config) { c.KeepAliveEvery = time.Hour })
+	w, f := newWorld(t, func(c *hangar.Config) { onKeepAliveClock(c); c.ReportEvery = time.Hour })
 	ref, name := startVM(t, w, "frozen")
 	if err := run1(t, w.Target, ref, "true"); err != nil {
 		t.Fatal(err)
 	}
-	f.Freeze(name)
-	defer f.Thaw(name)
-	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	freezeIdle(t, w, f, name)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
 		_, err := w.Target.Exec(ctx, provider.ExecRequest{Instance: ref, Command: []string{"true"}})
 		done <- err
 	}()
+	// Its session asked for, which the VM does not answer.
+	testutil.Eventually(t, "the operation waiting for the frozen VM", func() (bool, string) {
+		n := f.Held(name)
+		return n > 0, fmt.Sprint(n, " reads held")
+	})
+	cancel()
 	select {
 	case err := <-done:
-		if !errors.Is(err, context.DeadlineExceeded) {
+		if !errors.Is(err, context.Canceled) {
 			t.Errorf("an operation in a frozen VM as its context ended: %v", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("an operation in a frozen VM outlived its context")
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jonboulle/clockwork"
+
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
 	metav1 "github.com/YukinaMochizuki/tower/gen/go/tower/meta/v1"
 	"github.com/YukinaMochizuki/tower/internal/provider"
@@ -25,7 +27,7 @@ func TestAWakesBoundForRoomEndsWithTheWait(t *testing.T) {
 	starting := box(envv1alpha1.BoxPhase_BOX_PHASE_STARTING, "Starting")
 	ctx, cancel := context.WithCancelCause(t.Context())
 	defer cancel(nil)
-	r := &roomWait{box: "dev", wait: time.Hour, stop: cancel}
+	r := &roomWait{clock: clockwork.NewFakeClock(), box: "dev", wait: time.Hour, stop: cancel}
 	r.see(waiting)
 	r.see(starting)
 	r.fire(1)
@@ -41,7 +43,7 @@ func TestAWakesBoundForRoomEndsWithTheWait(t *testing.T) {
 	if r.answered() == nil || !errors.Is(context.Cause(ctx), r.answered()) {
 		t.Fatalf("the bound started again did not stop the Wake: %v, %v", r.answered(), context.Cause(ctx))
 	}
-	ended := &roomWait{box: "dev", wait: time.Hour, stop: cancel}
+	ended := &roomWait{clock: clockwork.NewFakeClock(), box: "dev", wait: time.Hour, stop: cancel}
 	ended.see(waiting)
 	ended.end()
 	ended.fire(1)

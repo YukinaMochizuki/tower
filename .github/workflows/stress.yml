@@ -2,8 +2,8 @@ name: stress
 
 # Runs the tests many times, shuffled, on few CPUs under load, quarantined
 # tests included, to shake out flaky tests. Run by hand when needed; see
-# docs/decisions/testing-strategy.md. make stress runs the same on one
-# machine.
+# docs/decisions/testing-strategy.md. It is the only place tests run under
+# load: a workspace's host is shared.
 
 on:
   workflow_dispatch:

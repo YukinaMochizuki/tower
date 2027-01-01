@@ -9,9 +9,11 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/guest/proclog"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // What hostd reads of a process's directory is written in the guest: the
@@ -64,10 +66,11 @@ func openDir(t *testing.T, dir string) *os.Root {
 	return r
 }
 
-// readAll reads the log, failing the test if it takes over a few seconds.
+// readAll reads the log, a follow of it for testutil.Wait, and fails the
+// test if the read does not end then.
 func readAll(t *testing.T, root, id string, follow bool) (string, error) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
 	defer cancel()
 	type result struct {
 		out string
@@ -85,7 +88,7 @@ func readAll(t *testing.T, root, id string, follow bool) (string, error) {
 	select {
 	case r := <-done:
 		return r.out, r.err
-	case <-time.After(10 * time.Second):
+	case <-time.After(2 * testutil.Wait):
 		t.Fatal("reading the log did not end")
 		return "", nil
 	}
@@ -207,9 +210,11 @@ func TestOddSegmentsEndTheRead(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer func() { _ = lock.Close() }()
-		if _, err := readAll(t, root, id, true); !errors.Is(err, context.DeadlineExceeded) {
-			t.Errorf("a followed log ended with %v", err)
-		}
+		synctest.Test(t, func(t *testing.T) {
+			if _, err := readAll(t, root, id, true); !errors.Is(err, context.DeadlineExceeded) {
+				t.Errorf("a followed log ended with %v", err)
+			}
+		})
 	})
 }
 

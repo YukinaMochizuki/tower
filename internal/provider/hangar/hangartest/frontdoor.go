@@ -1,16 +1,22 @@
 package hangartest
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
 	"golang.org/x/time/rate"
+	"google.golang.org/grpc/test/bufconn"
 )
 
 // DoorLimits are a FrontDoor's.
@@ -50,6 +56,8 @@ type FrontDoor struct {
 	// URL is where it is served; TLS is a client config that trusts it.
 	URL string
 	TLS *tls.Config
+	// Dial, of a NewMemoryFrontDoor, connects to it whatever the address.
+	Dial func(ctx context.Context, network, addr string) (net.Conn, error)
 
 	mu                    sync.Mutex
 	l                     DoorLimits
@@ -61,8 +69,113 @@ type FrontDoor struct {
 	open, inFlight, mostOpen, mostInFlight int
 }
 
-// NewFrontDoor serves h behind a front door of l until the test ends.
+// NewFrontDoor serves h behind a front door of l, on loopback, until the
+// test ends.
 func NewFrontDoor(t testing.TB, h http.Handler, l DoorLimits) *FrontDoor {
+	t.Helper()
+	return newFrontDoor(t, h, l, nil)
+}
+
+// NewMemoryFrontDoor is NewFrontDoor on connections in memory, which Dial
+// opens: a synctest bubble can hold those, so that the rates of the door
+// and of its client run on virtual time.
+func NewMemoryFrontDoor(t testing.TB, h http.Handler, l DoorLimits) *FrontDoor {
+	t.Helper()
+	ln := bufconn.Listen(64 << 10)
+	d := newFrontDoor(t, h, l, memoryListener{ln})
+	// Loopback's, which the server's certificate names and no proxy of the
+	// environment is asked for.
+	d.URL = "https://127.0.0.1"
+	if l.PlainHTTP {
+		d.URL = "http://127.0.0.1"
+	}
+	d.Dial = func(ctx context.Context, _, _ string) (net.Conn, error) {
+		c, err := ln.DialContext(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &memoryConn{Conn: c}, nil
+	}
+	return d
+}
+
+// memoryListener accepts a bufconn.Listener's connections as memoryConns.
+type memoryListener struct{ *bufconn.Listener }
+
+func (l memoryListener) Accept() (net.Conn, error) {
+	c, err := l.Listener.Accept()
+	if err != nil {
+		return nil, err
+	}
+	return &memoryConn{Conn: c}, nil
+}
+
+// memoryConn is a bufconn connection that fails as a TCP one does: past a
+// deadline with the net package's error, without which crypto/tls takes the
+// connection as broken, and writing to one the other end closed with a
+// reset.
+//
+// It also keeps its own read deadline. bufconn's timer of a deadline since
+// taken back may still go off and time out the next read: net/http, which
+// ends its read between two requests with such a deadline, then cancels
+// the second one.
+type memoryConn struct {
+	net.Conn
+
+	mu           sync.Mutex
+	readDeadline time.Time
+}
+
+func (c *memoryConn) Read(p []byte) (int, error) {
+	for {
+		n, err := c.Conn.Read(p)
+		if err = asTCP(err); !errors.Is(err, os.ErrDeadlineExceeded) || c.readOverdue() {
+			return n, err
+		}
+	}
+}
+
+// readOverdue says whether the read deadline has passed. When it has not,
+// it is set again, which clears the timeout that an older one left.
+func (c *memoryConn) readOverdue() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.readDeadline.IsZero() && !time.Now().Before(c.readDeadline) {
+		return true
+	}
+	_ = c.Conn.SetReadDeadline(c.readDeadline)
+	return false
+}
+
+func (c *memoryConn) SetReadDeadline(t time.Time) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.readDeadline = t
+	return c.Conn.SetReadDeadline(t)
+}
+
+func (c *memoryConn) SetDeadline(t time.Time) error {
+	return errors.Join(c.SetReadDeadline(t), c.SetWriteDeadline(t))
+}
+
+func (c *memoryConn) Write(p []byte) (int, error) {
+	n, err := c.Conn.Write(p)
+	if errors.Is(err, io.ErrClosedPipe) {
+		err = syscall.ECONNRESET
+	}
+	return n, asTCP(err)
+}
+
+func asTCP(err error) error {
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return os.ErrDeadlineExceeded
+	}
+	return err
+}
+
+// newFrontDoor serves h behind a front door of l on ln, loopback for nil.
+func newFrontDoor(t testing.TB, h http.Handler, l DoorLimits, ln net.Listener) *FrontDoor {
 	t.Helper()
 	d := &FrontDoor{
 		l:        l,
@@ -70,6 +183,10 @@ func NewFrontDoor(t testing.TB, h http.Handler, l DoorLimits) *FrontDoor {
 		requests: rate.NewLimiter(rate.Limit(l.RequestRate), l.RequestBurst),
 	}
 	srv := httptest.NewUnstartedServer(d.limitRequests(h))
+	if ln != nil {
+		_ = srv.Listener.Close()
+		srv.Listener = ln
+	}
 	srv.Listener = doorListener{Listener: srv.Listener, d: d}
 	if l.PlainHTTP {
 		srv.Start()
