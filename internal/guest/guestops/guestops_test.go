@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/YukinaMochizuki/tower/internal/guest"
 	"github.com/YukinaMochizuki/tower/internal/guest/guestops"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // towerGuest is tower-guest, built once for the package's tests.
@@ -126,7 +128,7 @@ func TestExec(t *testing.T) {
 		if err == nil {
 			t.Error("a command whose call ended returned no error")
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("a command whose call ended still runs")
 	}
 	waitGone(t, pid)
@@ -134,37 +136,31 @@ func TestExec(t *testing.T) {
 
 func waitPID(t *testing.T, file string) int {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for {
+	var pid int
+	testutil.Eventually(t, file+" written", func() bool {
 		b, err := os.ReadFile(file)
-		if err == nil && len(bytes.TrimSpace(b)) > 0 {
-			var pid int
-			for _, c := range bytes.TrimSpace(b) {
-				pid = pid*10 + int(c-'0')
-			}
-			return pid
+		if err != nil || len(bytes.TrimSpace(b)) == 0 {
+			return false
 		}
-		if time.Now().After(deadline) {
-			t.Fatalf("%s was never written", file)
+		for _, c := range bytes.TrimSpace(b) {
+			pid = pid*10 + int(c-'0')
 		}
-		<-time.After(10 * time.Millisecond)
-	}
+		return true
+	})
+	return pid
 }
 
-// waitGone fails the test unless pid ends within seconds.
+// waitGone waits until pid has ended.
 func waitGone(t *testing.T, pid int) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for syscall.Kill(pid, 0) == nil {
+	testutil.Eventually(t, fmt.Sprintf("process %d ended", pid), func() bool {
+		if syscall.Kill(pid, 0) != nil {
+			return true
+		}
 		// A zombie of ours is gone too.
-		if b, err := os.ReadFile(filepath.Join("/proc", itoa(pid), "stat")); err == nil && strings.Contains(string(b), ") Z ") {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("process %d is still alive", pid)
-		}
-		<-time.After(10 * time.Millisecond)
-	}
+		b, err := os.ReadFile(filepath.Join("/proc", itoa(pid), "stat"))
+		return err == nil && strings.Contains(string(b), ") Z ")
+	})
 }
 
 func itoa(n int) string {
@@ -210,7 +206,7 @@ func TestFiles(t *testing.T) {
 	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	fctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	fctx, cancel := context.WithTimeout(ctx, testutil.Wait)
 	defer cancel()
 	if err := o.ReadFile(fctx, fifo, &b); err != nil || b.Len() != 0 {
 		t.Errorf("reading a FIFO with no writer: %v, %d bytes", err, b.Len())
@@ -299,11 +295,13 @@ func TestTransfer(t *testing.T) {
 // its receiver is answered with its own error once the grace is over.
 func TestATransferWhoseSenderNeverConnects(t *testing.T) {
 	src, dst, ctx := ops(t), ops(t), t.Context()
-	guestops.SetReceiverGrace(t, 2*time.Minute)
-	start := time.Now()
-	err := guestops.Transfer(ctx, src, dst, filepath.Join(t.TempDir(), "none"), "127.0.0.1", filepath.Join(t.TempDir(), "in"))
-	if !errors.Is(err, fs.ErrNotExist) || time.Since(start) > time.Minute {
-		t.Errorf("a transfer of a source not there: %v after %v, want NotExist at once", err, time.Since(start))
+	// One that waited the grace out would end with its context instead.
+	guestops.SetReceiverGrace(t, time.Hour)
+	tctx, cancel := context.WithTimeout(ctx, testutil.Wait)
+	defer cancel()
+	err := guestops.Transfer(tctx, src, dst, filepath.Join(t.TempDir(), "none"), "127.0.0.1", filepath.Join(t.TempDir(), "in"))
+	if !errors.Is(err, fs.ErrNotExist) || tctx.Err() != nil {
+		t.Errorf("a transfer of a source not there: %v, its context %v; want NotExist at once", err, tctx.Err())
 	}
 
 	guestops.SetReceiverGrace(t, 100*time.Millisecond)
@@ -331,7 +329,7 @@ func startProc(t *testing.T, o guestops.Ops, spec guest.ProcessSpec) string {
 
 func follow(t *testing.T, o guestops.Ops, id string) (string, guest.LogEnd) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
 	defer cancel()
 	var text strings.Builder
 	end, err := o.ReadProcessLog(ctx, id, 0, true, func(c guest.LogChunk) error {
@@ -379,18 +377,15 @@ func TestProcesses(t *testing.T) {
 
 	group := startProc(t, o, guest.ProcessSpec{Command: []string{"sh", "-c", "sleep 3600 & echo $!; wait"}})
 	var childPID int
-	deadline := time.Now().Add(10 * time.Second)
-	for childPID == 0 {
+	testutil.Eventually(t, "the group's child saying its pid", func() bool {
 		_, _ = o.ReadProcessLog(t.Context(), group, 0, false, func(c guest.LogChunk) error {
 			for _, ch := range strings.TrimSpace(string(c.Data)) {
 				childPID = childPID*10 + int(ch-'0')
 			}
 			return nil
 		})
-		if time.Now().After(deadline) {
-			t.Fatal("the group's child never said its pid")
-		}
-	}
+		return childPID != 0
+	})
 	if err := o.SignalProcess(t.Context(), group, 15); err != nil {
 		t.Fatal(err)
 	}
@@ -432,22 +427,16 @@ func TestASupervisorKilledReadsAsKilled(t *testing.T) {
 	out, _ := exec.Command("fuser", "-k", "-KILL", filepath.Join(o.ProcRoot, id, "lock")).CombinedOutput()
 	_ = out
 	_ = o.SignalProcess(t.Context(), id, 9)
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		list, err := o.ListProcesses(t.Context())
-		if err != nil {
+	var list []guest.ProcessInfo
+	testutil.Eventually(t, "the process read as ended", func() (bool, string) {
+		var err error
+		if list, err = o.ListProcesses(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		if len(list) == 1 && list[0].Exit != nil {
-			if list[0].Exit.Signal != 9 {
-				t.Errorf("ended %+v", list[0].Exit)
-			}
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("listed %+v", list)
-		}
-		<-time.After(20 * time.Millisecond)
+		return len(list) == 1 && list[0].Exit != nil, fmt.Sprintf("%+v", list)
+	})
+	if list[0].Exit.Signal != 9 {
+		t.Errorf("ended %+v", list[0].Exit)
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // RunProcesses runs the suite of the container driver's processes.
@@ -189,7 +190,7 @@ func testProcFollow(t *testing.T, h Harness, k GuestKind) {
 		if text != "listening\n" {
 			t.Errorf("a follow of a running process read %q", text)
 		}
-	case <-time.After(30 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("a follow read nothing of a running process")
 	}
 	mustNot(t, "signalling", c.SignalProcess(t.Context(), g, id, 15))
@@ -198,7 +199,7 @@ func testProcFollow(t *testing.T, h Harness, k GuestKind) {
 		if end := f.end; f.err != nil || end.Exit == nil || end.Exit.Signal != 15 || end.Exit.Code != 128+15 {
 			t.Errorf("a follow of a process sent TERM ended %+v", end.Exit)
 		}
-	case <-time.After(30 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("a follow did not end with its process")
 	}
 	mustNot(t, "signalling a process that ended", c.SignalProcess(t.Context(), g, id, 9))
@@ -271,13 +272,7 @@ func testProcOutlivesItsCall(t *testing.T, h Harness, k GuestKind) {
 	cancel()
 	mustNot(t, "starting tick", err)
 	first := logNext(t, c, g, id)
-	deadline := time.Now().Add(30 * time.Second)
-	for logNext(t, c, g, id) <= first {
-		if time.Now().After(deadline) {
-			t.Fatal("a process whose starting call ended writes nothing more")
-		}
-		<-time.After(5 * time.Millisecond)
-	}
+	testutil.Eventually(t, "a process whose starting call ended writing more", func() bool { return logNext(t, c, g, id) > first })
 	if list, _ := c.ListProcesses(t.Context(), g); len(list) != 1 || list[0].Exit != nil {
 		t.Errorf("a process whose starting call ended: %+v, want it running", list)
 	}

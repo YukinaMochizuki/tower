@@ -304,7 +304,7 @@ func TestGoldensOnTheHost(t *testing.T) {
 func TestATokenOfAnotherTargetIsRefused(t *testing.T) {
 	w := hostdtest.New(t, hostdtest.Options{})
 	h := hostd.New(hostd.Config{Target: "t2", Drivers: w.Fake.Drivers(), Client: w.Env.WithSecret(w.Secret)})
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
 	defer cancel()
 	if err := h.Run(ctx); err == nil || ctx.Err() != nil || !strings.Contains(err.Error(), "ROLE_HOSTD token of that target") {
 		t.Errorf("hostd on another target's token: %v", err)
@@ -506,7 +506,7 @@ func TestDirectStreams(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(testutil.Wait))
 	if _, err := io.WriteString(conn, "hello\n"); err != nil {
 		t.Fatal(err)
 	}

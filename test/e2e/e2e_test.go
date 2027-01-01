@@ -163,7 +163,7 @@ func (p *proc) stop() {
 	_ = p.cmd.Process.Signal(syscall.SIGTERM)
 	select {
 	case <-p.done:
-	case <-time.After(30 * time.Second):
+	case <-time.After(testutil.Wait):
 		_ = p.cmd.Process.Kill()
 		<-p.done
 	}
@@ -268,7 +268,7 @@ func processSteps(t *testing.T, env environmentsv1alpha1connect.EnvironmentServi
 
 	// A follow reads what it wrote while it runs; the call then ends, so
 	// what keeps the box in use below is the process alone.
-	attachCtx, endAttach := context.WithTimeout(ctx, 30*time.Second)
+	attachCtx, endAttach := context.WithTimeout(ctx, testutil.Wait)
 	stream, err := env.AttachProcess(attachCtx, connect.NewRequest(&envv1alpha1.AttachProcessRequest{Environment: box, Process: id, Follow: true}))
 	if err != nil {
 		t.Fatal(err)
@@ -394,7 +394,7 @@ func TestTheDemo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(testutil.Wait))
 	if _, err := io.WriteString(conn, "ping\n"); err != nil {
 		t.Fatal(err)
 	}

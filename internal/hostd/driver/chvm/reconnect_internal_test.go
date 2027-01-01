@@ -226,7 +226,7 @@ func echo(ctx context.Context, d *Driver) error {
 // using the connection that ended (tower#73).
 func TestAConnectionTheVMEndedIsDialedAgain(t *testing.T) {
 	d, vm := newFakeVM(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testutil.Wait)
 	defer cancel()
 	if err := echo(ctx, d); err != nil {
 		t.Fatalf("the first operation: %v", err)
@@ -249,7 +249,7 @@ func TestAConnectionTheVMEndedIsDialedAgain(t *testing.T) {
 // until TCP gives up (tower#73).
 func TestAConnectionTheVMStoppedAnsweringIsDialedAgain(t *testing.T) {
 	d, vm := newFakeVM(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testutil.Wait)
 	defer cancel()
 	if err := echo(ctx, d); err != nil {
 		t.Fatalf("the first operation: %v", err)

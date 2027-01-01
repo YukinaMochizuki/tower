@@ -26,6 +26,7 @@ import (
 
 	"github.com/YukinaMochizuki/tower/internal/guest"
 	"github.com/YukinaMochizuki/tower/internal/provider"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // TestBoxUserIsResolvedAsDockerDoes: a user named by name or uid, with or
@@ -306,8 +307,7 @@ func query(t *testing.T, network, addr, name string) dnsmessage.Message {
 		t.Fatal(err)
 	}
 	defer func() { _ = c.Close() }()
-	// A forwarder that stays silent fails the query at once.
-	_ = c.SetDeadline(time.Now().Add(3 * dnsTimeout))
+	_ = c.SetDeadline(time.Now().Add(testutil.Wait))
 	var a []byte
 	if network == "udp" {
 		if _, err := c.Write(b); err != nil {

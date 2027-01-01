@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	"github.com/moby/moby/api/types/container"
 
@@ -26,27 +26,32 @@ func TestAGuestsStatusIsReadSafely(t *testing.T) {
 	if err := os.WriteFile(outside, []byte(`{"reason":"Joined","message":"from the host"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for name, plant := range map[string]func(dir, p string) error{
-		"a link out": func(_, p string) error { return os.Symlink(outside, p) },
-		"a link in": func(dir, p string) error {
+	for name, tt := range map[string]struct {
+		plant func(dir, p string) error
+		says  string
+	}{
+		"a link out": {func(_, p string) error { return os.Symlink(outside, p) }, "not a regular file"},
+		"a link in": {func(dir, p string) error {
 			_ = os.WriteFile(filepath.Join(dir, "x"), []byte(`{"reason":"Joined"}`), 0o600)
 			return os.Symlink("x", p)
-		},
-		"a device": func(_, p string) error { return os.Symlink("/dev/zero", p) },
-		"a FIFO":   func(_, p string) error { return syscall.Mkfifo(p, 0o600) },
-		"a large file": func(_, p string) error {
+		}, "not a regular file"},
+		"a device": {func(_, p string) error { return os.Symlink("/dev/zero", p) }, "not a regular file"},
+		"a FIFO":   {func(_, p string) error { return syscall.Mkfifo(p, 0o600) }, "not a regular file"},
+		"a large file": {func(_, p string) error {
 			return os.WriteFile(p, []byte(`{"reason":"Joined","message":"`+strings.Repeat("x", maxTailnetStatus)+`"}`), 0o600)
-		},
+		}, "over"},
 	} {
 		dir := t.TempDir()
-		if err := plant(dir, filepath.Join(dir, "status.json")); err != nil {
+		if err := tt.plant(dir, filepath.Join(dir, "status.json")); err != nil {
 			t.Fatal(err)
 		}
-		start := time.Now()
-		st := tailnetStatusIn(context.Background(), dir)
-		if st.Reason != "Failed" || time.Since(start) > guestReadTimeout {
-			t.Errorf("%s: %+v in %v; want it refused at once", name, st, time.Since(start))
-		}
+		// In a bubble, so a slow machine does not run guestReadTimeout out.
+		synctest.Test(t, func(t *testing.T) {
+			st := tailnetStatusIn(t.Context(), dir)
+			if st.Reason != "Failed" || !strings.Contains(st.Message, tt.says) {
+				t.Errorf("%s: %+v; want it refused as %s", name, st, tt.says)
+			}
+		})
 	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "status.json"), []byte(`{"reason":"Joined","message":"joined"}`), 0o600); err != nil {

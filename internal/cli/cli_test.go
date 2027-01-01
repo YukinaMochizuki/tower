@@ -18,6 +18,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/auth"
 	"github.com/YukinaMochizuki/tower/internal/cli"
 	"github.com/YukinaMochizuki/tower/internal/client"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // world is an apiserver and the environment a CLI runs in.
@@ -178,7 +179,7 @@ func TestWait(t *testing.T) {
 
 	done := make(chan result, 1)
 	go func() {
-		done <- w.run("", "wait", "repository", "api", "-p", "web", "--for", "delete", "--timeout", "30s")
+		done <- w.run("", "wait", "repository", "api", "-p", "web", "--for", "delete", "--timeout", testutil.Wait.String())
 	}()
 	if _, err := w.env.AsSystem().Delete(t.Context(), registry.Repository, client.Key{Project: "web", Name: "api"}); err != nil {
 		t.Fatal(err)
@@ -188,7 +189,7 @@ func TestWait(t *testing.T) {
 		if r.code != cli.ExitOK {
 			t.Errorf("waiting for a delete: %+v", r)
 		}
-	case <-time.After(30 * time.Second):
+	case <-time.After(2 * testutil.Wait):
 		t.Fatal("wait --for delete never returned")
 	}
 }

@@ -332,7 +332,7 @@ func TestAWatchEndingEndsThemAll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), testutil.Wait)
 	defer cancel()
 	err = controller.APISource{Client: cl}.Watch(ctx, []string{registry.ServiceToken.Kind, registry.Secret.Kind}, rev, func(store.Event) error { return nil })
 	if err != nil {
