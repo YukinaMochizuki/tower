@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,6 +18,8 @@ import (
 	"github.com/YukinaMochizuki/tower/gen/go/tower/registry"
 	"github.com/YukinaMochizuki/tower/internal/apiserver"
 	"github.com/YukinaMochizuki/tower/internal/provider"
+	"github.com/YukinaMochizuki/tower/internal/provider/fake"
+	"github.com/YukinaMochizuki/tower/internal/slowcall"
 	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
@@ -247,5 +251,107 @@ func TestProcessesInAMachine(t *testing.T) {
 	}
 	if _, err := envs.SignalProcess(ctx, connect.NewRequest(&envv1alpha1.SignalProcessRequest{Environment: machineEnv("k3s"), Process: id, Signal: envv1alpha1.Signal_SIGNAL_TERM})); err != nil {
 		t.Errorf("signalling a process that ended: %v", err)
+	}
+}
+
+// heldReads is a provider whose lists and attaches wait for their caller to
+// leave, as a target that does not answer does.
+type heldReads struct {
+	*fake.Fake
+	hold atomic.Bool
+	held chan struct{}
+}
+
+func (h *heldReads) wait(ctx context.Context) error {
+	h.held <- struct{}{}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func (h *heldReads) ListProcesses(ctx context.Context, in provider.Instance) ([]provider.Process, error) {
+	if h.hold.Load() {
+		return nil, h.wait(ctx)
+	}
+	return h.Fake.ListProcesses(ctx, in)
+}
+
+func (h *heldReads) AttachProcess(ctx context.Context, in provider.Instance, id string, from int64, follow bool, out func(provider.OutputChunk) error) (provider.Attached, error) {
+	if h.hold.Load() {
+		return provider.Attached{}, h.wait(ctx)
+	}
+	return h.Fake.AttachProcess(ctx, in, id, from, follow, out)
+}
+
+// TestATargetThatDoesNotAnswerIsLogged: a list and a one-shot read that the
+// target holds are logged while they wait, saying who asked, of what and
+// where they wait, and again once their caller leaves; a follow is not.
+func TestATargetThatDoesNotAnswerIsLogged(t *testing.T) {
+	t.Parallel()
+	var logs testutil.SyncBuffer
+	var held *heldReads
+	w := newWorld(t, worldOption{
+		config: func(c *apiserver.Config) { c.Logger = slog.New(slog.NewTextHandler(&logs, nil)) },
+		wrap: func(f *fake.Fake) provider.Provider {
+			held = &heldReads{Fake: f, held: make(chan struct{})}
+			return held
+		},
+	})
+	w.readyBox("dev")
+	envs := w.as(workstream).envs
+	id := startProcess(t, envs, &envv1alpha1.StartProcessRequest{Environment: boxEnv("dev"), Command: &envv1alpha1.StartProcessRequest_Argv{Argv: &envv1alpha1.Argv{Args: []string{"sleep", "s3cret"}}}})
+	held.hold.Store(true)
+	// left makes the call, lets it wait past slowcall.After and leaves it.
+	left := func(call func(ctx context.Context) error, waiting func()) {
+		t.Helper()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() { done <- call(ctx) }()
+		select {
+		case <-held.held:
+		case err := <-done:
+			t.Fatalf("the call ended before the target held it: %v", err)
+		}
+		w.advance(slowcall.After)
+		waiting()
+		cancel()
+		if err := <-done; err == nil {
+			t.Error("a held call answered")
+		}
+	}
+	attach := func(follow bool) func(ctx context.Context) error {
+		return func(ctx context.Context) error {
+			_, _, err := attachProcess(ctx, envs, &envv1alpha1.AttachProcessRequest{Environment: boxEnv("dev"), Process: id, Follow: follow})
+			return err
+		}
+	}
+	line := func(msg, call, stage string, more ...string) {
+		t.Helper()
+		testutil.Eventually(t, call+": "+msg, func() bool {
+			for l := range strings.Lines(logs.String()) {
+				if strings.Contains(l, `msg="`+msg+`"`) && strings.Contains(l, "call="+call) && strings.Contains(l, "project=web box=dev") &&
+					strings.Contains(l, `stage="`+stage+`"`) && strings.Contains(l, "instance=") &&
+					!slices.ContainsFunc(more, func(m string) bool { return !strings.Contains(l, m) }) {
+					return true
+				}
+			}
+			return false
+		})
+	}
+	left(attach(true), func() {})
+	left(attach(false), func() { line("a slow call is still running", "AttachProcess", "reading it on the target") })
+	line("a slow call ended", "AttachProcess", "reading it on the target", "error=", "context canceled")
+	list := func(ctx context.Context) error {
+		_, err := envs.ListProcesses(ctx, connect.NewRequest(&envv1alpha1.ListProcessesRequest{Environment: boxEnv("dev")}))
+		return err
+	}
+	left(list, func() { line("a slow call is still running", "ListProcesses", "listing them on the target") })
+	line("a slow call ended", "ListProcesses", "listing them on the target", "error=", "context canceled")
+	got := logs.String()
+	if n := strings.Count(got, "call=AttachProcess"); n != 2 {
+		t.Errorf("%d lines of attaches, want the one-shot read's 2: %s", n, got)
+	}
+	if strings.Contains(got, "s3cret") {
+		t.Errorf("the log holds a process's arguments: %s", got)
 	}
 }
