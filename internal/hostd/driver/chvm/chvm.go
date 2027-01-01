@@ -48,6 +48,7 @@ import (
 	"time"
 
 	cerrdefs "github.com/containerd/errdefs"
+	"github.com/jonboulle/clockwork"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/network"
@@ -109,6 +110,8 @@ type Config struct {
 	// is asked whether its sshd answers, and how long it has to before the
 	// connection is closed and dialed again; zero means the defaults.
 	KeepAliveEvery, KeepAliveTimeout time.Duration
+	// Clock is what the keepalives run on; nil means the real one.
+	Clock clockwork.Clock
 	// VMUsers are the ids each VM's Cloud Hypervisor runs as, one each;
 	// zero means DefaultVMUsers. No user or group of the host may have one.
 	VMUsers UserRange
@@ -156,6 +159,9 @@ func New(ctx context.Context, cfg Config) (*Driver, error) {
 	}
 	cfg.KeepAliveEvery = cmp.Or(cfg.KeepAliveEvery, DefaultKeepAliveEvery)
 	cfg.KeepAliveTimeout = cmp.Or(cfg.KeepAliveTimeout, DefaultKeepAliveTimeout)
+	if cfg.Clock == nil {
+		cfg.Clock = clockwork.NewRealClock()
+	}
 	if cfg.VMUsers == (UserRange{}) {
 		cfg.VMUsers = DefaultVMUsers
 	}

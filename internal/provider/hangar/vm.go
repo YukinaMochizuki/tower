@@ -566,8 +566,8 @@ func (t *Target) vmConn(ctx context.Context, p placed, boot time.Time, wait time
 		_ = conn.Close()
 		return nil, fmt.Errorf("VM %s: copying tower-guest in: %w: %w", p.name, err, provider.ErrUnavailable)
 	}
-	conn.KeepAlive(t.cfg.KeepAliveEvery, t.cfg.KeepAliveTimeout)
-	c := newVMConn(boot, conn, func() bool { return conn.Alive(t.cfg.KeepAliveTimeout) })
+	conn.KeepAlive(t.clock, t.cfg.KeepAliveEvery, t.cfg.KeepAliveTimeout)
+	c := newVMConn(boot, conn, func() bool { return conn.Alive(t.clock, t.cfg.KeepAliveTimeout) })
 	if !t.vms.set(p.uid, c) {
 		return nil, fmt.Errorf("the provider of target %s has ended: %w", t.cfg.Target, provider.ErrUnavailable)
 	}
