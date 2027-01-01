@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -33,6 +34,9 @@ type fakeVM struct {
 	mu sync.Mutex
 	// conns are the sshd's side of each connection the driver made.
 	conns []*freezable
+	// freezeAtInstall freezes the VM as the driver first looks for
+	// tower-guest in it.
+	freezeAtInstall bool
 }
 
 // freezable is the sshd's side of a connection, which freeze makes read
@@ -157,6 +161,8 @@ func (vm *fakeVM) answer(c net.Conn, cfg *ssh.ServerConfig) {
 				var p struct{ Command string }
 				_ = ssh.Unmarshal(r.Payload, &p)
 				switch {
+				case strings.HasPrefix(p.Command, "cat "+vmssh.GuestVersion) && vm.frozeAtInstall():
+					return
 				case strings.HasPrefix(p.Command, "cat "+vmssh.GuestVersion):
 					_, _ = fmt.Fprintln(ch, "the-guest")
 				case strings.HasPrefix(p.Command, "echo "):
@@ -186,9 +192,25 @@ func (vm *fakeVM) drop() {
 func (vm *fakeVM) freeze() {
 	vm.mu.Lock()
 	defer vm.mu.Unlock()
+	vm.freezeLocked()
+}
+
+func (vm *fakeVM) freezeLocked() {
 	for _, c := range vm.conns {
 		c.freeze()
 	}
+}
+
+// frozeAtInstall freezes the VM if it is to freeze now, once, and says so.
+func (vm *fakeVM) frozeAtInstall() bool {
+	vm.mu.Lock()
+	defer vm.mu.Unlock()
+	if !vm.freezeAtInstall {
+		return false
+	}
+	vm.freezeLocked()
+	vm.freezeAtInstall = false
+	return true
 }
 
 // awaitForgotten waits until the driver holds no connection to vm1.
@@ -272,6 +294,43 @@ func TestAConnectionTheVMStoppedAnsweringIsDialedAgain(t *testing.T) {
 	awaitForgotten(t, d)
 	if err := echo(ctx, d); err != nil {
 		t.Fatalf("an operation after the VM stopped answering: %v", err)
+	}
+	if n := vm.dialed(); n != 2 {
+		t.Errorf("the VM was dialed %d times, want 2", n)
+	}
+}
+
+// TestAVMThatFreezesAsItIsMadeReadyIsGivenUp: an operation whose VM
+// freezes as the driver puts tower-guest in it ends once a keepalive goes
+// unanswered, and the next dials the VM again.
+func TestAVMThatFreezesAsItIsMadeReadyIsGivenUp(t *testing.T) {
+	clock := clockwork.NewFakeClock()
+	d, vm := newFakeVM(t, clock)
+	vm.freezeAtInstall = true
+	d.cfg.GuestBinary = os.DevNull
+	ctx, cancel := context.WithTimeout(context.Background(), testutil.Wait)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- echo(ctx, d) }()
+	// The keepalive's ticker, then the wait for its answer beside it.
+	if err := clock.BlockUntilContext(ctx, 1); err != nil {
+		t.Fatalf("no keepalive runs: %v", err)
+	}
+	testutil.Eventually(t, "the VM frozen", func() bool {
+		vm.mu.Lock()
+		defer vm.mu.Unlock()
+		return !vm.freezeAtInstall
+	})
+	clock.Advance(DefaultKeepAliveEvery)
+	if err := clock.BlockUntilContext(ctx, 2); err != nil {
+		t.Fatalf("no keepalive was sent: %v", err)
+	}
+	clock.Advance(DefaultKeepAliveTimeout)
+	if err := <-done; err == nil || ctx.Err() != nil {
+		t.Fatalf("an operation as its VM froze: %v, its context %v; want it ended by the keepalive", err, ctx.Err())
+	}
+	if err := echo(ctx, d); err != nil {
+		t.Errorf("the next operation: %v", err)
 	}
 	if n := vm.dialed(); n != 2 {
 		t.Errorf("the VM was dialed %d times, want 2", n)

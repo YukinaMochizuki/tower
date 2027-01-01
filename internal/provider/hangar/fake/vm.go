@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -68,6 +69,8 @@ type vmState struct {
 	// nothing.
 	maxSessions int
 	frozen      bool
+	// freezeAtInstall freezes it once tower-guest's copy into it begins.
+	freezeAtInstall bool
 	// held counts what its sshd was sent while frozen, and has not read.
 	held int
 	// refused counts the sessions its sshd refused, past MaxSessions;
@@ -200,6 +203,29 @@ func (f *Fake) SetMaxSessions(name string, n int) {
 // Freeze makes a VM's sshd answer nothing more on the connections it
 // holds, as a guest frozen; Thaw ends that.
 func (f *Fake) Freeze(name string) { f.setFrozen(name, true) }
+
+// FreezeAtInstall freezes a VM once the next copy of tower-guest into it
+// begins: its sshd takes the command, and reads nothing of the copy.
+func (f *Fake) FreezeAtInstall(name string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if st := f.vmStateByName(name); st != nil {
+		st.freezeAtInstall = true
+	}
+}
+
+// installing freezes a VM that FreezeAtInstall was asked of, if line is
+// tower-guest's copy.
+func (f *Fake) installing(st *vmState, line string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if st.freezeAtInstall && isInstall(line) {
+		st.frozen, st.freezeAtInstall = true, false
+	}
+}
+
+// isInstall says whether a command line copies tower-guest in.
+func isInstall(line string) bool { return strings.Contains(line, vmssh.GuestBinary+".new") }
 
 // Thaw lets a frozen VM's sshd answer again.
 func (f *Fake) Thaw(name string) { f.setFrozen(name, false) }
@@ -819,7 +845,7 @@ func (f *Fake) serveSSH(conn net.Conn) {
 		st.sessions++
 		f.mu.Unlock()
 		go func() {
-			f.session(ctx, root, ch, creqs)
+			f.session(ctx, st, root, ch, creqs)
 			mu.Lock()
 			open--
 			mu.Unlock()
@@ -838,10 +864,9 @@ type freezable struct {
 	held func()
 }
 
-// Read holds what it reads while frozen, a read already waiting as the VM
-// froze included, until it thaws.
+// Read holds what it reads while frozen, until it thaws: one read's worth,
+// whether it began before the VM froze or after.
 func (c *freezable) Read(p []byte) (int, error) {
-	c.thawed()
 	n, err := c.Conn.Read(p)
 	if n > 0 && c.frozen() {
 		c.held()
@@ -873,7 +898,7 @@ func readLine(r io.Reader) (string, error) {
 }
 
 // session runs a session's one exec as root in the VM.
-func (f *Fake) session(ctx context.Context, root string, ch ssh.Channel, reqs <-chan *ssh.Request) {
+func (f *Fake) session(ctx context.Context, st *vmState, root string, ch ssh.Channel, reqs <-chan *ssh.Request) {
 	for r := range reqs {
 		if r.Type != "exec" {
 			_ = r.Reply(false, nil)
@@ -884,6 +909,7 @@ func (f *Fake) session(ctx context.Context, root string, ch ssh.Channel, reqs <-
 			_ = r.Reply(false, nil)
 			continue
 		}
+		f.installing(st, p.Command)
 		_ = r.Reply(true, nil)
 		go func() {
 			code := f.vmExec(ctx, root, p.Command, ch, ch, ch.Stderr())
@@ -901,16 +927,12 @@ func (f *Fake) vmExec(ctx context.Context, root, line string, stdin io.Reader, s
 		b, _ := os.ReadFile(version)
 		_, _ = stdout.Write(b)
 		return 0
-	case strings.Contains(line, vmssh.GuestBinary+".new"):
-		b, err := io.ReadAll(stdin)
-		if err != nil {
-			return 1
-		}
-		sum := sha256.Sum256(b)
-		if err := os.MkdirAll(filepath.Dir(version), 0o755); err != nil {
-			return 1
-		}
-		if err := os.WriteFile(version, []byte(hex.EncodeToString(sum[:])+"\n"), 0o644); err != nil {
+	case isInstall(line):
+		// The line itself, in the VM's filesystem. Like OpenSSH's, its input
+		// ends as its session or connection does, and it runs on.
+		sh := exec.Command("sh", "-c", strings.ReplaceAll(line, vmssh.GuestDir, filepath.Dir(version)))
+		sh.Stdin, sh.Stdout, sh.Stderr = stdin, stdout, stderr
+		if err := sh.Run(); err != nil {
 			return 1
 		}
 		f.mu.Lock()

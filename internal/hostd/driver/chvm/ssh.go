@@ -101,12 +101,11 @@ func (d *Driver) forget(name string) {
 	}
 }
 
-// watch drops r once its connection ends, by the VM or by its keepalive,
-// so the VM's next operation dials it again. A VM rebooting inside its
-// Cloud Hypervisor keeps its container's start and address, which alone
-// would hand the ended connection out for good (tower#73).
+// watch drops r, kept as ready, once its connection ends, by the VM or by
+// its keepalive, so the VM's next operation dials it again. A VM rebooting
+// inside its Cloud Hypervisor keeps its container's start and address,
+// which alone would hand the ended connection out for good (tower#73).
 func (d *Driver) watch(name string, r *readyVM) {
-	r.conn.KeepAlive(d.cfg.Clock, d.cfg.KeepAliveEvery, d.cfg.KeepAliveTimeout)
 	go func() {
 		_ = r.conn.Wait()
 		d.mu.Lock()
@@ -140,6 +139,8 @@ func (d *Driver) readyVM(ctx context.Context, name string) (*readyVM, error) {
 	if err != nil {
 		return nil, err
 	}
+	// From here on, so a VM that freezes as tower-guest is copied in is found.
+	conn.KeepAlive(d.cfg.Clock, d.cfg.KeepAliveEvery, d.cfg.KeepAliveTimeout)
 	r = &readyVM{started: g.StartedAt, addr: g.Address, conn: conn}
 	if err := conn.InstallGuest(ctx, d.guestHash, func() (io.ReadCloser, error) { return os.Open(d.cfg.GuestBinary) }); err != nil {
 		_ = conn.Close()

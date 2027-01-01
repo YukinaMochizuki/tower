@@ -203,7 +203,13 @@ func (d Dialer) DialUntilReady(ctx context.Context) (*Conn, error) {
 		cancel()
 		if err == nil {
 			_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
+			// A VM that froze says nothing: ctx ending ends the wait for it.
+			stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Now()) })
 			c, chans, reqs, herr := ssh.NewClientConn(conn, d.Addr, &cfg)
+			if !stop() {
+				go func() { _ = conn.Close() }()
+				return nil, ctx.Err()
+			}
 			if herr == nil {
 				_ = conn.SetDeadline(time.Time{})
 				return &Conn{client: ssh.NewClient(c, chans, reqs)}, nil
@@ -318,24 +324,34 @@ func (c *Conn) KeepAlive(clock clockwork.Clock, every, timeout time.Duration) {
 	}()
 }
 
-// Run runs a shell command line in the VM, returning its output.
+// Run runs a shell command line in the VM, returning its output, until ctx
+// ends: then it returns at once, whether the VM answers or not, and may
+// read stdin once more.
 func (c *Conn) Run(ctx context.Context, line string, stdin io.Reader) ([]byte, error) {
 	s, err := c.newSession(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = s.Close() }()
-	stop := context.AfterFunc(ctx, func() { _ = s.Close() })
-	defer stop()
 	var out, errOut bytes.Buffer
 	s.Stdout, s.Stderr = &out, &errOut
 	if stdin != nil {
 		s.Stdin = stdin
 	}
-	if err := s.Run(line); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", line, err, strings.TrimSpace(errOut.String()))
+	ran := make(chan error, 1)
+	go func() { ran <- s.Run(line) }()
+	select {
+	case err := <-ran:
+		_ = s.Close()
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w: %s", line, err, strings.TrimSpace(errOut.String()))
+		}
+		return out.Bytes(), nil
+	case <-ctx.Done():
+		// Not waited for: in a VM that froze, the close too may wait until
+		// the connection ends.
+		go func() { _ = s.Close() }()
+		return nil, ctx.Err()
 	}
-	return out.Bytes(), nil
 }
 
 // GuestHash is the sha256 the tower-guest in the VM was copied as, "" for
@@ -360,9 +376,18 @@ func (c *Conn) InstallGuest(ctx context.Context, hash string, open func() (io.Re
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	_, err = c.Run(ctx, "mkdir -p "+GuestDir+" && cat > "+GuestBinary+".new && chmod 0755 "+GuestBinary+".new && mv "+GuestBinary+".new "+GuestBinary+
-		" && echo "+hash+" > "+GuestVersion, f)
+	_, err = c.Run(ctx, installLine(hash), f)
 	return err
+}
+
+// installLine is the shell that copies its input in as tower-guest, if it
+// is hash. A copy cut short, by its context or its connection ending, looks
+// to the VM like one that ended: its hash alone tells, and leaves what was
+// there. Each writes a file of its own, as one cut short may still run
+// while the next one writes.
+func installLine(hash string) string {
+	return "mkdir -p " + GuestDir + " && tmp=" + GuestBinary + ".new.$$ && { cat > \"$tmp\" && echo \"" + hash + "  $tmp\" | sha256sum -c - >/dev/null" +
+		" && chmod 0755 \"$tmp\" && mv \"$tmp\" " + GuestBinary + " && echo " + hash + " > " + GuestVersion + " || { rm -f \"$tmp\"; exit 1; }; }"
 }
 
 // RunShim runs tower-guest shim in the VM over a session; ctx ending
