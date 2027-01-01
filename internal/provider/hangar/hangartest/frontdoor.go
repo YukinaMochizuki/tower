@@ -94,7 +94,7 @@ func NewMemoryFrontDoor(t testing.TB, h http.Handler, l DoorLimits) *FrontDoor {
 		if err != nil {
 			return nil, err
 		}
-		return memoryConn{c}, nil
+		return &memoryConn{Conn: c}, nil
 	}
 	return d
 }
@@ -107,21 +107,58 @@ func (l memoryListener) Accept() (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	return memoryConn{c}, nil
+	return &memoryConn{Conn: c}, nil
 }
 
 // memoryConn is a bufconn connection that fails as a TCP one does: past a
 // deadline with the net package's error, without which crypto/tls takes the
 // connection as broken, and writing to one the other end closed with a
 // reset.
-type memoryConn struct{ net.Conn }
+//
+// It also keeps its own read deadline. bufconn's timer of a deadline since
+// taken back may still go off and time out the next read: net/http, which
+// ends its read between two requests with such a deadline, then cancels
+// the second one.
+type memoryConn struct {
+	net.Conn
 
-func (c memoryConn) Read(p []byte) (int, error) {
-	n, err := c.Conn.Read(p)
-	return n, asTCP(err)
+	mu           sync.Mutex
+	readDeadline time.Time
 }
 
-func (c memoryConn) Write(p []byte) (int, error) {
+func (c *memoryConn) Read(p []byte) (int, error) {
+	for {
+		n, err := c.Conn.Read(p)
+		if err = asTCP(err); !errors.Is(err, os.ErrDeadlineExceeded) || c.readOverdue() {
+			return n, err
+		}
+	}
+}
+
+// readOverdue says whether the read deadline has passed. When it has not,
+// it is set again, which clears the timeout that an older one left.
+func (c *memoryConn) readOverdue() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.readDeadline.IsZero() && !time.Now().Before(c.readDeadline) {
+		return true
+	}
+	_ = c.Conn.SetReadDeadline(c.readDeadline)
+	return false
+}
+
+func (c *memoryConn) SetReadDeadline(t time.Time) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.readDeadline = t
+	return c.Conn.SetReadDeadline(t)
+}
+
+func (c *memoryConn) SetDeadline(t time.Time) error {
+	return errors.Join(c.SetReadDeadline(t), c.SetWriteDeadline(t))
+}
+
+func (c *memoryConn) Write(p []byte) (int, error) {
 	n, err := c.Conn.Write(p)
 	if errors.Is(err, io.ErrClosedPipe) {
 		err = syscall.ECONNRESET
