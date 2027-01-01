@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jonboulle/clockwork"
 	"google.golang.org/protobuf/proto"
 
 	envv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/environments/v1alpha1"
@@ -182,6 +183,40 @@ func TestARefusalReleasesNothing(t *testing.T) {
 	d.on.Store(false)
 }
 
+// aheadClock is the real clock, its time moved ahead as a test says, past a
+// sweep's grace. Its timers are the real clock's.
+type aheadClock struct {
+	clockwork.Clock
+	ahead atomic.Int64
+}
+
+func (c *aheadClock) advance(d time.Duration) { c.ahead.Add(int64(d)) }
+
+func (c *aheadClock) Now() time.Time { return c.Clock.Now().Add(time.Duration(c.ahead.Load())) }
+
+func (c *aheadClock) Since(t time.Time) time.Duration { return c.Now().Sub(t) }
+
+func (c *aheadClock) Until(t time.Time) time.Duration { return t.Sub(c.Now()) }
+
+// sweepGrace is the grace in the tests that move an aheadClock past it: longer
+// than any of them takes.
+const sweepGrace = time.Hour
+
+// onAheadClock has hostd run on a clock a test moves past the grace.
+func onAheadClock(clock *aheadClock) func(*hostd.Config) {
+	clock.Clock = clockwork.NewRealClock()
+	return func(c *hostd.Config) { c.Clock, c.SweepGrace = clock, sweepGrace }
+}
+
+// sweep sweeps the host. It waits for a sweep hostd began before: after it,
+// every sweep has read what the test did before it.
+func sweep(t *testing.T, w *hostdtest.World) {
+	t.Helper()
+	if err := w.Host.Sweep(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestTheSweepTakesWhatADownHostdMissed: an Instance deleted while hostd
 // is down is swept from the host once hostd is back and the grace has
 // passed; what hostd did not make stays.
@@ -234,8 +269,8 @@ func TestTheGraceKeepsWhatIsNew(t *testing.T) {
 // Golden names, and leaves one a Golden names and another's; tower cannot
 // delete another's.
 func TestGoldensOnTheHost(t *testing.T) {
-	testutil.Quarantine(t, "#23")
-	w := hostdtest.New(t, hostdtest.Options{Host: func(c *hostd.Config) { c.SweepGrace = time.Millisecond }})
+	clock := &aheadClock{}
+	w := hostdtest.New(t, hostdtest.Options{Host: onAheadClock(clock)})
 	d := w.Fake.Drivers()
 	if _, err := w.Env.AsSystem().Apply(t.Context(), registry.Golden, &envv1alpha1.Golden{
 		Metadata: &metav1.ObjectMeta{Project: apiservertest.Project, Name: "named"},
@@ -278,13 +313,11 @@ func TestGoldensOnTheHost(t *testing.T) {
 		}
 		return names
 	}
-	testutil.Eventually(t, "the stale golden swept", func() (bool, string) {
-		names := listed()
-		return !slices.Contains(names, "golden-stale"), fmt.Sprint(names)
-	})
-	if err := w.Host.Sweep(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	// A sweep hostd began before the Golden named its golden ends within the
+	// grace.
+	sweep(t, w)
+	clock.advance(sweepGrace)
+	sweep(t, w)
 	if names := listed(); !slices.Equal(names, []string{"golden-named", "golden-theirs"}) {
 		t.Errorf("the sweep left %v", names)
 	}
@@ -314,24 +347,30 @@ func TestATokenOfAnotherTargetIsRefused(t *testing.T) {
 // TestAFailedListStopsTheSweep: a list the sweep cannot read removes
 // nothing: it never reads as nothing being wanted.
 func TestAFailedListStopsTheSweep(t *testing.T) {
-	w := hostdtest.New(t, hostdtest.Options{Host: func(c *hostd.Config) { c.SweepGrace = time.Millisecond }})
+	clock := &aheadClock{}
+	w := hostdtest.New(t, hostdtest.Options{Host: onAheadClock(clock)})
 	d := w.Fake.Drivers()
 	disk, err := d.Storage.EnsureDisk(t.Context(), driver.DiskSpec{Name: "stale", Kind: driver.Dataset, Labels: driver.Labels{driver.LabelOwner: target, driver.LabelUID: "gone"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	w.Fake.Fail("containers.List", errors.New("docker is down"))
-	if err := w.Host.Sweep(t.Context()); err == nil || !strings.Contains(err.Error(), "docker is down") {
-		t.Errorf("a sweep whose list failed: %v", err)
+	// Within the grace, then past it: a sweep hostd began before the list
+	// failed ends before the first.
+	for range 2 {
+		if err := w.Host.Sweep(t.Context()); err == nil || !strings.Contains(err.Error(), "docker is down") {
+			t.Errorf("a sweep whose list failed: %v", err)
+		}
+		clock.advance(sweepGrace)
 	}
 	if disks, _ := d.Storage.Disks(t.Context()); !slices.ContainsFunc(disks, func(x driver.Disk) bool { return x.Name == disk.Name }) {
 		t.Fatal("a sweep whose list failed removed a disk")
 	}
 	w.Fake.Fail("containers.List", nil)
-	testutil.Eventually(t, "the stale disk swept", func() bool {
-		disks, _ := d.Storage.Disks(t.Context())
-		return len(disks) == 0
-	})
+	sweep(t, w)
+	if disks, _ := d.Storage.Disks(t.Context()); len(disks) != 0 {
+		t.Errorf("a sweep past the grace left %+v", disks)
+	}
 }
 
 // TestAnImageNothingNamesIsSwept: an image of tower's registry no
@@ -339,11 +378,8 @@ func TestAFailedListStopsTheSweep(t *testing.T) {
 // the grace; one an instance names stays; what the images hold is
 // reported in the target's usage.
 func TestAnImageNothingNamesIsSwept(t *testing.T) {
-	// The harness sweeps on its own every 200 ms too, and the first sweep
-	// to see the image starts its grace: a grace of 1 s outlasts the gap
-	// between the pull and this test's first sweep on a slow runner, and
-	// ends well within Eventually's bound.
-	w := hostdtest.New(t, hostdtest.Options{Host: func(c *hostd.Config) { c.SweepGrace = time.Second }})
+	clock := &aheadClock{}
+	w := hostdtest.New(t, hostdtest.Options{Host: onAheadClock(clock)})
 	w.Apply(t, "kept", container("net-a"))
 	w.WaitPhase(t, "kept", envv1alpha1.InstancePhase_INSTANCE_PHASE_RUNNING)
 	const stale = fake.Registry + "/web/box@sha256:5a"
@@ -357,18 +393,16 @@ func TestAnImageNothingNamesIsSwept(t *testing.T) {
 		return slices.ContainsFunc(list, func(i driver.HostImage) bool { return slices.Contains(i.Refs, ref) })
 	}
 	// Seen unnamed, then kept for the grace.
-	if err := w.Host.Sweep(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	sweep(t, w)
+	sweep(t, w)
 	if !listed(stale) {
 		t.Fatal("an image was swept before its grace")
 	}
-	testutil.Eventually(t, "the image nothing names swept", func() (bool, string) {
-		if err := w.Host.Sweep(t.Context()); err != nil {
-			t.Fatal(err)
-		}
-		return !listed(stale), ""
-	})
+	clock.advance(sweepGrace)
+	sweep(t, w)
+	if listed(stale) {
+		t.Error("an image nothing names outlasted its grace")
+	}
 	if !listed(hostdtest.Image) {
 		t.Error("the image an instance names was swept")
 	}
