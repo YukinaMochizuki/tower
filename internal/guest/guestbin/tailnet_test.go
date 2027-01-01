@@ -414,13 +414,13 @@ type fakeTailnet struct {
 
 func newFakeTailnet(t *testing.T, state string) *fakeTailnet {
 	t.Helper()
-	return newFakeTailnetAfter(t, state, 0)
+	return newFakeTailnetAfter(t, state, nil)
 }
 
-// newFakeTailnetAfter is newFakeTailnet whose tailscaled answers only
-// after a while, as one just started does: its CLI's logout fails until
-// then, as tailscale's does with no socket to reach.
-func newFakeTailnetAfter(t *testing.T, state string, after time.Duration) *fakeTailnet {
+// newFakeTailnetAfter is newFakeTailnet whose tailscaled answers only once
+// started, if not nil, returns, as one just started does: its CLI's logout
+// fails until then, as tailscale's does with no socket to reach.
+func newFakeTailnetAfter(t *testing.T, state string, started func()) *fakeTailnet {
 	t.Helper()
 	dir := t.TempDir()
 	// A short path: a unix socket's is bounded.
@@ -472,12 +472,12 @@ if [ -e %[4]s ]; then echo "backend error: invalid key: $(cat %[2]s) not valid" 
 		}
 		_ = json.NewEncoder(w).Encode(b)
 	})}
-	if after == 0 {
+	if started == nil {
 		l := listen()
 		go func() { _ = srv.Serve(l) }()
 	} else {
 		go func() {
-			<-time.After(after)
+			started()
 			_ = srv.Serve(listen())
 		}()
 	}
@@ -723,7 +723,7 @@ func TestGiveDirFollowsNoLink(t *testing.T) {
 // started, as a stopped box's is, logs the node out once it answers.
 func TestTailnetDownWaitsForTailscaled(t *testing.T) {
 	t.Parallel()
-	f := newFakeTailnetAfter(t, "Running", time.Second)
+	f := newFakeTailnetAfter(t, "Running", func() { <-time.After(time.Second) })
 	var stderr bytes.Buffer
 	if code := tailnetDown(context.Background(), f.p, &stderr); code != 0 {
 		t.Fatalf("tailnet-down exited %d: %s", code, stderr.String())
@@ -738,8 +738,16 @@ func TestTailnetDownWaitsForTailscaled(t *testing.T) {
 // else.
 func TestLeaveOnlyLogsOutAndStops(t *testing.T) {
 	t.Parallel()
-	f := newFakeTailnetAfter(t, "Running", 200*time.Millisecond)
-	pidFile := filepath.Join(t.TempDir(), "pid")
+	// tailscaled says its pid on a FIFO, which both ends wait at, and answers
+	// from then on: it is never logged out of, and killed, before it runs.
+	pidFile, said := filepath.Join(t.TempDir(), "pid"), make(chan string, 1)
+	if err := syscall.Mkfifo(pidFile, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := newFakeTailnetAfter(t, "Running", func() {
+		b, _ := os.ReadFile(pidFile)
+		said <- strings.TrimSpace(string(b))
+	})
 	f.p.tailscaled = filepath.Join(t.TempDir(), "tailscaled")
 	write(t, f.p.tailscaled, "#!/bin/sh\necho $$ >"+pidFile+"\nexec sleep 600\n")
 	if err := os.Chmod(f.p.tailscaled, 0o755); err != nil {
@@ -750,13 +758,13 @@ func TestLeaveOnlyLogsOutAndStops(t *testing.T) {
 		t.Fatalf("leave exited %d: %s", code, stderr.String())
 	}
 	if _, err := os.Stat(f.args + ".logout"); err != nil {
-		t.Errorf("the node did not log out: %s", stderr.String())
+		t.Fatalf("the node did not log out: %s", stderr.String())
 	}
-	b, err := os.ReadFile(pidFile)
+	// Said before tailscaled answered, and so before the logout.
+	pid, err := strconv.Atoi(<-said)
 	if err != nil {
-		t.Fatal("tailscaled was not started")
+		t.Fatal(err)
 	}
-	pid, _ := strconv.Atoi(strings.TrimSpace(string(b)))
 	if syscall.Kill(pid, 0) == nil {
 		t.Errorf("tailscaled (%d) still runs", pid)
 	}
