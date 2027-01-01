@@ -20,6 +20,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/apimachinery/resource"
 	"github.com/YukinaMochizuki/tower/internal/controller"
 	"github.com/YukinaMochizuki/tower/internal/provider"
+	"github.com/YukinaMochizuki/tower/internal/slowcall"
 )
 
 // commandSummaryLen bounds the command line ListProcesses shows.
@@ -195,15 +196,32 @@ func (s *Server) routedIn(ctx context.Context, e *environment, id string) string
 	return rec.routedOf(id)
 }
 
-func (h environmentService) AttachProcess(ctx context.Context, req *connect.Request[envv1alpha1.AttachProcessRequest], stream *connect.ServerStream[envv1alpha1.AttachProcessResponse]) error {
+// watch logs a quick call into an environment that is slow or cancelled.
+func (h environmentService) watch(ctx context.Context, name string, env *envv1alpha1.Environment, attrs ...any) *slowcall.Call {
+	call := slowcall.Watch(ctx, h.s.clock, h.s.log, append([]any{
+		"call", name, "project", env.GetProject(), "box", env.GetBox(), "machine", env.GetMachine(),
+	}, attrs...)...)
+	call.Stage("checking the caller")
+	return call
+}
+
+func (h environmentService) AttachProcess(ctx context.Context, req *connect.Request[envv1alpha1.AttachProcessRequest], stream *connect.ServerStream[envv1alpha1.AttachProcessResponse]) (err error) {
 	m := req.Msg
-	if _, err := h.begin(ctx, m.GetEnvironment()); err != nil {
+	// A follow is as long as its process, and its caller leaves it at will.
+	var call *slowcall.Call
+	if !m.GetFollow() {
+		call = h.watch(ctx, "AttachProcess", m.GetEnvironment(), "process", m.GetProcess())
+		defer func() { call.End(err) }()
+	}
+	c, err := h.begin(ctx, m.GetEnvironment())
+	if err != nil {
 		return err
 	}
 	h.held(ctx)
 	if m.GetProcess() == "" || m.GetOffset() < 0 {
 		return invalid("process is required, and offset at least 0")
 	}
+	call.Stage("opening the environment", "caller", c.String())
 	// The box is in use until the attach ends, a follow included.
 	e, err := h.open(ctx, m.GetEnvironment())
 	if err != nil {
@@ -230,7 +248,10 @@ func (h environmentService) AttachProcess(ctx context.Context, req *connect.Requ
 		}
 		ref, pid = provider.Instance{Project: e.key.Project, Name: bp.Instance}, bp.ProviderID
 	}
+	const reading = "reading it on the target"
+	call.Stage(reading, "instance", ref.Name)
 	at, err := e.p.AttachProcess(ctx, ref, pid, m.GetOffset(), m.GetFollow(), func(c provider.OutputChunk) error {
+		call.Stage("sending its output to the caller")
 		for len(c.Data) > 0 {
 			k := min(len(c.Data), outputChunk)
 			if err := stream.Send(&envv1alpha1.AttachProcessResponse{Response: &envv1alpha1.AttachProcessResponse_Output{Output: &envv1alpha1.ProcessOutput{
@@ -240,11 +261,13 @@ func (h environmentService) AttachProcess(ctx context.Context, req *connect.Requ
 			}
 			c.Data, c.Offset = c.Data[k:], c.Offset+int64(k)
 		}
+		call.Stage(reading)
 		return nil
 	})
 	if err != nil {
 		return providerError(e, err)
 	}
+	call.Stage("recording how it ended")
 	h.s.exitRead(ctx, e, m.GetProcess(), at.Exit)
 	exit := processExit(at.Exit)
 	if exit != nil && ref == e.ref {
@@ -253,6 +276,7 @@ func (h environmentService) AttachProcess(ctx context.Context, req *connect.Requ
 	if exit != nil && ref != e.ref {
 		// A boost's process: what it changed and copied back, before its
 		// end is said.
+		call.Stage("writing back what the boost changed")
 		bp, err := h.s.settleBoostProcess(ctx, e.p, controller.Key{Project: e.key.Project, Name: e.key.Name}, ref, m.GetProcess())
 		if errors.Is(err, errWriteBackLater) {
 			return connect.NewError(connect.CodeUnavailable, fmt.Errorf("%s: its process ended; %w; ask again", e, err))
@@ -262,6 +286,7 @@ func (h environmentService) AttachProcess(ctx context.Context, req *connect.Requ
 		}
 		exit.Boost, exit.Routed = boostRunOf(bp), bp.Routed
 	}
+	call.Stage("sending how it ended to the caller")
 	return stream.Send(&envv1alpha1.AttachProcessResponse{Response: &envv1alpha1.AttachProcessResponse_End{End: &envv1alpha1.ProcessEnd{
 		HeldFrom: at.HeldFrom, NextOffset: at.Next, Exit: exit,
 	}}})
@@ -305,20 +330,26 @@ func (h environmentService) SignalProcess(ctx context.Context, req *connect.Requ
 	return connect.NewResponse(&envv1alpha1.SignalProcessResponse{}), nil
 }
 
-func (h environmentService) ListProcesses(ctx context.Context, req *connect.Request[envv1alpha1.ListProcessesRequest]) (*connect.Response[envv1alpha1.ListProcessesResponse], error) {
+func (h environmentService) ListProcesses(ctx context.Context, req *connect.Request[envv1alpha1.ListProcessesRequest]) (_ *connect.Response[envv1alpha1.ListProcessesResponse], err error) {
 	m := req.Msg
-	if _, err := h.begin(ctx, m.GetEnvironment()); err != nil {
+	call := h.watch(ctx, "ListProcesses", m.GetEnvironment())
+	defer func() { call.End(err) }()
+	c, err := h.begin(ctx, m.GetEnvironment())
+	if err != nil {
 		return nil, err
 	}
+	call.Stage("opening the environment", "caller", c.String())
 	e, err := h.open(ctx, m.GetEnvironment())
 	if err != nil {
 		return nil, err
 	}
 	defer e.release()
+	call.Stage("listing them on the target", "instance", e.ref.Name)
 	ps, err := h.s.boxProcessesOf(ctx, e)
 	if err != nil {
 		return nil, providerError(e, err)
 	}
+	call.Stage("recording how they ended")
 	h.s.exitsListed(ctx, e, ps, true)
 	res := &envv1alpha1.ListProcessesResponse{}
 	for _, p := range ps {

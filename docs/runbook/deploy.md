@@ -589,6 +589,38 @@ file, which is held in memory, on a tmpfs every box container has at
 `/run/tower/secrets`, its path in the box a link to it; and git's tokens as
 the environment of one git command. A machine takes no secret files.
 
+### A list or read of processes that does not come back
+
+tower and hostd each log a list of processes, or a read of one's output
+that does not follow it, once it has run for ten seconds, when it then
+ends, and when it is cancelled sooner: its caller left, or the connection
+it came on broke. Read both logs for the same instance and time:
+
+```sh
+journalctl -u tower-apiserver | grep -E 'call=(List|Attach)Process' # on tower's machine
+journalctl -u hostd | grep -E 'call=(List|Attach)Process'           # on the host
+```
+
+`stage` is what it waits for. In tower's log:
+
+- `opening the environment` includes waking a stopped one, which may well
+  take longer than ten seconds.
+- `... on the target` is the target. On a hostd target, hostd's log says
+  more: `... in the guest` is the container or the VM. If hostd logs
+  nothing of it, the call did not reach hostd, or its answer did not reach
+  tower. A hangar target has no such log; listing a box's processes there
+  includes its boosts' and writing back what those changed.
+- `recording how it ended` of a read is mostly tower's own store, but on a
+  hangar target it may list the box's processes on the target again.
+- `sending ... to the caller` is the client, or the network to it, not
+  taking the answer. hostd's `sending its output to tower` is the same one
+  hop earlier, and often follows from it.
+
+A `still running` line with no `ended` after it is a call that is still
+held, or was when the process stopped. If tower logs nothing at all of a
+call its client waits on, the call did not arrive or was still being
+authenticated, or its answer was sent and lost on its way back.
+
 ### Known limitations
 
 - **A machine's playbook runs as root unless its blueprint names a

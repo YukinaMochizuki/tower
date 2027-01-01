@@ -9,6 +9,7 @@ import (
 	"github.com/YukinaMochizuki/tower/internal/controller"
 	"github.com/YukinaMochizuki/tower/internal/hostd/driver"
 	"github.com/YukinaMochizuki/tower/internal/provider"
+	"github.com/YukinaMochizuki/tower/internal/slowcall"
 )
 
 // Processes run in containers and VMs through their drivers, which keep
@@ -87,18 +88,37 @@ func (h *Host) placedProcesses(ctx context.Context, in provider.Instance) (place
 	return p, procs, err
 }
 
-func (h *Host) AttachProcess(ctx context.Context, in provider.Instance, id string, from int64, follow bool, out func(provider.OutputChunk) error) (provider.Attached, error) {
+// watch logs a quick call into an instance that is slow or cancelled.
+func (h *Host) watch(ctx context.Context, name string, in provider.Instance, attrs ...any) *slowcall.Call {
+	call := slowcall.Watch(ctx, h.clock, h.log, append([]any{"call", name, "project", in.Project, "instance", in.Name}, attrs...)...)
+	call.Stage("asking tower for the instance")
+	return call
+}
+
+func (h *Host) AttachProcess(ctx context.Context, in provider.Instance, id string, from int64, follow bool, out func(provider.OutputChunk) error) (_ provider.Attached, err error) {
+	// A follow is as long as its process, and its caller leaves it at will.
+	var call *slowcall.Call
+	if !follow {
+		call = h.watch(ctx, "AttachProcess", in, "process", id)
+		defer func() { call.End(err) }()
+	}
 	p, procs, err := h.placedProcesses(ctx, in)
 	if err != nil {
 		return provider.Attached{}, err
 	}
+	const reading = "reading it in the guest"
+	call.Stage(reading, "guest", p.name)
 	var outErr error
 	end, err := procs.ReadProcessLog(ctx, p.name, id, from, follow, func(c driver.LogChunk) error {
 		stream := provider.Stdout
 		if c.Stderr {
 			stream = provider.Stderr
 		}
+		call.Stage("sending its output to tower")
 		outErr = out(provider.OutputChunk{Stream: stream, Offset: c.Offset, Data: c.Data})
+		if outErr == nil {
+			call.Stage(reading)
+		}
 		return outErr
 	})
 	if outErr != nil {
@@ -123,11 +143,14 @@ func (h *Host) SignalProcess(ctx context.Context, in provider.Instance, id strin
 	return nil
 }
 
-func (h *Host) ListProcesses(ctx context.Context, in provider.Instance) ([]provider.Process, error) {
+func (h *Host) ListProcesses(ctx context.Context, in provider.Instance) (_ []provider.Process, err error) {
+	call := h.watch(ctx, "ListProcesses", in)
+	defer func() { call.End(err) }()
 	p, procs, err := h.placedProcesses(ctx, in)
 	if err != nil {
 		return nil, err
 	}
+	call.Stage("listing them in the guest", "guest", p.name)
 	list, err := procs.ListProcesses(ctx, p.name)
 	if err != nil {
 		return nil, providerError(err)
