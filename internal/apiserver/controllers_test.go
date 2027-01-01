@@ -442,7 +442,9 @@ func TestAMachineRunsAsItsRunAsUser(t *testing.T) {
 	}
 	var rootRan []string
 	for _, e := range w.fake.Execs()[before:] {
-		if e.Command[0] == "runuser" || (e.Command[0] == "sh" && len(e.Command) > 3) {
+		// Every golden's tailnet state is scrubbed, as root.
+		scrub := slices.Contains(e.Command, "tower-tailnet")
+		if e.Command[0] == "runuser" || (e.Command[0] == "sh" && len(e.Command) > 3 && !scrub) {
 			t.Errorf("a machine without run_as ran %v", e.Command)
 		}
 		if e.Command[0] == "ansible-playbook" || slices.Equal(e.Command, []string{"sh", "-c", check}) {
