@@ -544,8 +544,8 @@ func TestAPingUnansweredDropsTheTunnel(t *testing.T) {
 		case <-time.After(testutil.Wait):
 			t.Fatal("the dead tunnel was never dropped")
 		}
-		if took := time.Since(start); took > within {
-			t.Errorf("dropped after %v, past %v", took, within)
+		if took := time.Since(start); took != within {
+			t.Errorf("dropped after %v, want %v, its liveness", took, within)
 		}
 		synctest.Wait()
 		select {
@@ -592,8 +592,8 @@ func TestTheApiserversPingDropsADeadTunnel(t *testing.T) {
 		case <-time.After(testutil.Wait):
 			t.Fatal("the apiserver never dropped the dead tunnel")
 		}
-		if took := time.Since(start); took > within {
-			t.Errorf("dropped after %v, past %v", took, within)
+		if took := time.Since(start); took != within {
+			t.Errorf("dropped after %v, want %v, its liveness", took, within)
 		}
 	})
 }
