@@ -126,15 +126,15 @@ func (c counting) Write(b []byte) (int, error) {
 // one that never ends answers at once.
 func TestIsDir(t *testing.T) {
 	t.Parallel()
-	endless := func(ctx context.Context, w io.Writer) error {
-		for {
+	// It ends after all, far past a first byte: taken whole, it fails the
+	// test rather than hang it, as nothing in it lets virtual time pass.
+	endless := func(_ context.Context, w io.Writer) error {
+		for range 256 {
 			if _, err := w.Write(make([]byte, 4096)); err != nil {
 				return err
 			}
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
 		}
+		return nil
 	}
 	for _, tc := range []struct {
 		name string

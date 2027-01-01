@@ -299,19 +299,35 @@ func TestWatch(t *testing.T) {
 	}
 }
 
-// expiring is a context whose deadline passes as the test says: once passed
-// is closed.
+// expiring is a context whose deadline passes as the test says.
 type expiring struct {
 	context.Context
-	passed chan struct{}
+	done chan struct{}
+	// err is why it is done, set before done is closed.
+	err error
 }
 
-func (c expiring) Done() <-chan struct{} { return c.passed }
+// newExpiring is parent with a deadline that passes once passed is closed.
+func newExpiring(parent context.Context, passed <-chan struct{}) *expiring {
+	c := &expiring{Context: parent, done: make(chan struct{})}
+	go func() {
+		defer close(c.done)
+		select {
+		case <-passed:
+			c.err = context.DeadlineExceeded
+		case <-parent.Done():
+			c.err = parent.Err()
+		}
+	}()
+	return c
+}
 
-func (c expiring) Err() error {
+func (c *expiring) Done() <-chan struct{} { return c.done }
+
+func (c *expiring) Err() error {
 	select {
-	case <-c.passed:
-		return context.DeadlineExceeded
+	case <-c.done:
+		return c.err
 	default:
 		return nil
 	}
@@ -326,7 +342,7 @@ func TestWatchReportsItsDeadline(t *testing.T) {
 	passed := make(chan struct{})
 	api := e.srv.Handler(auth.Chain{asSystem{}})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		api.ServeHTTP(w, r.WithContext(expiring{r.Context(), passed}))
+		api.ServeHTTP(w, r.WithContext(newExpiring(r.Context(), passed)))
 	}))
 	defer srv.Close()
 	// The client sets no deadline of its own, which would end the call there.

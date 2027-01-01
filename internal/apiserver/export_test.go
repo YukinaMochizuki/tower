@@ -20,6 +20,17 @@ func (s *Server) SetBeforeIdleStop(fn func(project, box string)) {
 	s.beforeIdleStop.Store(&hook)
 }
 
+// CarriesInto is how many carries into a box are under way or wait for
+// their turn, for tests.
+func (s *Server) CarriesInto(project, box string) int {
+	s.carrying.mu.Lock()
+	defer s.carrying.mu.Unlock()
+	if l := s.carrying.locks[project+"/"+box]; l != nil {
+		return l.refs
+	}
+	return 0
+}
+
 // SetBeforeImageEvict runs fn between a box image's goldens being read to
 // go for the registry's budget and their going, for tests of what happens
 // between.
