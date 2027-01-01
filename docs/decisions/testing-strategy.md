@@ -24,17 +24,22 @@ ordinary workspace or CI runner. hangar solved the same problem
 - **Conformance suites keep fakes honest,** which is what lets L2 be trusted.
 - **The control plane injects a clock,** so timeouts, idleness and reclaim
   can be fast-forwarded.
-- hangar's rules on flaky tests and on waiting hold unchanged: a flake is
-  fixed at its root, never retried; `time.Sleep` is forbidden in tests by
+- hangar's rules on flaky tests and on waiting hold, but for where a flake
+  is reproduced and what a bound may be (`docs/conventions/testing.md`): a
+  flake is fixed at its root, never retried; `time.Sleep` is forbidden in tests by
   lint; in-process timing runs in `testing/synctest`; tests that run the
   apiserver wait with `controllertest.WaitSettled`; "nothing happened" is
   checked on the object itself.
 - **The stress job** is tower's own `.github/workflows/stress.yml`, which
   sets `TOWER_RUN_QUARANTINED=1`, so a test quarantined with
-  `testutil.Quarantine` still runs there. `make stress` (`PKG=`, `COUNT=`)
-  puts the same load on one machine, so a flake can be reproduced in a
-  workspace: on the branch and on `main`, to tell a change that broke a test
-  from a test that was already flaky.
+  `testutil.Quarantine` still runs there. It is the only place tests run
+  under load. tower has no `make stress`, which hangar has: workspaces share
+  their host, so load in one slows all the others and makes their tests
+  fail.
+- **A verdict never rests on the machine's speed.** What a test times runs on
+  virtual time, in a `testing/synctest` bubble or on the injected clock. A
+  bound on real time (`testutil.Wait`) only ends a test that hangs, so it is
+  long, and a timeout says how busy the machine was.
 
 ## Consequences
 

@@ -2,7 +2,31 @@
 
 hangar's `docs/conventions/testing.md` holds here: its tools, its examples
 and its rules on waiting (`docs/decisions/testing-strategy.md`). This file
-says how tower's own runs differ from hangar's.
+says where tower differs, and wins where the two disagree:
+- tower has no `make stress`; load runs only in the stress workflow ("When a
+  test fails").
+- A bound on a wait is a hang guard and may be generous ("Time in a test").
+- Before a commit, run the packages you changed, not `make check` ("Run tests
+  while you work").
+
+## Time in a test
+
+A test passes or fails the same on a machine ten times slower. Time it
+measures, or waits out, is virtual:
+- **In one process**, run it in `synctest.Test` and check the exact time. A
+  real socket never counts as blocked there, so use `net.Pipe`, or hangar's
+  front door in memory (`hangartest.NewMemoryFrontDoor`).
+- **Behind the apiserver**, the wait under test runs on its injected clock.
+  Wait until it has begun, then advance the clock past it:
+  `timerClock.waitSet` in `internal/apiserver` tells when.
+- **Where neither works**, as with a real child process, check the event
+  itself: that no second connection was made, not that the call was quick.
+
+`testutil.Wait` is the bound for everything else: a minute, after which the
+test has hung. Use it, rather than a few seconds of your own, for every
+`time.After`, context or deadline that only guards against a hang. A test
+that passes never waits it out, so its length costs nothing. Never raise a
+bound to fix a timing problem: that test belongs on virtual time.
 
 ## Run in parallel
 
@@ -31,9 +55,26 @@ other down, and the load makes tests that are fine fail:
 - While iterating, run the package you changed, or one test of it, without
   the race detector: `go test ./internal/apiserver/ -run '^TestABoxComesUp$'`.
   `make e2e` runs the e2e tests alone.
-- Run `make check` once before a commit. It skips `make test-e2e-race`,
-  which CI runs; run it yourself after changing how `test/e2e`, or what it
-  drives, synchronizes.
+- Before a commit, lint and test the packages you changed, one `go test` at a
+  time: `go tool -modfile=tools/tools.mod golangci-lint run ./internal/store/...`
+  and `go test ./internal/store/...`; after a change to `proto/` or SQL,
+  `make gen` too. CI runs the whole, `make test-e2e-race` included.
+- Never load the machine to see whether a test holds: no CPU burners, no high
+  `-count`. A workspace's host is shared.
+
+## When a test fails
+
+1. Read the failure first. A timeout of `testutil.Eventually` or
+   `WaitSettled` says how busy the machine was (`CPU pressure avg10`: the
+   share of the last ten seconds in which something waited for a CPU).
+2. Look the test up among the open issues.
+3. Never run it again until it passes. If your change can have broken it, fix
+   the change. Otherwise reproduce it with the stress workflow
+   (`.github/workflows/stress.yml`, run by hand), on your branch and on
+   `main`; its inputs pick the packages and how often each test runs.
+4. A flake `main` has too gets an issue and
+   `testutil.Quarantine(t, "#N")`, and does not block your change. Its fix
+   is at the root, most often by moving what it times to virtual time.
 
 ## The race detector
 

@@ -38,10 +38,9 @@ outside; everything else is `internal/` and carries no compatibility promise.
 | Command | Does |
 |---|---|
 | `make gen` | Regenerate everything from `proto/` and SQL |
-| `make check` | Lint, test, and fail if `make gen` would change anything. Run before every commit |
+| `make check` | Lint, test, and fail if `make gen` would change anything. CI runs all of it. Before a commit, lint and test only the packages you changed (`docs/conventions/testing.md`) |
 | `make e2e` | Hermetic end-to-end tests (fake providers and drivers), in parallel, without the race detector |
 | `make test-e2e-race` | The same under the race detector, one test at a time (CI runs it, `make check` does not) |
-| `make stress` | The stress job's load on this machine: `-race -shuffle=on -count=COUNT` (default 20) on two CPUs under CPU load, quarantined tests included; `PKG=` some packages, `RUN=` some tests |
 | `make e2e-host` | Real-host tests on a testbed, as root (`docs/runbook/testbed.md`) |
 | `make e2e-hangar` | The provider contract against the hangar provider over a real hangar (`docs/runbook/testbed.md`) |
 | `make build-deploy` | The binaries `docs/runbook/deploy.md` installs |
@@ -64,12 +63,15 @@ Every other tool is pinned in the repo (`go.mod`, `tools/tools.mod`, or
 - A change to a package copied from hangar says in its commit message whether
   hangar needs the same change (`docs/decisions/engine-from-hangar.md`).
 - Refer to other docs by file path, never by section number.
-- A test that fails in `make check` or CI is never re-run until it passes.
-  Reproduce it with `make stress` on your branch and on `main`. If only the
-  branch fails, fix it in the change. If `main` fails too, open an issue,
-  quarantine the test with `testutil.Quarantine(t, "#N")`, and do not block
-  the change (hangar's `docs/conventions/testing.md`, "When a test is
-  flaky").
+- A test that fails is never re-run until it passes. Read its failure, which
+  says how busy the machine was, and look the test up among the open issues.
+  A flake is reproduced only by the stress workflow on GitHub's runners,
+  never by load in a workspace, whose host is shared
+  (`docs/conventions/testing.md`, "When a test fails").
+- A test's verdict never depends on how fast the machine is: what it times
+  runs on `testing/synctest` or the injected fake clock, and a longer bound,
+  a sleep or a retry fixes no timing problem (`docs/conventions/testing.md`,
+  "Time in a test").
 
 ## Docs index
 
@@ -85,8 +87,8 @@ Every other tool is pinned in the repo (`go.mod`, `tools/tools.mod`, or
 | `docs/runbook/hangar-operations.md` | You run hangar targets: the registry's public side, a product's target, rotating credentials, sizing a Plan, remaking a system container |
 | `docs/conventions/comments.md` | You write or review a code comment |
 | hangar's `docs/conventions/testing.md` | You write or change a test: its tools and examples hold here (`docs/decisions/testing-strategy.md`) |
-| `docs/conventions/testing.md` | You run tests: how they run in parallel, and how to run one while iterating |
-| hangar's `docs/conventions/testing.md`, "When a test is flaky", and `make stress` | A test fails that your change did not touch |
+| `docs/conventions/testing.md` | You write or run tests: time and bounds, what to run before a commit, what runs in parallel, and what to do when a test fails that your change did not touch |
+| `docs/decisions/testing-strategy.md` | You ask where a test belongs, or when the stress workflow runs |
 | hangar's `docs/checklists/new-resource.md` and `new-controller.md` | You add a kind or a controller; read "tower" for "hangar" |
 | hangar's `docs/checklists/review.md` | You review a change, or before you ask for one; its node and guest sections do not apply |
 
