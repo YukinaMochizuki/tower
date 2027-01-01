@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jonboulle/clockwork"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -140,7 +141,7 @@ func (l syncLock) lock() { l <- struct{}{} }
 
 // lockWithin takes the lock unless it is not free within wait (none, for
 // a wait of 0 or less) or ctx ends, and says whether it took it.
-func (l syncLock) lockWithin(ctx context.Context, wait time.Duration) bool {
+func (l syncLock) lockWithin(ctx context.Context, clock clockwork.Clock, wait time.Duration) bool {
 	select {
 	case l <- struct{}{}:
 		return true
@@ -149,12 +150,12 @@ func (l syncLock) lockWithin(ctx context.Context, wait time.Duration) bool {
 	if wait <= 0 {
 		return false
 	}
-	t := time.NewTimer(wait)
+	t := clock.NewTimer(wait)
 	defer t.Stop()
 	select {
 	case l <- struct{}{}:
 		return true
-	case <-t.C:
+	case <-t.Chan():
 		return false
 	case <-ctx.Done():
 		return false

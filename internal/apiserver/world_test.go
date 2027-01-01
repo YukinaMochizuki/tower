@@ -53,6 +53,51 @@ type worldOption struct {
 	wrap func(*fake.Fake) provider.Provider
 }
 
+// timerClock is a fake clock that counts the timers set on it by how long
+// they run, so a test moves it once the wait it checks has begun.
+type timerClock struct {
+	*clockwork.FakeClock
+	mu  sync.Mutex
+	set map[time.Duration]int
+}
+
+// timed gives the apiserver c, over the world's fake clock.
+func timed(c *timerClock) envOption {
+	return func(cfg *apiserver.Config) {
+		c.FakeClock = cfg.Clock.(*clockwork.FakeClock)
+		cfg.Clock = c
+	}
+}
+
+func (c *timerClock) NewTimer(d time.Duration) clockwork.Timer {
+	defer c.count(d)
+	return c.FakeClock.NewTimer(d)
+}
+
+func (c *timerClock) AfterFunc(d time.Duration, f func()) clockwork.Timer {
+	defer c.count(d)
+	return c.FakeClock.AfterFunc(d, f)
+}
+
+func (c *timerClock) count(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.set == nil {
+		c.set = map[time.Duration]int{}
+	}
+	c.set[d]++
+}
+
+// waitSet waits until n timers of d have been set.
+func (c *timerClock) waitSet(t *testing.T, d time.Duration, n int) {
+	t.Helper()
+	testutil.Eventually(t, fmt.Sprintf("%d waits of %v begun", n, d), func() (bool, string) {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		return c.set[d] >= n, fmt.Sprintf("%d begun", c.set[d])
+	})
+}
+
 func newWorld(t *testing.T, opts ...worldOption) *world {
 	t.Helper()
 	w := &world{}

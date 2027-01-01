@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/provider"
@@ -154,22 +155,24 @@ func TestIsDir(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			p := &readsAs{read: tc.read}
-			pk := (&Server{}).packagesIn(t.Context(), &environment{p: p})
-			start := time.Now()
-			if got := pk.isDir("web"); got != tc.want {
-				t.Errorf("isDir = %v, want %v", got, tc.want)
-			}
-			if took := time.Since(start); took > isDirTimeout+time.Second {
-				t.Errorf("isDir took %v", took)
-			}
-			pk.isDir("web")
-			if n := p.calls.Load(); n != 1 {
-				t.Errorf("read %d times, want once", n)
-			}
-			if n := p.taken.Load(); n != 0 {
-				t.Errorf("took %d bytes of a file, want none", n)
-			}
+			synctest.Test(t, func(t *testing.T) {
+				p := &readsAs{read: tc.read}
+				pk := (&Server{}).packagesIn(t.Context(), &environment{p: p})
+				start := time.Now()
+				if got := pk.isDir("web"); got != tc.want {
+					t.Errorf("isDir = %v, want %v", got, tc.want)
+				}
+				if took := time.Since(start); took > isDirTimeout {
+					t.Errorf("isDir took %v, past its %v", took, isDirTimeout)
+				}
+				pk.isDir("web")
+				if n := p.calls.Load(); n != 1 {
+					t.Errorf("read %d times, want once", n)
+				}
+				if n := p.taken.Load(); n != 0 {
+					t.Errorf("took %d bytes of a file, want none", n)
+				}
+			})
 		})
 	}
 }

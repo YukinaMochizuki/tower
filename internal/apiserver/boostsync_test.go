@@ -478,15 +478,18 @@ func gatePacks(w *world) chan<- struct{} {
 
 // TestAStartWaitsForTheSyncLockNoLongerThanItsWait: a start whose sync is
 // done, waiting for the box's sync lock behind another start's sync,
-// answers SYNCING within the inline wait, and starts when asked again
-// once the lock is free.
+// answers SYNCING once the inline wait is over, and starts when asked
+// again once the lock is free.
 func TestAStartWaitsForTheSyncLockNoLongerThanItsWait(t *testing.T) {
 	t.Parallel()
-	w := boostWorld(t, nil)
+	clock := &timerClock{}
+	w := newWorld(t, worldOption{hangar: true, config: timed(clock)})
 	w.readyBox("dev")
 	w.startBoosted(boostOn("dev", "true"))
 	w.srv.SetBoostSync(-1, 0)
 	tokens := gatePacks(w)
+	// Failed, the test ends all the same: nothing stays at the gate.
+	t.Cleanup(func() { close(tokens) })
 	b := boostOn("dev", "sleep")
 	b.Pending = w.start(b).GetPending().GetTicket()
 	tokens <- struct{}{}
@@ -495,27 +498,29 @@ func TestAStartWaitsForTheSyncLockNoLongerThanItsWait(t *testing.T) {
 	a.Pending = w.start(a).GetPending().GetTicket() // a's sync holds the lock, at the gate
 	testutil.Eventually(t, "a's sync holding the box's sync lock", func() bool { return packsOf(w) == 3 })
 
-	w.srv.SetBoostSync(300*time.Millisecond, 0)
+	// No other timer of the apiserver runs as long.
+	const wait = 10*time.Second + time.Millisecond
+	w.srv.SetBoostSync(wait, 0)
 	answered := make(chan *envv1alpha1.StartProcessResponse, 1)
-	asked := time.Now()
 	go func() {
 		res, err := w.as(workstream).envs.StartProcess(context.Background(), connect.NewRequest(b))
 		if err != nil {
 			t.Error(err)
+			answered <- nil
+			return
 		}
 		answered <- res.Msg
 	}()
+	clock.waitSet(t, wait, 1)
+	clock.Advance(wait)
 	select {
 	case res := <-answered:
 		answered <- res
 		if res.GetPending().GetReason() != envv1alpha1.PendingReason_PENDING_REASON_SYNCING || res.GetPending().GetTicket() != b.Pending {
 			t.Errorf("a start waiting for the sync lock answered %v, want SYNCING with its ticket", res)
 		}
-		if took := time.Since(asked); took > 3*time.Second {
-			t.Errorf("it answered after %s, past its 300ms wait", took)
-		}
-	case <-time.After(5 * time.Second):
-		t.Error("a start waiting for the box's sync lock did not answer within 5s, with a wait of 300ms")
+	case <-time.After(testutil.Wait):
+		t.Errorf("a start waiting for the box's sync lock did not answer once its wait of %v was over", wait)
 	}
 	w.srv.SetBoostSync(-1, 0)
 	// a's sync, and b's again: a's overtook it.

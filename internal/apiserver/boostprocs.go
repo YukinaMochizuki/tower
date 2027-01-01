@@ -748,7 +748,7 @@ func (h environmentService) syncAndStart(ctx context.Context, c authz.Caller, e 
 	lock := tq.syncLock(boxKey)
 	// A start never waits longer than the inline wait, for its sync or
 	// for the box's sync lock behind another start's.
-	deadline := time.Now().Add(s.syncWaitFor())
+	deadline := s.clock.Now().Add(s.syncWaitFor())
 	// A sync is redone, cheaply, if it was to another instance, if it
 	// ended longer ago than it stays good for (the box may have changed
 	// since), or if another sync of the box was applied after it.
@@ -770,13 +770,13 @@ func (h environmentService) syncAndStart(ctx context.Context, c authz.Caller, e 
 		run := tk.sync
 		tq.mu.Unlock()
 		*locked = false
-		if !waitSync(ctx, run, time.Until(deadline)) {
+		if !waitSync(ctx, s.clock, run, deadline.Sub(s.clock.Now())) {
 			return pending(envv1alpha1.PendingReason_PENDING_REASON_SYNCING, "the box's work tree is being synced to its boost", 0, s.syncWaitFor()), nil
 		}
 		// The start holds the box's sync lock, so no sync decides what
 		// runs on the boost, or changes its tree, while a process is being
 		// started there; it waits for it no longer than the inline wait.
-		if !lock.lockWithin(ctx, time.Until(deadline)) {
+		if !lock.lockWithin(ctx, s.clock, deadline.Sub(s.clock.Now())) {
 			return pending(envv1alpha1.PendingReason_PENDING_REASON_SYNCING,
 				"another start of the box is syncing or starting; asked again, this one starts", 0, s.syncWaitFor()), nil
 		}

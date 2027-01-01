@@ -302,12 +302,12 @@ func TestWatchReportsItsDeadline(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 	stream, err := e.as(admin).secrets.WatchSecrets(ctx, connect.NewRequest(&secretsv1alpha1.WatchSecretsRequest{Project: "web"}))
-	if err != nil {
-		t.Fatal(err)
+	if err == nil {
+		for stream.Receive() {
+		}
+		err = stream.Err()
 	}
-	for stream.Receive() {
-	}
-	wantCode(t, stream.Err(), connect.CodeDeadlineExceeded, "a watch that ran out of time")
+	wantCode(t, err, connect.CodeDeadlineExceeded, "a watch that ran out of time")
 }
 
 func TestWatchFromCompactedRevision(t *testing.T) {

@@ -74,7 +74,7 @@ func (s scanFake) ScanCopy(ctx context.Context, req provider.ScanCopyRequest) (c
 func hostdScanCopier(t *testing.T, f *fake.Fake) *hostdprovider.Client {
 	t.Helper()
 	const target = "t1"
-	hub := &tunnel.Hub{Liveness: tunnel.Liveness{Idle: time.Second, Timeout: time.Second}}
+	hub := &tunnel.Hub{}
 	mux := http.NewServeMux()
 	mux.HandleFunc(tunnel.Path, func(w http.ResponseWriter, r *http.Request) { hub.Accept(w, r, target) })
 	srv := httptest.NewServer(mux)
@@ -88,7 +88,7 @@ func hostdScanCopier(t *testing.T, f *fake.Fake) *hostdprovider.Client {
 			Dial: func(ctx context.Context) (net.Conn, error) {
 				return (&net.Dialer{}).DialContext(ctx, "tcp", srv.Listener.Addr().String())
 			},
-			Handler: host, Liveness: hub.Liveness, MinBackoff: 10 * time.Millisecond, MaxBackoff: 50 * time.Millisecond,
+			Handler: host, MinBackoff: 10 * time.Millisecond, MaxBackoff: 50 * time.Millisecond,
 		}).Run(ctx)
 	}()
 	t.Cleanup(func() {
