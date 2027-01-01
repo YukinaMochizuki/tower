@@ -536,6 +536,56 @@ func TestARefusedSessionLeavesTheConnection(t *testing.T) {
 	}
 }
 
+// freezeIdle freezes a VM once nothing is under way in it: no reconcile,
+// and no session, whose count drops as the VM has the last of it. What the
+// VM holds back from then on is of what the test does next.
+func freezeIdle(t *testing.T, w *hangartest.World, f *fake.Fake, name string) {
+	t.Helper()
+	w.Env.WaitSettled(w.Target.Status)
+	testutil.Eventually(t, "no session open", func() (bool, string) {
+		n := f.SessionsOpen(name)
+		return n == 0, fmt.Sprint(n, " sessions")
+	})
+	f.Freeze(name)
+	t.Cleanup(func() { f.Thaw(name) })
+}
+
+// TestAnOperationOutlastsAFrozenConnection: an operation whose session a
+// VM froze before opening is not failed by the keepalive that closes the
+// connection: nothing of it ran, so it connects again, and waits for the VM
+// as for one that boots. It runs once the VM answers.
+func TestAnOperationOutlastsAFrozenConnection(t *testing.T) {
+	var keepalives *keepAliveClock
+	w, f := newWorld(t, func(c *hangar.Config) { keepalives = onKeepAliveClock(c); c.ReportEvery = time.Hour })
+	ref, name := startVM(t, w, "frozen")
+	if err := run1(t, w.Target, ref, "true"); err != nil {
+		t.Fatal(err)
+	}
+	freezeIdle(t, w, f, name)
+	dials := f.SSHDials(name)
+	done := make(chan error, 1)
+	go func() { done <- run1(t, w.Target, ref, "true") }()
+	testutil.Eventually(t, "the operation waiting for the frozen VM", func() bool { return f.Held(name) > 0 })
+	keepalives.unanswered(t)
+	testutil.Eventually(t, "the operation connecting again", func() bool {
+		select {
+		case err := <-done:
+			t.Fatalf("the operation ended with its connection: %v", err)
+		default:
+		}
+		return f.SSHDials(name) > dials
+	})
+	f.Thaw(name)
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Errorf("the operation once the VM answered: %v", err)
+		}
+	case <-time.After(testutil.Wait):
+		t.Fatal("the operation did not run once the VM answered")
+	}
+}
+
 // TestAnOperationInAFrozenVMEndsWithItsContext: an operation whose session
 // a frozen VM never opens ends as its context does, whatever the
 // keepalives have yet to find.
@@ -545,8 +595,7 @@ func TestAnOperationInAFrozenVMEndsWithItsContext(t *testing.T) {
 	if err := run1(t, w.Target, ref, "true"); err != nil {
 		t.Fatal(err)
 	}
-	f.Freeze(name)
-	defer f.Thaw(name)
+	freezeIdle(t, w, f, name)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	done := make(chan error, 1)

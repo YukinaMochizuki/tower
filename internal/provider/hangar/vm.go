@@ -725,6 +725,9 @@ func (r vmRunner) RunShim(ctx context.Context, stdin io.Reader, stdout, stderr i
 		if !errors.Is(err, vmssh.ErrNoSession) || r.reconnect == nil || try > 0 {
 			return 0, fmt.Errorf("the VM's ssh: %w: %w", err, provider.ErrUnavailable)
 		}
+		// It may outlast a keepalive so: in a VM that froze before its session
+		// opened, it waits here, once its connection is closed, as for one
+		// that boots, up to Config.ReadyTimeout.
 		if c, err = r.reconnect(ctx); err != nil {
 			return 0, err
 		}
