@@ -90,6 +90,6 @@ Every other tool is pinned in the repo (`go.mod`, `tools/tools.mod`, or
 | `docs/conventions/testing.md` | You write or run tests: time and bounds, what to run before a commit, what runs in parallel, and what to do when a test fails that your change did not touch |
 | `docs/decisions/testing-strategy.md` | You ask where a test belongs, or when the stress workflow runs |
 | hangar's `docs/checklists/new-resource.md` and `new-controller.md` | You add a kind or a controller; read "tower" for "hangar" |
-| hangar's `docs/checklists/review.md` | You review a change, or before you ask for one; its node and guest sections do not apply, and where it differs from `docs/conventions/testing.md` here, as in asking for `make stress`, that wins |
+| hangar's `docs/checklists/review.md` | You review a change, or before you ask for one; its node and guest sections do not apply, and where it, or the testing doc it points to (which asks for `make stress`), differs from `docs/conventions/testing.md` here, that wins |
 
 When you add a doc, add it to this index.
