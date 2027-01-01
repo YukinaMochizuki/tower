@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"connectrpc.com/connect"
@@ -192,12 +193,21 @@ func TestAnExecSaysHowItFailed(t *testing.T) {
 
 // TestAnExecEndsWithItsContext: a ctx ended ends an exec hangar still runs.
 func TestAnExecEndsWithItsContext(t *testing.T) {
-	c := wire(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
-	defer cancel()
-	if _, _, _, err := execIn(t, c, ctx, "box", nil, "hang"); !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("an exec whose ctx ended: %v", err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		c := piped(t, func(_ *websocket.Conn, heard <-chan []byte) {
+			for range heard {
+			}
+		})
+		ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+		defer cancel()
+		start := time.Now()
+		if _, _, _, err := execIn(t, c, ctx, "box", nil, "hang"); !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("an exec whose ctx ended: %v", err)
+		}
+		if took := time.Since(start); took != 200*time.Millisecond {
+			t.Errorf("an exec whose ctx ended after 200ms ended after %v", took)
+		}
+	})
 }
 
 // TestAPortForwardIsAConnection: bytes go both ways, and a port hangar

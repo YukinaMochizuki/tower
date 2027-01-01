@@ -275,7 +275,7 @@ func TestAFrozenVMsConnectionIsClosed(t *testing.T) {
 		if !errors.Is(err, provider.ErrUnavailable) {
 			t.Errorf("an operation in a frozen VM: %v, want ErrUnavailable", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("an operation in a frozen VM did not end")
 	}
 	if n := w.Target.VMConnections(); n != 0 {
@@ -317,7 +317,7 @@ func TestAVMIsWaitedForAndReconnectedTo(t *testing.T) {
 		if !errors.Is(err, provider.ErrUnavailable) {
 			t.Errorf("an operation whose connection dropped: %v, want ErrUnavailable", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("an operation whose connection dropped did not end")
 	}
 	testutil.Eventually(t, "the dropped connection closed", func() (bool, string) {
@@ -474,7 +474,7 @@ func TestAnOperationInAFrozenVMEndsWithItsContext(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Errorf("an operation in a frozen VM as its context ended: %v", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testutil.Wait):
 		t.Fatal("an operation in a frozen VM outlived its context")
 	}
 }
