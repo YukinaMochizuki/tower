@@ -169,7 +169,7 @@ const lingering = 5 * time.Second
 // sent past its request. It returns the bytes the client sent and got, and
 // what cut the answer short. A side that breaks resets the other.
 func pipe(client net.Conn, in *bufio.Reader, upstream net.Conn) (sent, got int64, err error) {
-	to := &sink{w: upstream, turn: make(chan struct{}, 1)}
+	to, back := newSink(upstream), newSink(client)
 	answered, uploaded := make(chan struct{}), make(chan struct{})
 	var byClient atomic.Bool // the client ended the stream, both ways
 	whole := false           // the instance has all the client sent
@@ -186,7 +186,7 @@ func pipe(client net.Conn, in *bufio.Reader, upstream net.Conn) (sent, got int64
 				_ = client.SetReadDeadline(time.Now().Add(lingering))
 			}()
 			_, _ = io.Copy(io.Discard, in)
-		case errors.Is(from.err, io.EOF) && !tookReset(client, answered, &err):
+		case errors.Is(from.err, io.EOF) && !back.wasReset(client):
 			whole = true
 			byClient.Store(!canCloseWrite(upstream))
 			closeWrite(upstream)
@@ -200,9 +200,9 @@ func pipe(client net.Conn, in *bufio.Reader, upstream net.Conn) (sent, got int64
 	go endHung(client, upstream, to, uploaded, done)
 	// Not spliced: a splice that a reset cuts partway tells only the bytes it
 	// moved, and the socket will not tell of the reset again.
-	got, err = io.Copy(struct{ io.Writer }{client}, upstream)
+	got, err = io.Copy(back, upstream)
 	ended := byClient.Load()
-	if err == nil && to.wasReset() {
+	if err == nil && to.wasReset(upstream) {
 		err = syscall.ECONNRESET
 	}
 	close(answered)
@@ -269,23 +269,6 @@ func endHung(client, upstream net.Conn, to *sink, uploaded, done <-chan struct{}
 	}
 }
 
-// tookReset is whether client, whose read saw only an end, was reset: the
-// other direction's write, whose error answer is, was told of it instead.
-func tookReset(client net.Conn, answered <-chan struct{}, answer *error) bool {
-	if tc, ok := client.(*net.TCPConn); ok && over(tc) {
-		select {
-		case <-answered:
-		case <-time.After(time.Second):
-		}
-	}
-	select {
-	case <-answered: // which client may be closed after, and not seen as over
-		return errors.Is(*answer, syscall.ECONNRESET)
-	default:
-		return false
-	}
-}
-
 // source is r, keeping the error it ended with, which io.Copy does not tell
 // from a failed write.
 type source struct {
@@ -309,6 +292,8 @@ type sink struct {
 	taken atomic.Int64
 }
 
+func newSink(w io.Writer) *sink { return &sink{w: w, turn: make(chan struct{}, 1)} }
+
 func (s *sink) Write(p []byte) (int, error) {
 	s.turn <- struct{}{}
 	defer func() { <-s.turn }()
@@ -318,16 +303,34 @@ func (s *sink) Write(p []byte) (int, error) {
 	return n, err
 }
 
-// wasReset waits for a write under way, which on a reset connection returns
-// at once. One held up is to an instance that is there.
-func (s *sink) wasReset() bool {
+// writeStall is how long wasReset waits for a write that the kernel ends at
+// once: for its goroutine to run on, on a host short of CPU.
+const writeStall = time.Minute
+
+// wasReset is whether c, which the sink writes to and whose read saw only
+// an end, was reset, a write having been told of it instead. That write may
+// have yet to run on, and is waited for: c is over by then, which ends any
+// write at once. A write held up on a c that is not over is to an end that
+// is there, and is not waited for; nor is one on a connection that is not
+// TCP, whose read sees a break itself.
+//
+// A c that ended and was reset after is over too, but tells a write of a
+// broken pipe: its end was one.
+func (s *sink) wasReset(c net.Conn) bool {
 	select {
 	case s.turn <- struct{}{}:
-		defer func() { <-s.turn }()
-		return s.reset
-	case <-time.After(time.Second):
-		return false
+	default:
+		if tc, ok := c.(*net.TCPConn); !ok || !over(tc) {
+			return false
+		}
+		select {
+		case s.turn <- struct{}{}:
+		case <-time.After(writeStall):
+			return true // not known, and a stream cut is never to look whole
+		}
 	}
+	defer func() { <-s.turn }()
+	return s.reset
 }
 
 // drainStall is how long drain waits on a client that takes nothing.
