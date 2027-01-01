@@ -36,7 +36,7 @@ type Statuses func() []controller.Status
 // that find, for every controller, an empty queue, nothing in flight, no
 // retry of a failure pending, and every change through that revision
 // followed. It fails the test if they have not settled within
-// testutil.Wait.
+// testutil.Wait, saying how busy the machine was.
 func WaitSettled(t testing.TB, revision Revision, statuses ...Statuses) []Waiting {
 	t.Helper()
 	deadline := time.Now().Add(testutil.Wait)
@@ -57,7 +57,7 @@ func WaitSettled(t testing.TB, revision Revision, statuses ...Statuses) []Waitin
 			pause = time.Millisecond
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("the controllers did not settle within %v; last seen %s", testutil.Wait, why)
+			t.Fatalf("the controllers did not settle within %v%s; last seen %s", testutil.Wait, testutil.CPUPressure(), why)
 		}
 		select {
 		case <-t.Context().Done():

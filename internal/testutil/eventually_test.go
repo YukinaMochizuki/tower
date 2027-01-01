@@ -2,10 +2,13 @@ package testutil_test
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/YukinaMochizuki/tower/internal/testutil"
@@ -69,6 +72,53 @@ func TestEventuallyReportsWhatItLastSaw(t *testing.T) {
 	})
 	if want := fmt.Sprintf("a miracle; last seen: call %d", n.Load()); !strings.HasSuffix(got, want) {
 		t.Errorf("failed with %q, want it to end with %q", got, want)
+	}
+}
+
+// TestEventuallyWaitsOutABusyMachine: a condition that holds only after 45
+// seconds, as on a machine short of CPU, passes.
+func TestEventuallyWaitsOutABusyMachine(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		got := run(t, func(tb testing.TB) {
+			testutil.Eventually(tb, "45 seconds passed", func() bool { return time.Since(start) >= 45*time.Second })
+		})
+		if got != "" {
+			t.Errorf("failed with %q after %v", got, time.Since(start))
+		}
+	})
+}
+
+// TestATimeoutSaysHowBusyTheMachineWas: a wait that runs out says the CPU
+// pressure of the machine and of the cgroup, each where it can be read.
+func TestATimeoutSaysHowBusyTheMachineWas(t *testing.T) {
+	dir := t.TempDir()
+	file := func(name, content string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	machine := file("machine", "some avg10=63.20 avg60=41.00 avg300=9.00 total=5\nfull avg10=1.00 avg60=0.00 avg300=0.00 total=0\n")
+	cgroup := file("cgroup", "some avg10=12.00 avg60=3.00 avg300=1.00 total=5\nfull avg10=2.00 avg60=0.00 avg300=0.00 total=0\n")
+	none := filepath.Join(dir, "none")
+	for _, tc := range []struct{ name, machine, cgroup, want string }{
+		{"both", machine, cgroup, "not within 1m0s (CPU pressure avg10: machine 63.20%, cgroup 12.00%): a miracle"},
+		{"no cgroup's", machine, none, "not within 1m0s (CPU pressure avg10: machine 63.20%): a miracle"},
+		{"neither", none, file("other", "not pressure\n"), "not within 1m0s: a miracle"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testutil.SetPressureFiles(t, tc.machine, tc.cgroup)
+			synctest.Test(t, func(t *testing.T) {
+				got := run(t, func(tb testing.TB) {
+					testutil.Eventually(tb, "a miracle", func() bool { return false })
+				})
+				if got != tc.want {
+					t.Errorf("failed with %q, want %q", got, tc.want)
+				}
+			})
+		})
 	}
 }
 

@@ -6,10 +6,12 @@ import (
 	"time"
 )
 
-// Wait is how long Eventually waits. It is a bound for a test that has gone
-// wrong, not a measure of how fast anything should be: a condition that
-// holds at all holds long before it.
-const Wait = 10 * time.Second
+// Wait is how long Eventually waits. It is a guard against a hang, for a
+// test that has gone wrong, not a measure of how fast anything should be: a
+// condition that holds at all holds long before it, on a busy machine too.
+// No test waits it out to pass, and none is fixed by raising it: what a test
+// times runs on a fake clock (docs/conventions/testing.md).
+const Wait = 60 * time.Second
 
 // Cond is a condition a test waits for. The form that also returns a string
 // says what it saw, which a failure reports.
@@ -26,6 +28,7 @@ func Eventually[C Cond](t testing.TB, what string, cond C) {
 
 // EventuallyWithin is Eventually with a bound of its own, for a condition
 // that waits on something slower than a process, such as a real VM booting.
+// A wait that runs out says how busy the machine was (CPUPressure).
 // Both work in a t.Cleanup too, where t.Context is already done, so neither
 // stops early for it: the bound alone ends the wait.
 func EventuallyWithin[C Cond](t testing.TB, within time.Duration, what string, cond C) {
@@ -39,9 +42,9 @@ func EventuallyWithin[C Cond](t testing.TB, within time.Duration, what string, c
 		}
 		if time.Now().After(deadline) {
 			if last == "" {
-				t.Fatalf("not within %v: %s", within, what)
+				t.Fatalf("not within %v%s: %s", within, CPUPressure(), what)
 			}
-			t.Fatalf("not within %v: %s; last seen: %s", within, what, last)
+			t.Fatalf("not within %v%s: %s; last seen: %s", within, CPUPressure(), what, last)
 		}
 		<-time.After(pause)
 	}

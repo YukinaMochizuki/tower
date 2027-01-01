@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/jonboulle/clockwork"
@@ -290,4 +293,43 @@ func TestARevisionMovingDuringAPollIsNotSettled(t *testing.T) {
 	if n := reads.Load(); n != 8 {
 		t.Errorf("settled after %d reads, want 8: two polls at revision 7", n)
 	}
+}
+
+// recorder is the test WaitSettled is given, so that it can fail without
+// failing the test itself.
+type recorder struct {
+	testing.TB
+	failure string
+}
+
+func (r *recorder) Helper() {}
+
+func (r *recorder) Fatalf(format string, args ...any) {
+	r.failure = fmt.Sprintf(format, args...)
+	runtime.Goexit()
+}
+
+// TestATimeoutSaysWhatWasNotSettled: controllers that never settle fail the
+// test at the bound, saying what was left and how busy the machine was.
+func TestATimeoutSaysWhatWasNotSettled(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := &recorder{TB: t}
+		start := time.Now()
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			WaitSettled(r, func(context.Context) (int64, error) { return 7, nil },
+				func() []controller.Status { return []controller.Status{{Name: "a", Queued: 2, Followed: 7}} })
+		}()
+		<-done
+		if took := time.Since(start); took < testutil.Wait || took > testutil.Wait+time.Second {
+			t.Errorf("gave up after %v, want %v", took, testutil.Wait)
+		}
+		if !strings.Contains(r.failure, "at revision 7: a: 2 queued") {
+			t.Errorf("failed with %q, which does not say what was not settled", r.failure)
+		}
+		if said, can := strings.Contains(r.failure, "CPU pressure avg10: "), testutil.CPUPressure() != ""; said != can {
+			t.Errorf("failed with %q; the CPU pressure can be read: %t", r.failure, can)
+		}
+	})
 }
