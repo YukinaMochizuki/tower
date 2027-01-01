@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/ed25519"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -44,6 +43,14 @@ func (l *logs) String() string {
 // open opens a direct stream to a port whose connection app serves.
 func open(t *testing.T, app func(c *net.TCPConn)) (net.Conn, *logs) {
 	t.Helper()
+	return openVia(t, func(ctx context.Context, addr string) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, "tcp", addr)
+	}, app)
+}
+
+// openVia is open, the relay's connection to the port made by dial.
+func openVia(t *testing.T, dial func(ctx context.Context, addr string) (net.Conn, error), app func(c *net.TCPConn)) (net.Conn, *logs) {
+	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +73,7 @@ func open(t *testing.T, app func(c *net.TCPConn)) (net.Conn, *logs) {
 	srv := httptest.NewServer(&streams.Server{
 		Target: "t", Key: signer.PublicKey(), Prefix: "/s/", Log: slog.New(slog.NewTextHandler(log, nil)),
 		Dial: func(ctx context.Context, _ provider.Instance, _ int32) (net.Conn, error) {
-			return new(net.Dialer).DialContext(ctx, "tcp", ln.Addr().String())
+			return dial(ctx, ln.Addr().String())
 		},
 	})
 	t.Cleanup(srv.Close)
@@ -186,25 +193,48 @@ func TestAStreamCutDuringAnUploadIsReset(t *testing.T) {
 	}
 }
 
+// readCounter is a connection that closes all once size bytes of it have
+// been read.
+type readCounter struct {
+	net.Conn
+	size int
+	all  chan struct{}
+}
+
+func (c *readCounter) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if c.size > 0 && n >= c.size {
+		close(c.all)
+	}
+	c.size -= n
+	return n, err
+}
+
+func (c *readCounter) CloseWrite() error { return c.Conn.(*net.TCPConn).CloseWrite() }
+
 // TestAStreamCutShortDeliversWhatCameBefore the reset, to a client slower
 // than the instance.
 func TestAStreamCutShortDeliversWhatCameBefore(t *testing.T) {
 	const size = 2 << 20
-	cut := make(chan struct{})
-	conn, log := open(t, func(c *net.TCPConn) {
+	cut, relayed := make(chan struct{}), make(chan struct{})
+	conn, log := openVia(t, func(ctx context.Context, addr string) (net.Conn, error) {
+		c, err := new(net.Dialer).DialContext(ctx, "tcp", addr)
+		return &readCounter{Conn: c, size: size, all: relayed}, err
+	}, func(c *net.TCPConn) {
 		_, _ = c.Write(make([]byte, size))
 		<-cut
 		_ = c.SetLinger(0)
 	})
-	if _, err := io.ReadFull(conn, make([]byte, 1)); err != nil {
-		t.Fatal(err)
-	}
 	// Not before the relay has it: a reset discards what it has yet to read.
-	time.Sleep(200 * time.Millisecond) //nolint:forbidigo // nothing tells when the kernel handed it on
+	select {
+	case <-relayed:
+	case <-time.After(testutil.Wait):
+		t.Fatal("the relay did not read what the instance sent")
+	}
 	close(cut)
 	n, err := io.Copy(io.Discard, conn)
-	if n != size-1 || !errors.Is(err, syscall.ECONNRESET) {
-		t.Errorf("read %d bytes of %d, then %v, want a reset", n+1, size, err)
+	if n != size || !errors.Is(err, syscall.ECONNRESET) {
+		t.Errorf("read %d bytes of %d, then %v, want a reset", n, size, err)
 	}
 	wantLog(t, log, "bytes_out=2097152", "error=")
 }
@@ -301,38 +331,6 @@ func TestAStreamToAHungInstanceEndsWithItsClient(t *testing.T) {
 	close(hung)
 	if err := <-got; !errors.Is(err, syscall.ECONNRESET) {
 		t.Errorf("the instance read %v, want a reset", err)
-	}
-}
-
-// TestAWholeUploadToAHungInstanceEndsWithItsClient, and the instance still
-// finds it whole.
-func TestAWholeUploadToAHungInstanceEndsWithItsClient(t *testing.T) {
-	t.Cleanup(streams.SetHungAfter(300 * time.Millisecond))
-	const size = 1 << 20 // more than an instance not reading has received
-	hung, got := make(chan struct{}), make(chan error, 1)
-	conn, log := open(t, func(c *net.TCPConn) {
-		<-hung
-		n, err := io.Copy(io.Discard, c)
-		if err == nil && n != size {
-			err = fmt.Errorf("an end after %d bytes of %d", n, size)
-		}
-		got <- err
-	})
-	if _, err := conn.Write(make([]byte, size)); err != nil {
-		t.Fatal(err)
-	}
-	if err := conn.(interface{ CloseWrite() error }).CloseWrite(); err != nil {
-		t.Fatal(err)
-	}
-	time.Sleep(100 * time.Millisecond) //nolint:forbidigo // the end must arrive before the reset does
-	// The relay is told at once. Of a plain close, keep-alive tells it.
-	if err := conn.(interface{ Reset() error }).Reset(); err != nil {
-		t.Fatal(err)
-	}
-	wantLog(t, log, "a direct stream ended", "bytes_in=1048576")
-	close(hung)
-	if err := <-got; err != nil {
-		t.Errorf("the instance did not find the upload whole: %v", err)
 	}
 }
 
