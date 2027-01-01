@@ -240,6 +240,57 @@ func TestAResyncDueIsNotSettled(t *testing.T) {
 	}
 }
 
+// heldSince is a clock whose Since waits to be let through, once it has said
+// that it was asked.
+type heldSince struct {
+	*clockwork.FakeClock
+	asked func()
+	let   chan struct{}
+}
+
+func (h heldSince) Since(t time.Time) time.Duration {
+	h.asked()
+	<-h.let
+	return h.FakeClock.Since(t)
+}
+
+// TestOneResyncStandsForEveryTickGoneBy: a tick that comes once the
+// controller has taken the one before it, and before it has read the clock,
+// as when one advance covers several, brings no resync of its own, which
+// WaitSettled would not know of.
+func TestOneResyncStandsForEveryTickGoneBy(t *testing.T) {
+	st := openStore(t)
+	asked := make(chan struct{})
+	clock := heldSince{FakeClock: clockwork.NewFakeClock(), asked: sync.OnceFunc(func() { close(asked) }), let: make(chan struct{})}
+	src := &countedLists{StoreSource: controller.StoreSource{Store: st}}
+	c := run(t, src, reconciler(func(context.Context, controller.Key) error { return nil }), clock)
+	WaitSettled(t, st.Revision, statusOf(c))
+	before := src.lists.Load()
+
+	clock.Advance(c.Resync)
+	<-asked
+	clock.Advance(2*c.Resync + c.Resync/2)
+	close(clock.let)
+	WaitSettled(t, st.Revision, statusOf(c))
+	// The next resync follows any that a tick left over brought.
+	clock.Advance(c.Resync / 2)
+	WaitSettled(t, st.Revision, statusOf(c))
+	if n := src.lists.Load() - before; n != 2 {
+		t.Errorf("%d resyncs, want one for the three ticks gone by and one for the next", n)
+	}
+}
+
+// countedLists is a StoreSource that counts its lists.
+type countedLists struct {
+	controller.StoreSource
+	lists atomic.Int64
+}
+
+func (s *countedLists) List(ctx context.Context, kind string) ([]store.Object, int64, error) {
+	s.lists.Add(1)
+	return s.StoreSource.List(ctx, kind)
+}
+
 // TestWaitingKeysAreReported: a key waiting on something outside the
 // controller does not hold WaitSettled up, and is returned.
 func TestWaitingKeysAreReported(t *testing.T) {

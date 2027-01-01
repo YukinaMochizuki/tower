@@ -180,12 +180,21 @@ func (q *queue) finish() {
 
 // startResync is start for the resync a tick of a ticker of every brings,
 // and makes the next one due at the first of its ticks still to come: this
-// one stands for those gone by since.
-func (q *queue) startResync(tick time.Time, every time.Duration) {
+// one stands for those gone by since. One of them may wait in the ticker,
+// sent once tick was taken, and is taken here too. The clock is read first,
+// so a tick that comes after the look at the ticker is one still to come.
+func (q *queue) startResync(tick time.Time, ticker clockwork.Ticker, every time.Duration) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.busy++
-	q.resync = tick.Add(max(q.clock.Since(tick), 0).Truncate(every) + every)
+	for {
+		q.resync = tick.Add(max(q.clock.Since(tick), 0).Truncate(every) + every)
+		select {
+		case tick = <-ticker.Chan():
+		default:
+			return
+		}
+	}
 }
 
 // follow records that every change to a watched kind through rev has been

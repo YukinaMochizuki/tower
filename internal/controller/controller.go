@@ -191,7 +191,7 @@ func (c *Controller) Run(ctx context.Context) error {
 			case <-ctx.Done():
 				return
 			case tick := <-ticker.Chan():
-				q.startResync(tick, c.Resync)
+				q.startResync(tick, ticker, c.Resync)
 			case <-c.Trigger:
 				q.start()
 			}
