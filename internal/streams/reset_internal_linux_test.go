@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"sync"
 	"syscall"
 	"testing"
@@ -89,11 +90,51 @@ func TestAResetAWriteTookIsSeen(t *testing.T) {
 			t.Errorf("the read after it ended with %v, want an end alone", err)
 		}
 		time.AfterFunc(stall, func() { close(letGo) })
-		if !s.wasReset(relay) {
-			t.Error("the reset was taken for an end")
+		if err := s.brokenBy(relay); !errors.Is(err, syscall.ECONNRESET) {
+			t.Errorf("broken by %v, want the reset", err)
 		}
 		wg.Wait()
 	})
+}
+
+// failing is a writer whose writes fail.
+type failing struct{ err error }
+
+func (w failing) Write([]byte) (int, error) { return 0, w.err }
+
+// TestEveryBreakAWriteTookIsSeen: a connection that timed out, or whose
+// host is gone, tells of it once as a reset does. What is no break leaves
+// the end one.
+func TestEveryBreakAWriteTookIsSeen(t *testing.T) {
+	relay, _ := tcpPair(t)
+	asSocket := func(errno syscall.Errno) error {
+		return &net.OpError{Op: "write", Net: "tcp", Err: os.NewSyscallError("write", errno)}
+	}
+	for _, tc := range []struct {
+		err   error
+		broke bool
+	}{
+		{asSocket(syscall.ECONNRESET), true},
+		{asSocket(syscall.ETIMEDOUT), true},
+		{asSocket(syscall.EHOSTUNREACH), true},
+		{asSocket(syscall.ENETUNREACH), true},
+		{asSocket(syscall.EPIPE), false},
+		{&net.OpError{Op: "write", Net: "tcp", Err: net.ErrClosed}, false},
+		{os.ErrDeadlineExceeded, false},
+	} {
+		s := newSink(failing{tc.err})
+		_, _ = s.Write([]byte("x"))
+		// A write after the break meets a broken pipe, which hides nothing.
+		s.w = failing{asSocket(syscall.EPIPE)}
+		_, _ = s.Write([]byte("x"))
+		want := tc.err
+		if !tc.broke {
+			want = nil
+		}
+		if got := s.brokenBy(relay); got != want { //nolint:errorlint // the very error
+			t.Errorf("a write that failed with %v: broken by %v, want %v", tc.err, got, want)
+		}
+	}
 }
 
 // TestAnEndBeforeAResetIsAnEnd: a client that ended its upload and only
@@ -112,16 +153,16 @@ func TestAnEndBeforeAResetIsAnEnd(t *testing.T) {
 	}
 	synctest.Test(t, func(t *testing.T) {
 		s, began := newSink(relay), time.Now()
-		if s.wasReset(relay) {
-			t.Error("the end was taken for a reset")
+		if s.brokenBy(relay) != nil {
+			t.Error("the end was taken for a break")
 		}
 		if d := time.Since(began); d != 0 {
 			t.Errorf("known only after %v", d)
 		}
 		// Nor is a write that follows told of a reset.
 		_, _ = s.Write([]byte("x"))
-		if s.wasReset(relay) {
-			t.Error("the end was taken for a reset once written to")
+		if s.brokenBy(relay) != nil {
+			t.Error("the end was taken for a break once written to")
 		}
 	})
 }
@@ -138,8 +179,8 @@ func TestAWriteHeldUpIsNoReset(t *testing.T) {
 				s, began := newSink(heldWriter{io.Discard, wrote, letGo}), time.Now()
 				go func() { _, _ = s.Write([]byte("x")) }()
 				<-wrote
-				if s.wasReset(c) {
-					t.Error("a write held up was taken for a reset")
+				if s.brokenBy(c) != nil {
+					t.Error("a write held up was taken for a break")
 				}
 				if d := time.Since(began); d != 0 {
 					t.Errorf("it was waited for, %v", d)
