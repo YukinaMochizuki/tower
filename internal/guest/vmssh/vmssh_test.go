@@ -1,6 +1,7 @@
 package vmssh_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/YukinaMochizuki/tower/internal/guest/vmssh"
+	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
 
 // hostdUserData is hostd's chvm userData as it was before it moved here
@@ -126,7 +128,7 @@ func sshd(hostKey ssh.Signer, authorized ssh.PublicKey) func(context.Context) (n
 	cfg.AddHostKey(hostKey)
 	return func(context.Context) (net.Conn, error) {
 		client, server := memPipe()
-		go serveOne(server, cfg)
+		go serveOne(server, cfg, server.r.freeze)
 		return client, nil
 	}
 }
@@ -135,7 +137,7 @@ func sshd(hostKey ssh.Signer, authorized ssh.PublicKey) func(context.Context) (n
 // a write does not wait for its read: SSH's version exchange writes first
 // at both ends, which over net.Pipe neither end would ever read. Its waits
 // are a sync.Cond's, which synctest takes as durably blocked.
-func memPipe() (net.Conn, net.Conn) {
+func memPipe() (*memConn, *memConn) {
 	a, b := newMemBuf(), newMemBuf()
 	return &memConn{r: a, w: b}, &memConn{r: b, w: a}
 }
@@ -145,12 +147,23 @@ type memBuf struct {
 	cond   *sync.Cond
 	data   []byte
 	closed bool
+	// frozen holds its reads back, and, as a socket's buffer does, a write
+	// that finds it with more than frozenRoom unread; full says one waits.
+	frozen, full bool
 }
+
+const frozenRoom = 64 << 10
 
 func newMemBuf() *memBuf {
 	b := &memBuf{}
 	b.cond = sync.NewCond(&b.mu)
 	return b
+}
+
+func (b *memBuf) freeze() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.frozen = true
 }
 
 func (b *memBuf) close() {
@@ -165,7 +178,7 @@ type memConn struct{ r, w *memBuf }
 func (c *memConn) Read(p []byte) (int, error) {
 	c.r.mu.Lock()
 	defer c.r.mu.Unlock()
-	for len(c.r.data) == 0 && !c.r.closed {
+	for (len(c.r.data) == 0 || c.r.frozen) && !c.r.closed {
 		c.r.cond.Wait()
 	}
 	if len(c.r.data) == 0 {
@@ -179,6 +192,10 @@ func (c *memConn) Read(p []byte) (int, error) {
 func (c *memConn) Write(p []byte) (int, error) {
 	c.w.mu.Lock()
 	defer c.w.mu.Unlock()
+	for c.w.frozen && len(c.w.data) > frozenRoom && !c.w.closed {
+		c.w.full = true
+		c.w.cond.Wait()
+	}
 	if c.w.closed {
 		return 0, io.ErrClosedPipe
 	}
@@ -204,7 +221,9 @@ type memAddr struct{}
 func (memAddr) Network() string { return "mem" }
 func (memAddr) String() string  { return "mem" }
 
-func serveOne(server net.Conn, cfg *ssh.ServerConfig) {
+// serveOne answers each session's command, but for `cat`: at that, as a
+// guest that freezes, it reads nothing more of the connection.
+func serveOne(server net.Conn, cfg *ssh.ServerConfig, freeze func()) {
 	sc, chans, reqs, err := ssh.NewServerConn(server, cfg)
 	if err != nil {
 		return
@@ -222,9 +241,14 @@ func serveOne(server net.Conn, cfg *ssh.ServerConfig) {
 					_ = r.Reply(false, nil)
 					continue
 				}
-				_ = r.Reply(true, nil)
 				var p struct{ Command string }
 				_ = ssh.Unmarshal(r.Payload, &p)
+				if p.Command == "cat" {
+					freeze()
+					_ = r.Reply(true, nil)
+					return
+				}
+				_ = r.Reply(true, nil)
 				_, _ = fmt.Fprintln(ch, strings.TrimPrefix(p.Command, "echo "))
 				_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
 				_ = ch.Close()
@@ -273,4 +297,87 @@ func TestADialStopsAtARefusedHostKey(t *testing.T) {
 			t.Error("a key root was not given logged in")
 		}
 	})
+}
+
+// TestADialToAFrozenVMEndsWithItsContext: a dial whose VM takes the
+// connection and says nothing, as one that froze, ends as its context
+// does, not at the handshake's own bound.
+func TestADialToAFrozenVMEndsWithItsContext(t *testing.T) {
+	root, _ := newKey(t, "t")
+	host, _ := newKey(t, "")
+	synctest.Test(t, func(t *testing.T) {
+		d := vmssh.Dialer{
+			What: "VM v", Addr: "v", ReadyTimeout: time.Hour,
+			Config: vmssh.ClientConfig(root, ssh.FixedHostKey(host.Signer.PublicKey()), nil),
+			Dial: func(context.Context) (net.Conn, error) {
+				client, _ := net.Pipe()
+				return client, nil
+			},
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		defer cancel()
+		start := time.Now()
+		if _, err := d.DialUntilReady(ctx); !errors.Is(err, context.DeadlineExceeded) || time.Since(start) != 5*time.Second {
+			t.Errorf("a dial to a frozen VM: %v after %v, want its context's end after 5s", err, time.Since(start))
+		}
+	})
+}
+
+// TestACommandInAFrozenVMEndsWithItsContext: a command in a VM that froze
+// ends as its context does, though the VM answers nothing: one that waits
+// for its output, and one whose input has filled the connection, which then
+// takes no more writes, a close's included.
+func TestACommandInAFrozenVMEndsWithItsContext(t *testing.T) {
+	root, _ := newKey(t, "t")
+	host, _ := newKey(t, "")
+	for _, tc := range []struct {
+		name  string
+		stdin io.Reader
+		// stuck says the command waits for the frozen VM.
+		stuck func(sent *memBuf) bool
+	}{
+		{"waiting for output", nil, func(sent *memBuf) bool { return sent.frozen }},
+		{"sending input", bytes.NewReader(make([]byte, 4<<20)), func(sent *memBuf) bool { return sent.full }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dial := sshd(host.Signer, root.Signer.PublicKey())
+			var sent *memBuf
+			c, err := vmssh.Dialer{
+				What: "VM v", Addr: "v", ReadyTimeout: testutil.Wait,
+				Config: vmssh.ClientConfig(root, ssh.FixedHostKey(host.Signer.PublicKey()), nil),
+				Dial: func(ctx context.Context) (net.Conn, error) {
+					conn, err := dial(ctx)
+					if err == nil {
+						sent = conn.(*memConn).w
+					}
+					return conn, err
+				},
+			}.DialUntilReady(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = c.Close() }()
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			done := make(chan error, 1)
+			go func() {
+				_, err := c.Run(ctx, "cat", tc.stdin)
+				done <- err
+			}()
+			testutil.Eventually(t, "the command waiting for the frozen VM", func() bool {
+				sent.mu.Lock()
+				defer sent.mu.Unlock()
+				return tc.stuck(sent)
+			})
+			cancel()
+			select {
+			case err := <-done:
+				if !errors.Is(err, context.Canceled) {
+					t.Errorf("a command in a frozen VM as its context ended: %v", err)
+				}
+			case <-time.After(testutil.Wait):
+				t.Fatal("a command in a frozen VM outlived its context")
+			}
+		})
+	}
 }

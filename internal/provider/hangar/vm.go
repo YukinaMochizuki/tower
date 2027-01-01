@@ -539,9 +539,13 @@ func (t *Target) vmOps(ctx context.Context, p placed, m *hangarcompute.Machine, 
 }
 
 // vmConn is the provider's connection to the VM's boot, made if it holds
-// none live: one caller connects at a time, the rest wait for it.
+// none live: one caller connects at a time, the rest wait for it, each no
+// longer than its ctx.
 func (t *Target) vmConn(ctx context.Context, p placed, boot time.Time, wait time.Duration) (*vmConn, error) {
-	unlock := t.procs.lock(p.uid)
+	unlock, err := t.procs.lock(ctx, p.uid)
+	if err != nil {
+		return nil, err
+	}
 	defer unlock()
 	if c := t.vms.get(p.uid, boot); c != nil {
 		return c, nil
@@ -562,11 +566,14 @@ func (t *Target) vmConn(ctx context.Context, p placed, boot time.Time, wait time
 	if err != nil {
 		return nil, err
 	}
+	// From here on, so a VM that freezes as tower-guest is copied in is found.
+	conn.KeepAlive(t.clock, t.cfg.KeepAliveEvery, t.cfg.KeepAliveTimeout)
 	if err := conn.InstallGuest(ctx, t.guest.hash, func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(t.guest.data)), nil }); err != nil {
-		_ = conn.Close()
+		// Not waited for: closing a port forward waits for hangar's answer,
+		// which may not come while the VM is frozen.
+		go func() { _ = conn.Close() }()
 		return nil, fmt.Errorf("VM %s: copying tower-guest in: %w: %w", p.name, err, provider.ErrUnavailable)
 	}
-	conn.KeepAlive(t.clock, t.cfg.KeepAliveEvery, t.cfg.KeepAliveTimeout)
 	c := newVMConn(boot, conn, func() bool { return conn.Alive(t.clock, t.cfg.KeepAliveTimeout) })
 	if !t.vms.set(p.uid, c) {
 		return nil, fmt.Errorf("the provider of target %s has ended: %w", t.cfg.Target, provider.ErrUnavailable)

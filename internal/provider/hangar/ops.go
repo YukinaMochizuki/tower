@@ -168,7 +168,10 @@ func (t *Target) install(ctx context.Context, r runner, uid string) error {
 	if t.procs.installed(uid, t.guest.hash) {
 		return nil
 	}
-	unlock := t.procs.lock(uid)
+	unlock, err := t.procs.lock(ctx, uid)
+	if err != nil {
+		return err
+	}
 	defer unlock()
 	if !t.procs.installed(uid, t.guest.hash) {
 		if err := t.installGuest(ctx, r); err != nil {
@@ -202,7 +205,10 @@ func (t *Target) startOps(ctx context.Context, o guestops.Ops, uid string) (gues
 	now := t.clock.Now()
 	w, ok := t.procs.whoRuns(uid)
 	if !ok || w.due(now, t.retryRoot()) {
-		unlock := t.procs.lockWho(uid)
+		unlock, err := t.procs.lockWho(ctx, uid)
+		if err != nil {
+			return guestops.Ops{}, err
+		}
 		defer unlock()
 		if w, ok = t.procs.whoRuns(uid); !ok || w.due(now, t.retryRoot()) {
 			learned, err := learnWho(ctx, r)
@@ -518,31 +524,41 @@ type processCache struct {
 	// a container's user is its image's.
 	who map[string]whoRuns
 	// installing serializes writing tower-guest into each container, and
-	// learning reading who runs in it.
-	installing map[string]*sync.Mutex
-	learning   map[string]*sync.Mutex
+	// learning reading who runs in it. Each lock is a channel of one, full
+	// while it is held.
+	installing map[string]chan struct{}
+	learning   map[string]chan struct{}
 }
 
-// lock takes a container's install lock, returning its release.
-func (c *processCache) lock(uid string) func() { return c.lockIn(&c.installing, uid) }
+// lock takes a container's install lock, returning its release, or ctx's
+// error if that ends first.
+func (c *processCache) lock(ctx context.Context, uid string) (func(), error) {
+	return c.lockIn(ctx, &c.installing, uid)
+}
 
 // lockWho takes the lock of learning who runs in a container, returning
 // its release: apart from its install lock, which an install holds long.
-func (c *processCache) lockWho(uid string) func() { return c.lockIn(&c.learning, uid) }
+func (c *processCache) lockWho(ctx context.Context, uid string) (func(), error) {
+	return c.lockIn(ctx, &c.learning, uid)
+}
 
-func (c *processCache) lockIn(locks *map[string]*sync.Mutex, uid string) func() {
+func (c *processCache) lockIn(ctx context.Context, locks *map[string]chan struct{}, uid string) (func(), error) {
 	c.mu.Lock()
 	if *locks == nil {
-		*locks = map[string]*sync.Mutex{}
+		*locks = map[string]chan struct{}{}
 	}
-	m := (*locks)[uid]
-	if m == nil {
-		m = &sync.Mutex{}
-		(*locks)[uid] = m
+	l := (*locks)[uid]
+	if l == nil {
+		l = make(chan struct{}, 1)
+		(*locks)[uid] = l
 	}
 	c.mu.Unlock()
-	m.Lock()
-	return m.Unlock
+	select {
+	case l <- struct{}{}:
+		return func() { <-l }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (c *processCache) installed(uid, hash string) bool {

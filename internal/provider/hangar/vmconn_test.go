@@ -550,6 +550,49 @@ func freezeIdle(t *testing.T, w *hangartest.World, f *fake.Fake, name string) {
 	t.Cleanup(func() { f.Thaw(name) })
 }
 
+// TestAVMThatFreezesAsTowerGuestIsCopiedIn: an operation whose VM freezes
+// as tower-guest is copied in, to make its connection, ends as its context
+// does, or once a keepalive goes unanswered; and leaves the VM to the next
+// operation, which connects again once the VM answers.
+func TestAVMThatFreezesAsTowerGuestIsCopiedIn(t *testing.T) {
+	for name, tc := range map[string]struct {
+		end  func(t *testing.T, cancel func(), k *keepAliveClock)
+		want error
+	}{
+		"its context ends":  {func(_ *testing.T, cancel func(), _ *keepAliveClock) { cancel() }, context.Canceled},
+		"a keepalive tells": {func(t *testing.T, _ func(), k *keepAliveClock) { k.unanswered(t) }, provider.ErrUnavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var keepalives *keepAliveClock
+			w, f := newWorld(t, func(c *hangar.Config) { keepalives = onKeepAliveClock(c); c.ReportEvery = time.Hour })
+			ref, vm := startVM(t, w, "frozen")
+			f.FreezeAtInstall(vm)
+			t.Cleanup(func() { f.Thaw(vm) })
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			done := make(chan error, 1)
+			go func() {
+				_, err := w.Target.Exec(ctx, provider.ExecRequest{Instance: ref, Command: []string{"true"}})
+				done <- err
+			}()
+			testutil.Eventually(t, "the copy waiting for the frozen VM", func() bool { return f.Held(vm) > 0 })
+			tc.end(t, cancel, keepalives)
+			select {
+			case err := <-done:
+				if !errors.Is(err, tc.want) {
+					t.Errorf("the operation: %v, want %v", err, tc.want)
+				}
+			case <-time.After(testutil.Wait):
+				t.Fatal("the operation did not end")
+			}
+			f.Thaw(vm)
+			if err := run1(t, w.Target, ref, "true"); err != nil {
+				t.Errorf("the next operation: %v", err)
+			}
+		})
+	}
+}
+
 // TestAnOperationOutlastsAFrozenConnection: an operation whose session a
 // VM froze before opening is not failed by the keepalive that closes the
 // connection: nothing of it ran, so it connects again, and waits for the VM
