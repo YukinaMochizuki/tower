@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/jonboulle/clockwork"
 	"google.golang.org/protobuf/proto"
 
 	iamv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/iam/v1alpha1"
@@ -19,6 +22,7 @@ import (
 	tenancyv1alpha1 "github.com/YukinaMochizuki/tower/gen/go/tower/tenancy/v1alpha1"
 	"github.com/YukinaMochizuki/tower/internal/apimachinery/resource"
 	"github.com/YukinaMochizuki/tower/internal/apiserver"
+	"github.com/YukinaMochizuki/tower/internal/auth"
 	"github.com/YukinaMochizuki/tower/internal/store"
 	"github.com/YukinaMochizuki/tower/internal/testutil"
 )
@@ -295,19 +299,51 @@ func TestWatch(t *testing.T) {
 	}
 }
 
+// expiring is a context whose deadline passes as the test says: once passed
+// is closed.
+type expiring struct {
+	context.Context
+	passed chan struct{}
+}
+
+func (c expiring) Done() <-chan struct{} { return c.passed }
+
+func (c expiring) Err() error {
+	select {
+	case <-c.passed:
+		return context.DeadlineExceeded
+	default:
+		return nil
+	}
+}
+
+// TestWatchReportsItsDeadline: a watch whose deadline passes at the server
+// ends saying so, not as one that is complete.
 func TestWatchReportsItsDeadline(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
 	e.setup()
-	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	passed := make(chan struct{})
+	api := e.srv.Handler(auth.Chain{asSystem{}})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		api.ServeHTTP(w, r.WithContext(expiring{r.Context(), passed}))
+	}))
+	defer srv.Close()
+	// The client sets no deadline of its own, which would end the call there.
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	stream, err := e.as(admin).secrets.WatchSecrets(ctx, connect.NewRequest(&secretsv1alpha1.WatchSecretsRequest{Project: "web"}))
-	if err == nil {
-		for stream.Receive() {
-		}
-		err = stream.Err()
+	defer time.AfterFunc(testutil.Wait, cancel).Stop()
+	stream, err := newClients(http.DefaultClient, srv.URL).secrets.WatchSecrets(ctx, connect.NewRequest(&secretsv1alpha1.WatchSecretsRequest{Project: "web"}))
+	if err != nil {
+		t.Fatal(err)
 	}
-	wantCode(t, err, connect.CodeDeadlineExceeded, "a watch that ran out of time")
+	if !stream.Receive() {
+		t.Fatalf("no opening bookmark: %v", stream.Err())
+	}
+	close(passed)
+	for stream.Receive() {
+	}
+	wantCode(t, stream.Err(), connect.CodeDeadlineExceeded, "a watch that ran out of time")
 }
 
 func TestWatchFromCompactedRevision(t *testing.T) {
@@ -339,7 +375,10 @@ func TestWatchFromCompactedRevision(t *testing.T) {
 // from within it is not.
 func TestCompactionKeepsTheRetention(t *testing.T) {
 	t.Parallel()
-	e := newEnv(t, func(c *apiserver.Config) { c.EventRetention = 2 })
+	e := newEnv(t, func(c *apiserver.Config) {
+		c.EventRetention = 2
+		c.BookmarkClock, c.BookmarkInterval = clockwork.NewRealClock(), 10*time.Millisecond
+	})
 	ctx := t.Context()
 	e.setup()
 	for i := range 3 {
@@ -349,14 +388,19 @@ func TestCompactionKeepsTheRetention(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A watch's opening bookmark says nothing of its history: what comes
+	// next, an event or another bookmark, says it is there.
 	watchFrom := func(since int64) error {
-		ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+		ctx, cancel := context.WithTimeout(ctx, testutil.Wait)
 		defer cancel()
 		stream, err := e.as(admin).secrets.WatchSecrets(ctx, connect.NewRequest(&secretsv1alpha1.WatchSecretsRequest{Project: "web", SinceRevision: since}))
 		if err != nil {
 			return err
 		}
-		for stream.Receive() {
+		for n := 0; stream.Receive(); n++ {
+			if n > 0 {
+				return nil
+			}
 		}
 		return stream.Err()
 	}
@@ -365,8 +409,8 @@ func TestCompactionKeepsTheRetention(t *testing.T) {
 		err := watchFrom(1)
 		return connect.CodeOf(err) == connect.CodeOutOfRange, fmt.Sprint(err)
 	})
-	if err := watchFrom(rev - 1); connect.CodeOf(err) != connect.CodeDeadlineExceeded {
-		t.Errorf("a watch within the retention: %v, want it to run until its deadline", err)
+	if err := watchFrom(rev - 1); err != nil {
+		t.Errorf("a watch within the retention: %v, want it to run", err)
 	}
 }
 
