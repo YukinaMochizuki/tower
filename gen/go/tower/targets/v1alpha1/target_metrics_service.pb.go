@@ -780,7 +780,10 @@ type InstanceSample struct {
 	MemoryBytes      *int64             `protobuf:"varint,5,opt,name=memory_bytes,json=memoryBytes,proto3,oneof" json:"memory_bytes,omitempty"`
 	MemoryLimitBytes int64              `protobuf:"varint,6,opt,name=memory_limit_bytes,json=memoryLimitBytes,proto3" json:"memory_limit_bytes,omitempty"`
 	MemoryKind       InstanceMemoryKind `protobuf:"varint,7,opt,name=memory_kind,json=memoryKind,proto3,enum=tower.targets.v1alpha1.InstanceMemoryKind" json:"memory_kind,omitempty"`
-	// Bytes a second. Of a hangar target's instances alone, as ProjectSample.
+	// Bytes a second, unset by an older hostd. On a hostd target, disk_read
+	// counts what of the instance's own disk came from ZFS's cache too, so
+	// the instances' may be more than the host's, and a box's root counts
+	// only where Docker's data is on a ZFS volume.
 	DiskRead      *float64 `protobuf:"fixed64,8,opt,name=disk_read,json=diskRead,proto3,oneof" json:"disk_read,omitempty"`
 	DiskWrite     *float64 `protobuf:"fixed64,9,opt,name=disk_write,json=diskWrite,proto3,oneof" json:"disk_write,omitempty"`
 	NetReceive    *float64 `protobuf:"fixed64,10,opt,name=net_receive,json=netReceive,proto3,oneof" json:"net_receive,omitempty"`

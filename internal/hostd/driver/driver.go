@@ -169,6 +169,13 @@ type GuestUsage struct {
 	// Memory is what it holds of the host's, but for file cache, which
 	// the host counts as available too; MemoryLimit is what it may.
 	Memory, MemoryLimit uint64
+	// Disks are what it has read and written, what came from ZFS's cache
+	// too: of its disk since that was mounted, and of a container's root,
+	// where Docker's data is on a ZFS volume, since it started. Net is what
+	// it has received and sent, other guests' traffic with it too. Nil is
+	// not known.
+	Disks map[string]Flow
+	Net   *Flow
 	// Err is why its CPU and Memory could not be read, when they could not.
 	Err error
 }

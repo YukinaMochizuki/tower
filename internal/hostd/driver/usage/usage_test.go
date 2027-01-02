@@ -90,9 +90,9 @@ func TestUsage(t *testing.T) {
 	}
 }
 
-// TestLimitsAreTheCgroups: with CgroupLimits a guest's CPUs and memory limit
-// are its cgroup's at each pass, one not bounded there as Guest says, and
-// without it they are always what Guest says.
+// TestLimitsAreTheCgroups: a container's CPUs and memory limit are
+// its cgroup's at each pass, one not bounded there as Guest says; a VM's are
+// always what Guest says.
 func TestLimitsAreTheCgroups(t *testing.T) {
 	const id = "aaaa1111"
 	docker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -114,8 +114,8 @@ func TestLimitsAreTheCgroups(t *testing.T) {
 	write(t, filepath.Join(dir, "cpu.stat"), "usage_usec 1\n")
 	write(t, filepath.Join(dir, "memory.current"), "1\n")
 	write(t, filepath.Join(dir, "memory.stat"), "inactive_file 0\nactive_file 0\n")
-	reader := func(cgroupLimits bool) *usage.Reader {
-		return &usage.Reader{Docker: cli, Label: "l=container", Proc: proc, Cgroup: cgroup, CgroupLimits: cgroupLimits, Guest: func(map[string]string) (driver.GuestUsage, bool) {
+	reader := func(areContainers bool) *usage.Reader {
+		return &usage.Reader{Docker: cli, Label: "l=container", Proc: proc, Cgroup: cgroup, AreContainers: areContainers, Guest: func(map[string]string) (driver.GuestUsage, bool) {
 			return driver.GuestUsage{CPUs: 2, MemoryLimit: 4096}, true
 		}}
 	}
@@ -139,7 +139,7 @@ func TestLimitsAreTheCgroups(t *testing.T) {
 				t.Fatalf("usage %+v, %v", got, err)
 			}
 			if got[0].CPUs != want.CPUs || got[0].MemoryLimit != want.MemoryLimit {
-				t.Errorf("cgroup at %q and %q, CgroupLimits %t: %d CPUs and %d bytes, want %d and %d", tc.cpuMax, tc.memoryMax, r.CgroupLimits,
+				t.Errorf("cgroup at %q and %q, AreContainers %t: %d CPUs and %d bytes, want %d and %d", tc.cpuMax, tc.memoryMax, r.AreContainers,
 					got[0].CPUs, got[0].MemoryLimit, want.CPUs, want.MemoryLimit)
 			}
 		}

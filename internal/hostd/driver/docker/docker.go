@@ -145,7 +145,8 @@ func New(ctx context.Context, cfg Config) (*Driver, error) {
 		return nil, fmt.Errorf("docker: %w", err)
 	}
 	return &Driver{cfg: cfg, cli: cfg.Client, usage: &usage.Reader{
-		Docker: cfg.Client, Label: LabelDriver + "=container", CgroupLimits: true,
+		Docker: cfg.Client, Label: LabelDriver + "=container", AreContainers: true,
+		Disk: func(labels map[string]string) string { s, _ := specOf(labels); return s.Disk },
 		Guest: func(labels map[string]string) (driver.GuestUsage, bool) {
 			s, ours := specOf(labels)
 			return driver.GuestUsage{Labels: hostdLabels(labels), CPUs: s.CPUs, MemoryLimit: s.Memory}, ours

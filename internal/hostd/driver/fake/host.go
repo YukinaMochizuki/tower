@@ -344,6 +344,16 @@ func (h *Host) SetUsage(name string, cpu time.Duration, memory uint64) {
 	h.usage[name] = driver.GuestUsage{CPU: cpu, Memory: memory}
 }
 
+// SetFlows sets what went through the disks and the network of the guest of
+// the name from now on, until SetUsage, nil for not known.
+func (h *Host) SetFlows(name string, disks map[string]driver.Flow, net *driver.Flow) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	u := h.usage[name]
+	u.Disks, u.Net = disks, net
+	h.usage[name] = u
+}
+
 // SetHealth sets the pool's health.
 func (h *Host) SetHealth(health string) { h.mu.Lock(); h.health = health; h.mu.Unlock() }
 

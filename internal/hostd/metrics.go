@@ -430,7 +430,12 @@ func (s *series) next(r *reading, least, most time.Duration) *targetsv1alpha1.Me
 			memory := int64(g.Memory)
 			in.MemoryBytes = &memory
 			if before, ok := last.guests.guests[name]; ok && before.Err == nil {
-				in.Cpu = share(before.CPU, g.CPU, r.guests.at.Sub(last.guests.at))
+				d := r.guests.at.Sub(last.guests.at)
+				in.Cpu = share(before.CPU, g.CPU, d)
+				in.DiskRead, in.DiskWrite = flow(before.Disks, g.Disks, d)
+				if before.Net != nil && g.Net != nil {
+					in.NetReceive, in.NetSend = flow(map[string]driver.Flow{"": *before.Net}, map[string]driver.Flow{"": *g.Net}, d)
+				}
 			}
 		}
 		out.Instances = append(out.Instances, in)
