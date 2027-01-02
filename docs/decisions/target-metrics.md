@@ -34,7 +34,16 @@ one instance. Watched closely, the numbers change every two seconds.
 - **A guest is read from its container's cgroup**, a VM's from its
   launcher's container, not through Docker's stats, which take a second or
   more a container. Docker is asked for the list of what runs, and once
-  for each container's cgroup.
+  at each container's start for its first process, which its cgroup and
+  its network are found by.
+- **A guest's disk is read from ZFS's counters of its dataset or volume.**
+  A container's cgroup misses what is written there, which ZFS's own
+  threads do. A read that ZFS's cache does not have it charges to the
+  pool's disks, where it may be several times what was asked for. So of a
+  cgroup only the ZFS volumes are counted, as the one Docker's data is on,
+  which holds a container's root. Where Docker's data is elsewhere, the
+  root is left out, and the disk is the dataset alone. A guest's network is
+  its container's own interface.
 - **ZFS's cache is told apart.** Linux counts it as used, though ZFS gives
   it back; counted with the rest, a healthy host looks full.
 - **The hardware is read once a minute, only while watched**, apart from
@@ -62,5 +71,7 @@ one instance. Watched closely, the numbers change every two seconds.
   sample says which kind of memory an instance's is.
 - A project's totals count its machines that are no Instance, as its system
   container, so they are more than its instances' sum.
+- ZFS counts what it read from its cache as read, so what a hostd target's
+  instances read may be more than its host's disks did.
 - Containers of the host that are not hostd's guests are in its totals and
   in no instance's.

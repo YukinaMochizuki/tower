@@ -152,7 +152,10 @@ message InstanceSample {
   optional int64 memory_bytes = 5;
   int64 memory_limit_bytes = 6;
   InstanceMemoryKind memory_kind = 7;
-  // Bytes a second. Of a hangar target's instances alone, as ProjectSample.
+  // Bytes a second, unset by an older hostd. On a hostd target, disk_read
+  // counts what of the instance's own disk came from ZFS's cache too, so
+  // the instances' may be more than the host's, and a box's root counts
+  // only where Docker's data is on a ZFS volume.
   optional double disk_read = 8;
   optional double disk_write = 9;
   optional double net_receive = 10;

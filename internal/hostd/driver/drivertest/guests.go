@@ -215,6 +215,8 @@ func testLifecycle(t *testing.T, h Harness, k GuestKind) {
 	named := func(u driver.GuestUsage) bool { return u.Name == n }
 	if i := slices.IndexFunc(used, named); i < 0 || !maps.Equal(used[i].Labels, spec.Labels) || used[i].CPUs != spec.CPUs || used[i].MemoryLimit != spec.Memory {
 		t.Errorf("the usage of a running guest: %+v; want it there with its spec", used)
+	} else if used[i].Disks == nil || used[i].Net == nil {
+		t.Errorf("the usage of a running guest: disks %v, network %v; want both known", used[i].Disks, used[i].Net)
 	}
 
 	mustNot(t, "stopping", g.Stop(ctx, n))

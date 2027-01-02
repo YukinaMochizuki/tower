@@ -437,7 +437,10 @@ export type InstanceSample = Message<"tower.targets.v1alpha1.InstanceSample"> & 
   memoryKind: InstanceMemoryKind;
 
   /**
-   * Bytes a second. Of a hangar target's instances alone, as ProjectSample.
+   * Bytes a second, unset by an older hostd. On a hostd target, disk_read
+   * counts what of the instance's own disk came from ZFS's cache too, so
+   * the instances' may be more than the host's, and a box's root counts
+   * only where Docker's data is on a ZFS volume.
    *
    * @generated from field: optional double disk_read = 8;
    */

@@ -412,7 +412,10 @@ func (g guests) Usage(context.Context) ([]driver.GuestUsage, error) {
 		for _, k := range slices.Sorted(maps.Keys(g.h.st.Guests)) {
 			gu := g.h.st.Guests[k]
 			if kind, name, _ := cutKey(k); kind == g.kind && gu.Running {
-				u := g.h.usage[name]
+				u, set := g.h.usage[name]
+				if !set {
+					u.Disks, u.Net = map[string]driver.Flow{"disk": {}}, &driver.Flow{}
+				}
 				u.Name, u.Labels, u.CPUs, u.MemoryLimit = name, maps.Clone(gu.Spec.Labels), gu.Spec.CPUs, gu.Spec.Memory
 				out = append(out, u)
 			}

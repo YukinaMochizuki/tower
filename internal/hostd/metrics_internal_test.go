@@ -124,10 +124,12 @@ func TestASampleIsItsIntervalsMean(t *testing.T) {
 	s.guest("tower-other", "t2", "theirs")
 	s.fake.SetCounters(counters(100*time.Second, 1000, 4000, map[string]driver.Flow{"sda": {In: 5000, Out: 100}}))
 	s.fake.SetUsage(boxGuest, 40*time.Second, 1<<30)
+	s.fake.SetFlows(boxGuest, map[string]driver.Flow{"disk": {In: 100, Out: 1000}}, &driver.Flow{In: 10, Out: 0})
 	s.read(false)
 	s.clock.Advance(HourEvery)
 	s.fake.SetCounters(counters(110*time.Second, 1250, 5000, map[string]driver.Flow{"sda": {In: 25000, Out: 1100}, "sdb": {In: 1 << 50, Out: 1 << 50}}))
 	s.fake.SetUsage(boxGuest, 55*time.Second, 2<<30)
+	s.fake.SetFlows(boxGuest, map[string]driver.Flow{"disk": {In: 400, Out: 1200}}, &driver.Flow{In: 50, Out: 10})
 	s.read(false)
 
 	got := s.kept(hourSeries)
@@ -148,6 +150,10 @@ func TestASampleIsItsIntervalsMean(t *testing.T) {
 		t.Fatalf("instances %v, want the target's own box", in)
 	}
 	near(t, "the box's CPUs", in[0].Cpu, 1.5)
+	near(t, "the box's reads", in[0].DiskRead, 30)
+	near(t, "the box's writes", in[0].DiskWrite, 20)
+	near(t, "what the box received", in[0].NetReceive, 4)
+	near(t, "what the box sent", in[0].NetSend, 1)
 }
 
 // TestACounterThatStartsAgainIsUnknown: a box restarted, or a host, has no
@@ -155,10 +161,15 @@ func TestASampleIsItsIntervalsMean(t *testing.T) {
 // one again after it.
 func TestACounterThatStartsAgainIsUnknown(t *testing.T) {
 	s := newSampled(t)
+	var disk uint64
 	step := func(up time.Duration, busy, total uint64, box time.Duration) *targetsv1alpha1.MetricsSample {
 		s.clock.Advance(HourEvery)
 		s.fake.SetCounters(counters(up, busy, total, nil))
 		s.fake.SetUsage(boxGuest, box, 1)
+		// Its disk counts on over its start, by more than its root, which
+		// starts again, falls.
+		disk += 1 << 40
+		s.fake.SetFlows(boxGuest, map[string]driver.Flow{"disk": {In: disk}, "root": {In: uint64(box)}}, nil)
 		s.read(false)
 		k := s.kept(hourSeries)
 		if len(k) == 0 {
@@ -168,12 +179,17 @@ func TestACounterThatStartsAgainIsUnknown(t *testing.T) {
 	}
 	step(1000*time.Second, 9000, 10000, 500*time.Second)
 	m := step(5*time.Second, 10, 100, time.Second)
-	if m.GetHost().Cpu != nil || m.GetHost().DiskRead != nil || m.GetInstances()[0].Cpu != nil {
+	if m.GetHost().Cpu != nil || m.GetHost().DiskRead != nil || m.GetInstances()[0].Cpu != nil || m.GetInstances()[0].DiskRead != nil {
 		t.Errorf("over a reboot: %v, want no rates", m)
 	}
 	m = step(15*time.Second, 60, 200, 6*time.Second)
 	near(t, "the CPU after it", m.GetHost().Cpu, 0.5)
-	near(t, "the box's CPUs after it", m.GetInstances()[0].Cpu, 0.5)
+	in := m.GetInstances()[0]
+	near(t, "the box's CPUs after it", in.Cpu, 0.5)
+	near(t, "the box's reads after it", in.DiskRead, 5e8+(1<<40)/10.0)
+	if in.NetReceive != nil || in.NetSend != nil {
+		t.Errorf("a network not known is %v, want it unset", in)
+	}
 }
 
 // TestGuestsThatCannotBeReadAreUnknown: a Docker that fails costs the

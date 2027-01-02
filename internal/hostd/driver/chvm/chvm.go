@@ -191,6 +191,7 @@ func New(ctx context.Context, cfg Config) (*Driver, error) {
 	d := &Driver{cfg: cfg, cli: cfg.Docker, keys: keys, guestHash: hex.EncodeToString(sum[:]), ready: map[string]*readyVM{}}
 	d.usage = &usage.Reader{
 		Docker: cfg.Docker, Label: docker.LabelDriver + "=vm",
+		Disk: func(labels map[string]string) string { s, _ := specOf(labels); return s.Disk },
 		Guest: func(labels map[string]string) (driver.GuestUsage, bool) {
 			s, ours := specOf(labels)
 			return driver.GuestUsage{Labels: hostdLabels(labels), CPUs: s.CPUs, MemoryLimit: s.Memory}, ours
